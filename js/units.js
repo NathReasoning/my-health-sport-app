@@ -104,6 +104,14 @@
     return toSpeed(kmh, d).toFixed(d) + ' ' + spdUnit();
   }
 
+  function distUnit() { return isImp() ? 'mi' : 'km'; }
+  function fmtDist(km, dec) {
+    var n = Number(km) || 0;
+    var d = dec != null ? dec : 2;
+    if (isImp()) return round(n * KMH_TO_MPH, d).toFixed(d) + ' mi';
+    return round(n, d).toFixed(d) + ' km';
+  }
+
   window.UNITS = {
     KG_TO_LB: KG_TO_LB,
     CM_TO_IN: CM_TO_IN,
@@ -117,6 +125,7 @@
     lenUnit: lenUnit,
     volUnit: volUnit,
     spdUnit: spdUnit,
+    distUnit: distUnit,
     toWeight: toWeight,
     fromWeight: fromWeight,
     fmtWeight: fmtWeight,
@@ -129,6 +138,7 @@
     fmtTotalVol: fmtTotalVol,
     toSpeed: toSpeed,
     fromSpeed: fromSpeed,
-    fmtSpeed: fmtSpeed
+    fmtSpeed: fmtSpeed,
+    fmtDist: fmtDist
   };
 })();
