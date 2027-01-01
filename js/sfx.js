@@ -38,6 +38,10 @@
   function haptic(pattern) {
     if (!hapticsOn()) return false;
     try {
+      if (window.NATIVE && window.NATIVE.isNative && typeof window.NATIVE.haptic === 'function') {
+        const heavy = Array.isArray(pattern) || Number(pattern) >= 28;
+        if (window.NATIVE.haptic(heavy ? 'heavy' : 'tap')) return true;
+      }
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(pattern);
         return true;
@@ -181,6 +185,14 @@
       });
     } catch (e) { /* ignore */ }
   }
+
+  const unlockAudio = () => {
+    const ctx = init();
+    if (ctx && ctx.state === 'running') {
+      ['pointerdown', 'touchstart', 'click'].forEach((ev) => document.removeEventListener(ev, unlockAudio, true));
+    }
+  };
+  ['pointerdown', 'touchstart', 'click'].forEach((ev) => document.addEventListener(ev, unlockAudio, { passive: true, capture: true }));
 
   window.SFX = { configure, init, haptic, tap, tick, work, rest, success, poke, fanfare };
 })();
