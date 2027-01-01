@@ -154,9 +154,13 @@
     // keep head on top but props above hands
     if (parts.dbA) { svg.appendChild(parts.dbA); svg.appendChild(parts.dbB); }
 
-    const f = { svg, a, parts, t0: performance.now() - Math.random() * 400, created: performance.now(), seen: false, frozen: false, speed: opts.speed || 1 };
+    const f = { svg, a, parts, t0: performance.now() - Math.random() * 400, created: performance.now(), seen: false, visible: true, frozen: false, speed: opts.speed || 1 };
     draw(f, a.poses[0]);
-    if (!opts.static) live.add(f);
+    if (!opts.static) {
+      live.add(f);
+      if (io) io.observe(svg);
+      startLoop();
+    }
     svg.__fig = f;
     return svg;
   }
@@ -210,19 +214,44 @@
     draw(f, buf);
   }
 
+  const io = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((entries) => {
+        for (let i = 0; i < entries.length; i++) {
+          const f = entries[i].target.__fig;
+          if (f) f.visible = entries[i].isIntersecting;
+        }
+      }, { rootMargin: '100px' })
+    : null;
+
+  let rafId = 0;
+  function startLoop() {
+    if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick);
+  }
+
   function tick(now) {
+    rafId = 0;
+    if (document.hidden || !live.size) return;
+    rafId = requestAnimationFrame(tick);
+    const layers = document.getElementById('layers');
+    const fullLayer = !!(layers && layers.querySelector('.layer:not(.sheet)'));
     for (const f of live) {
       if (!f.svg.isConnected) {
-        if (f.seen || now - f.created > 5000) live.delete(f);
+        if (f.seen || now - f.created > 5000) {
+          live.delete(f);
+          if (io) io.unobserve(f.svg);
+        }
         continue;
       }
       f.seen = true;
-      if (f.frozen) { f.t0 += 16.7 * 0; continue; }
-      frame(f, now);
+      if (f.frozen || !f.visible) continue;
+      if (fullLayer && !f.svg.closest('#layers')) continue;
+      try { frame(f, now); } catch (e) { /* ignore single-figure error */ }
     }
-    requestAnimationFrame(tick);
   }
-  requestAnimationFrame(tick);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && live.size) startLoop();
+  });
 
   // Pause/resume a figure (keeps its current pose)
   function setFrozen(svg, frozen) {
