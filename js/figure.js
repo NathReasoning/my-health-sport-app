@@ -233,5 +233,9 @@
     f.frozen = frozen;
   }
 
-  window.FIG = { create, setFrozen, has: (k) => !!ANIMS[k] };
+  window.FIG = {
+    create, setFrozen, has: (k) => !!ANIMS[k],
+    addAnims: (o) => Object.assign(ANIMS, o),
+    P: { STAND, FSTAND, SQ_DOWN, SQ_UP, LAT_UP, LAT_DOWN, SP_UP, SP_DOWN, PU_UP, PU_DOWN }
+  };
 })();
