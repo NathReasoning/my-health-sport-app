@@ -26,6 +26,14 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --anat-body: #46546c;
+  --anat-head: #52617c;
+  --anat-far: #212938;
+  --anat-rim: rgba(226, 236, 255, 0.22);
+  --anat-seam: rgba(6, 8, 12, 0.32);
+  --muscle-pri: #ff4b3a;
+  --muscle-pri-hi: #ff8e7a;
+  --muscle-sec: #f59e0b;
 }
 
 body[data-place="home"] {
@@ -487,7 +495,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 }
 .sheet.open .panel { transform: none; }
 .grabber { width: 40px; height: 5px; border-radius: 9px; background: rgba(255, 255, 255, 0.16); margin: 0 auto 12px; }
-.sheet-fig { height: 230px; margin: 0 -20px 12px; padding: 10px 40px 0; background: radial-gradient(60% 80% at 50% 100%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%); }
+.sheet-fig { position: relative; height: 230px; margin: 0 -20px 12px; padding: 10px 40px 0; background: radial-gradient(60% 80% at 50% 100%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%); }
 .sheet-fig .fig-slot { height: 100%; }
 .sheet-fig .fig-slot::before { display: none; }
 .cues { list-style: none; display: grid; gap: 10px; margin: 14px 0 20px; }
@@ -1140,5 +1148,95 @@ button.mascot-wrap:active { transform: scale(0.92); }
 .done-prog small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 .done-prog.done-ok { justify-content: center; color: var(--accent); }
 
+/* ---------- V3.10: Dual Figure Engine & Anatomical Pro ---------- */
+.anat-shadow { fill: rgba(0, 0, 0, 0.56); }
+.anat-body { fill: var(--anat-body); stroke: var(--anat-rim); stroke-width: 1.05; stroke-linejoin: round; }
+.anat-head { fill: var(--anat-head); stroke: var(--anat-rim); stroke-width: 1.1; }
+.anat-far { fill: var(--anat-far); stroke: rgba(255, 255, 255, 0.06); stroke-width: 0.85; stroke-linejoin: round; }
+.anat-joint { fill: var(--anat-body); }
+.anat-joint-far { fill: var(--anat-far); }
+.anat-seam { fill: none; stroke: var(--anat-seam); stroke-width: 1.2; stroke-linecap: round; }
+.anat-m.pri { fill: var(--muscle-pri); stroke: var(--muscle-pri-hi); stroke-width: 0.85; stroke-opacity: 0.72; }
+.anat-m.sec { fill: var(--muscle-sec); fill-opacity: 0.68; stroke: #fcd34d; stroke-width: 0.7; stroke-opacity: 0.48; }
+.anat-m-far.pri { fill: var(--muscle-pri); fill-opacity: 0.34; }
+.anat-m-far.sec { fill: var(--muscle-sec); fill-opacity: 0.24; }
+.anat-furn { fill: #1c2330; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
+.anat-furn-line { stroke: #252e3f; stroke-width: 5; stroke-linecap: round; }
+.anat-prop { fill: var(--accent); stroke: rgba(255, 255, 255, 0.25); stroke-width: 0.8; }
+.anat-prop-far { fill: color-mix(in srgb, var(--accent) 42%, #181f2c); }
+.anat-plate { fill: rgba(18, 23, 33, 0.72); stroke: var(--accent); stroke-width: 5.5; }
+.anat-bar { stroke: #cbd5e1; stroke-width: 4.5; stroke-linecap: round; }
+.anat-cable { stroke: #475569; stroke-width: 2; }
 
+/* Selective GPU-safe biometric glow only on Hero, Info Sheet, and Workout Player */
+.hero-fig .fig-anat .anat-m.pri,
+.sheet-fig .fig-anat .anat-m.pri,
+.pl-fig .fig-anat .anat-m.pri {
+  filter: drop-shadow(0 0 5px rgba(255, 75, 58, 0.55));
+}
 
+.fig-style-pill {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 99px;
+  background: rgba(14, 18, 25, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--rim);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-spring), background 0.2s var(--ease);
+}
+.fig-style-pill:active { transform: scale(0.95); }
+.sheet-fig .fig-style-pill {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 2;
+}
+
+.lib-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 28px 0 12px;
+}
+.lib-head-row .section-title { margin: 0; }
+
+.muscle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+.m-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.m-pill i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.m-pill.pri i { background: var(--muscle-pri); box-shadow: 0 0 6px rgba(255, 75, 58, 0.65); }
+.m-pill.sec i { background: var(--muscle-sec); }
+.m-pill small { color: var(--muted); font-size: 10px; font-weight: 700; }
