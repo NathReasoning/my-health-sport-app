@@ -779,7 +779,17 @@ body[data-theme="crimson"] { --home: #ff3b5c; --gym: #6ee7ff; --accent-ink: #1a0
 .pr-item b { display: block; font-family: var(--display); font-size: 22px; color: var(--accent); margin-top: 2px; }
 
 /* ---------- V3: Music embed & Themes/Outfits ---------- */
-.sp-embed { width: 100%; border: 0; border-radius: 14px; background: #121212; }
+.sp-embed { width: 100%; border: 0; border-radius: 14px; background: #121212; display: block; }
+.sp-embed.compact { height: 80px; border-radius: 12px; }
+.pl-music-dock { margin-top: 10px; flex: none; }
+.pl-music-dock[hidden] { display: none; }
+.music-live-note {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; margin-bottom: 4px;
+  border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.music-live-note span { font-size: 18px; line-height: 1.2; }
+.music-live-note p { font-size: 13px; color: var(--text); line-height: 1.4; }
 .swatch-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .swatch {
   padding: 10px 8px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
