@@ -1,5 +1,5 @@
 /* My Health Sport — service worker (offline support) */
-const CACHE = 'mhs-v3.4';
+const CACHE = 'mhs-v3.5';
 const ASSETS = [
   './',
   './index.html',
@@ -28,24 +28,36 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Stale-while-revalidate: instant from cache, refreshed in the background
+// Network-first for same-origin app files (instant updates when online, full offline fallback); stale-while-revalidate for fonts
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const cacheable = url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (!cacheable) return;
-  e.respondWith(
-    caches.open(CACHE).then((cache) =>
-      cache.match(req, { ignoreSearch: url.origin === location.origin }).then((hit) => {
-        const net = fetch(req)
-          .then((res) => {
+  if (url.origin === location.origin) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })))
+    );
+    return;
+  }
+  if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+    e.respondWith(
+      caches.open(CACHE).then((cache) =>
+        cache.match(req).then((hit) => {
+          const net = fetch(req).then((res) => {
             if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
             return res;
-          })
-          .catch(() => hit);
-        return hit || net;
-      })
-    )
-  );
+          }).catch(() => hit);
+          return hit || net;
+        })
+      )
+    );
+  }
 });
