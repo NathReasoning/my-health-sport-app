@@ -813,7 +813,20 @@
         })
       });
       if (timer) clearTimeout(timer);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) {
+        var errMsg = 'HTTP ' + res.status;
+        try {
+          var ej = await res.json();
+          var d = (ej && (ej.detail || ej.error)) ? String(ej.detail || ej.error) : '';
+          if (d) {
+            var jm = d.match(/"message"\s*:\s*"([^"]+)"/);
+            errMsg += ' · ' + (jm ? jm[1] : d).slice(0, 140);
+          }
+        } catch (parseErr) { /* ignore */ }
+        var httpErr = new Error(errMsg);
+        httpErr.isCloudMsg = true;
+        throw httpErr;
+      }
       var data = await res.json();
       if (!data || !data.reply) throw new Error('Invalid cloud response');
       return {
@@ -825,7 +838,10 @@
       };
     } catch (e) {
       if (timer) clearTimeout(timer);
-      return Object.assign({ source: 'local', cloudFallback: true }, ask(input, ctx, presetId));
+      var reason = e && e.name === 'AbortError'
+        ? 'Timeout (12s)'
+        : (e && e.isCloudMsg ? e.message : (e && e.message ? String(e.message).slice(0, 120) : 'Network error'));
+      return Object.assign({ source: 'local', cloudFallback: true, cloudError: reason }, ask(input, ctx, presetId));
     }
   }
 
