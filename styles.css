@@ -713,6 +713,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 }
 .nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 6px; border-radius: 17px; color: var(--dim); font-size: 11px; font-weight: 700; transition: color 0.22s var(--ease), background 0.22s var(--ease), transform 0.18s var(--ease-spring); }
 .nav button:active { transform: scale(0.95); }
+.nav button:focus { outline: none; }
+.nav button:focus-visible { box-shadow: inset 0 0 0 1.5px var(--line-hi); }
 .nav button .i { transition: transform 0.26s var(--ease-pop), color 0.22s var(--ease); }
 .nav button.on { color: var(--text); background: rgba(255, 255, 255, 0.08); }
 .nav button.on .i { color: var(--accent); transform: translateY(-1px); }
@@ -871,17 +873,18 @@ body[data-theme="crimson"] { --home: #fb4764; --gym: #38bdf8; --accent-ink: #190
 .mob-card .mini-body b { font-size: 13.5px; line-height: 1.22; overflow-wrap: normal; }
 
 /* ---------- V3: Weekly Planner ---------- */
-.plan-card { padding: 16px 18px; margin-bottom: 12px; }
-.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.plan-card { padding: 13px 15px; margin-bottom: 12px; }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .plan-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .plan-day {
-  padding: 8px 2px; border-radius: 12px; background: rgba(255, 255, 255, 0.035);
+  padding: 7px 2px; border-radius: 12px; background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
   transition: transform 0.16s var(--ease-spring), background 0.2s var(--ease);
 }
 .plan-day:active { transform: scale(0.94); }
 .plan-day span { font-size: 11px; font-weight: 700; color: var(--muted); }
-.plan-day i { font-style: normal; font-size: 11px; color: var(--dim); line-height: 1; }
+.plan-day i { font-style: normal; font-size: 11px; color: var(--dim); line-height: 1; display: grid; place-items: center; height: 13px; }
+.plan-day i .i { width: 12px; height: 12px; color: #7dd3fc; }
 .plan-day.has i { color: var(--accent); font-size: 13px; }
 .plan-day.today { border-color: var(--line-hi); background: color-mix(in srgb, var(--accent) 12%, var(--card-hi)); box-shadow: var(--rim); }
 .plan-day.today span { color: var(--text); }
@@ -2043,6 +2046,115 @@ button.mascot-wrap:active { transform: scale(0.92); }
   margin-bottom: 6px;
   font-variant-numeric: tabular-nums lining-nums;
 }
+
+/* ================= V3.16: Design Polish & Dedicated Hub Pages ================= */
+.prog-ic { display: grid; place-items: center; color: var(--accent); }
+.prog-ic .i { width: 22px; height: 22px; color: var(--accent); }
+.xp-rank { display: inline-flex; align-items: center; gap: 3px; }
+.xp-rank .ic .i { width: 15px; height: 15px; }
+.prog-srow b { display: inline-flex; align-items: center; }
+
+.pl-tele .pl-adapt-tag {
+  margin-left: 0;
+  padding: 0 6px;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+/* Square Hub Tiles on Workouts */
+.hub-grid {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.hub-grid.is-2 { grid-template-columns: repeat(2, 1fr); }
+.hub-grid.is-3 { grid-template-columns: repeat(3, 1fr); }
+
+.hub-tile {
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  text-align: left;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform 0.16s var(--ease-spring), border-color 0.2s var(--ease);
+}
+.hub-grid.is-2 .hub-tile { aspect-ratio: 1 / 0.62; }
+.hub-grid.is-3 .hub-tile { aspect-ratio: 1 / 0.96; padding: 12px 10px; gap: 10px; }
+.hub-tile:active { transform: scale(0.965); }
+
+.hub-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.hub-grid.is-3 .hub-ic { width: 32px; height: 32px; border-radius: 10px; }
+.hub-ic .i { width: 18px; height: 18px; }
+.hub-grid.is-3 .hub-ic .i { width: 16px; height: 16px; }
+
+.hub-txt { display: grid; gap: 2px; width: 100%; min-width: 0; }
+.hub-tile b {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-grid.is-3 .hub-tile b { font-size: 13px; }
+.hub-tile small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dedicated Hub Pages (Programs, Challenges, Pro Timers) */
+.hub-list { display: grid; gap: 10px; }
+.hub-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.14s var(--ease), border-color 0.2s var(--ease);
+}
+.hub-row:active { transform: scale(0.985); }
+.hub-row.is-on { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.hub-row-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.hub-row-ic .i { width: 20px; height: 20px; }
+.hub-row-body { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.hub-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hub-row-top b { font-size: 14.5px; font-weight: 800; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-row-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.hub-row-meta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+.hub-row-chev { font-size: 20px; color: var(--muted); line-height: 1; flex: none; }
+
 
 
 
