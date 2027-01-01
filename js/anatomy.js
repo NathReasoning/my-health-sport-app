@@ -59,7 +59,12 @@
     hamstretch:  { p: ['hamstrings', 'lowerback'], s: ['calves'] },
     calfstretch: { p: ['calves'], s: ['hamstrings'] },
     cobra:       { p: ['abs', 'lowerback'], s: ['chest', 'shoulders'], flip: -1 },
-    chestopen:   { p: ['chest', 'shoulders'], s: ['back'] }
+    chestopen:   { p: ['chest', 'shoulders'], s: ['back'] },
+    treadmill:   { p: ['quads', 'calves', 'glutes'], s: ['hamstrings', 'abs'] },
+    bike:        { p: ['quads', 'glutes'], s: ['hamstrings', 'calves', 'abs'] },
+    rower:       { p: ['back', 'quads', 'glutes'], s: ['biceps', 'forearms', 'abs', 'hamstrings'] },
+    elliptical:  { p: ['quads', 'glutes'], s: ['shoulders', 'calves', 'hamstrings', 'abs'] },
+    stair:       { p: ['quads', 'glutes', 'calves'], s: ['hamstrings', 'abs'] }
   };
 
   const GROUP_FALLBACK = {
@@ -335,6 +340,9 @@
       el('line', { x1: 100, y1: 128.5, x2: 100, y2: 180, class: 'anat-furn-line' }, svg);
       el('circle', { cx: 100, cy: 4, r: 4, class: 'anat-furn' }, svg);
     }
+    if (window.FIG && window.FIG.buildPropBack) {
+      Object.assign(parts, window.FIG.buildPropBack(svg, a.prop, 'anat'));
+    }
 
     if (a.front) {
       // Cable behind hands
@@ -459,6 +467,9 @@
       parts.hub = el('circle', { r: 3.2, class: 'anat-prop' }, svg);
     } else if (a.prop === 'cable') {
       parts.bar = el('line', { class: 'anat-bar' }, svg);
+    }
+    if (window.FIG && window.FIG.buildPropFront) {
+      Object.assign(parts, window.FIG.buildPropFront(svg, a.prop, 'anat'));
     }
 
     return parts;
@@ -627,6 +638,9 @@
         parts.cable.setAttribute('x1', 100); parts.cable.setAttribute('y1', 4);
         parts.cable.setAttribute('x2', 100); parts.cable.setAttribute('y2', y);
       }
+    }
+    if (window.FIG && window.FIG.drawProp) {
+      window.FIG.drawProp(parts, a.prop, p, f.rawPhase || 0);
     }
   }
 
