@@ -131,7 +131,17 @@
     'Baseline': 'Départ',
     'Monday': 'Lundi', 'Tuesday': 'Mardi', 'Wednesday': 'Mercredi', 'Thursday': 'Jeudi', 'Friday': 'Vendredi', 'Saturday': 'Samedi', 'Sunday': 'Dimanche',
     'Mon': 'Lun', 'Tue': 'Mar', 'Wed': 'Mer', 'Thu': 'Jeu', 'Fri': 'Ven', 'Sat': 'Sam', 'Sun': 'Dim',
-    'workouts': 'séances', 'Volume': 'Volume', 'None': 'Aucune'
+    'workouts': 'séances', 'Volume': 'Volume', 'None': 'Aucune',
+    // V3.3: hybrid music & waves
+    'Audio waves': 'Vagues audio',
+    'Animated equalizer & glow during workouts': 'Égaliseur animé et halo pendant la séance',
+    'Configure music': 'Configurer la musique',
+    'MP3, YouTube or Spotify': 'MP3, YouTube ou Spotify',
+    'My MP3s': 'Mes MP3',
+    'Add tracks (MP3, M4A...)': 'Ajouter des musiques (MP3, M4A...)',
+    'Music volume': 'Volume musique',
+    'Open on YouTube': 'Ouvrir sur YouTube',
+    'Background audio waves': 'Vagues audio (arrière-plan)'
   };
 
   /* ---------- pattern rules (applied to each " · " piece) ---------- */
