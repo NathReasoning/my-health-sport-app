@@ -5,6 +5,8 @@
   const EX = window.EXERCISES;
   const PRESETS = window.PRESETS;
   const WORDS = window.WORDS;
+  const RANKS = window.RANKS;
+  const COACH_LINES = window.COACH_LINES;
 
   /* ================= helpers ================= */
   const $ = (s, r) => (r || document).querySelector(s);
@@ -54,10 +56,16 @@
       tab: 'today',
       place: 'home',
       profile: { name: 'Nathan', weight: 80, goalWeight: 72, weeklyGoal: 4 },
-      settings: { voice: true, voiceLang: 'en', rate: 1, sounds: true, defaultRest: 30 },
+      settings: { voice: true, voiceLang: 'en', rate: 1, sounds: true, defaultRest: 30, coachStyle: 'friendly' },
       workouts: clone(PRESETS),
       history: [],
-      weights: []
+      weights: [],
+      xp: 0,
+      freezes: 1,
+      frozenDays: [],
+      water: {},
+      quests: {},
+      measurements: []
     };
   }
   function load() {
@@ -67,7 +75,11 @@
       if (s && typeof s === 'object') {
         return Object.assign(d, s, {
           profile: Object.assign(d.profile, s.profile || {}),
-          settings: Object.assign(d.settings, s.settings || {})
+          settings: Object.assign(d.settings, s.settings || {}),
+          water: s.water || {},
+          quests: s.quests || {},
+          frozenDays: Array.isArray(s.frozenDays) ? s.frozenDays : [],
+          measurements: Array.isArray(s.measurements) ? s.measurements : []
         });
       }
     } catch (e) { /* ignore */ }
@@ -115,7 +127,22 @@
     return list.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id))[0];
   }
 
-  const daySet = () => new Set(S.history.map((h) => h.day));
+  const daySet = () => new Set(S.history.map((h) => h.day).concat(S.frozenDays || []));
+
+  function checkAutoFreeze() {
+    if (!S.freezes || S.freezes <= 0) return;
+    const set = daySet();
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yk = dk(y);
+    const b = new Date(); b.setDate(b.getDate() - 2);
+    const bk = dk(b);
+    if (!set.has(yk) && set.has(bk)) {
+      S.frozenDays.push(yk);
+      S.freezes = Math.max(0, S.freezes - 1);
+      save();
+      setTimeout(() => toast('❄️ Streak Freeze saved your streak!'), 700);
+    }
+  }
 
   function streak() {
     const set = daySet();
@@ -136,6 +163,94 @@
       prev = t;
     });
     return best;
+  }
+
+  /* ================= V2: XP, Quests, Water, Mini Coach ================= */
+  function rankInfo(xp) {
+    xp = xp || 0;
+    let idx = 0;
+    for (let i = 0; i < RANKS.length; i++) if (xp >= RANKS[i].min) idx = i;
+    const cur = RANKS[idx];
+    const next = RANKS[idx + 1] || null;
+    const pct = next ? clamp(Math.round(((xp - cur.min) / (next.min - cur.min)) * 100), 0, 100) : 100;
+    return { idx, cur, next, pct, xp };
+  }
+
+  function addXP(pts, silent) {
+    if (!pts) return false;
+    const before = rankInfo(S.xp).idx;
+    S.xp = (S.xp || 0) + pts;
+    const after = rankInfo(S.xp);
+    let leveled = false;
+    if (after.idx > before) {
+      leveled = true;
+      S.freezes = Math.min(3, (S.freezes || 0) + 1);
+      save();
+      if (!silent) {
+        fanfare();
+        confetti();
+        toast('Level up! ' + after.cur.icon + ' ' + after.cur.name + ' (+1 Freeze ❄️)');
+      }
+    } else {
+      save();
+    }
+    return leveled;
+  }
+
+  function todayQuests() {
+    const day = dk();
+    if (!S.quests[day]) S.quests[day] = { workout: false, water: false, english: false, bonus: false };
+    return S.quests[day];
+  }
+
+  function completeQuest(key) {
+    const q = todayQuests();
+    if (q[key]) return;
+    q[key] = true;
+    const lv = addXP(30, false);
+    if (q.workout && q.water && q.english && !q.bonus) {
+      q.bonus = true;
+      const lv2 = addXP(50, false);
+      if (!lv && !lv2) { confetti(); toast('All 3 quests done! +80 XP 🔥'); }
+    } else if (!lv) {
+      toast('Quest complete! +30 XP ✨');
+    }
+    save();
+  }
+
+  const todayWater = () => S.water[dk()] || 0;
+
+  let showCoachFr = false;
+  function coachState() {
+    const todayDone = S.history.some((h) => h.day === dk());
+    const st = streak();
+    let mood = 'ready';
+    if (todayDone) mood = 'done';
+    else if (st >= 2) mood = 'streak';
+    else if (S.history.length > 0 && st === 0) mood = 'comeback';
+    const style = COACH_LINES[S.settings.coachStyle] ? S.settings.coachStyle : 'friendly';
+    const pool = COACH_LINES[style][mood] || COACH_LINES.friendly.ready;
+    const seed = Math.floor(Date.now() / 86400000) + S.history.length;
+    const raw = pool[seed % pool.length];
+    const fill = (s) => s.replace(/\{name\}/g, S.profile.name || 'Champ').replace(/\{streak\}/g, st);
+    return { mood, en: fill(raw.en), fr: fill(raw.fr) };
+  }
+
+  function mascotSVG(mood) {
+    const eyes = mood === 'done'
+      ? '<path d="M18 28q3-3 6 0M28 28q3-3 6 0" stroke="#141210" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      : mood === 'comeback'
+        ? '<circle cx="21" cy="28" r="2.2" fill="#141210"/><circle cx="31" cy="28" r="2.2" fill="#141210"/><path d="M18 24l5 1.5M34 24l-5 1.5" stroke="#141210" stroke-width="1.8" stroke-linecap="round"/>'
+        : '<circle cx="21" cy="28" r="2.5" fill="#141210"/><circle cx="31" cy="28" r="2.5" fill="#141210"/><circle cx="22" cy="27" r="0.9" fill="#fff"/><circle cx="32" cy="27" r="0.9" fill="#fff"/>';
+    const mouth = mood === 'done' || mood === 'streak'
+      ? '<path d="M21 34q5 5 10 0" stroke="#141210" stroke-width="2.3" fill="none" stroke-linecap="round"/>'
+      : mood === 'comeback'
+        ? '<path d="M22 36q4-2 8 0" stroke="#141210" stroke-width="2.1" fill="none" stroke-linecap="round"/>'
+        : '<path d="M22 34q4 3 8 0" stroke="#141210" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+    return '<svg class="mascot-svg" viewBox="0 0 52 52" aria-hidden="true">' +
+      '<defs><linearGradient id="spk" x1="0" x2="0" y1="1" y2="0"><stop offset="0%" stop-color="#ff6a3d"/><stop offset="100%" stop-color="#c8f03c"/></linearGradient></defs>' +
+      '<path d="M26 5c2 8 13 11 13 24a13 13 0 0 1-26 0c0-6 3-10 6-13 1 5 3 7 5 8-1-6 0-12 2-19z" fill="url(#spk)"/>' +
+      eyes + mouth + '</svg>';
   }
 
   function mondayOf(d) {
@@ -314,9 +429,29 @@
     const st = streak();
     const wk = weekInfo();
     const word = wordOfDay();
+    const rk = rankInfo(S.xp);
+    const cs = coachState();
+    const q = todayQuests();
+    const qDone = (q.workout ? 1 : 0) + (q.water ? 1 : 0) + (q.english ? 1 : 0);
+    const wat = todayWater();
+    const watL = (wat * 0.25).toFixed(2).replace(/\.00$/, '');
+
     let html = '<header class="top"><div><p class="eyebrow">' + greeting() + '</p><h1 class="title">' + esc(p.name || 'Champion') + '</h1></div>' +
-      '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>day' + (st === 1 ? '' : 's') + '</span></div></header>';
+      '<div class="top-chips">' +
+      '<div class="freeze-chip" title="Streak Freezes">❄️ ' + (S.freezes || 0) + '</div>' +
+      '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>day' + (st === 1 ? '' : 's') + '</span></div></div></header>';
     html += placeSwitch();
+
+    // Mini Coach ("Spark") + XP bar
+    html += '<section class="card coach-card"><div class="coach-top"><div class="mascot-wrap">' + mascotSVG(cs.mood) + '</div>' +
+      '<div class="coach-body"><div class="coach-meta"><span class="coach-name">Spark · Your Coach</span>' +
+      '<button class="icon-btn sm" data-action="sayCoach" aria-label="Listen to Spark">' + I.sound + '</button></div>' +
+      '<p class="coach-msg">“' + esc(cs.en) + '”</p>' +
+      (showCoachFr ? '<p class="coach-fr">🇫🇷 ' + esc(cs.fr) + '</p>' : '') +
+      '<button class="coach-tr-btn" data-action="toggleCoachTr">' + (showCoachFr ? 'Hide translation' : '🇫🇷 Translate') + '</button></div></div>' +
+      '<div class="xp-strip"><div class="xp-head"><span class="xp-rank">' + rk.cur.icon + ' <b>' + rk.cur.name + '</b></span>' +
+      '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
+      '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div></div></section>';
 
     if (w) {
       const e = estimate(w);
@@ -330,6 +465,21 @@
       html += '<section class="card empty">No ' + S.place + ' workout yet.<br><br><button class="btn btn-accent" data-action="newWorkout">' + I.plus + 'Create one</button></section>';
     }
 
+    // Daily Quests
+    const qRow = (done, label, xp) => '<div class="quest-row ' + (done ? 'is-done' : '') + '"><span class="quest-chk">' + (done ? I.check : '') + '</span><span class="quest-txt">' + label + '</span><span class="quest-xp">' + (done ? '✓' : '+' + xp + ' XP') + '</span></div>';
+    html += '<section class="card quests-card"><div class="quests-head"><p class="eyebrow">Daily quests · ' + qDone + '/3</p><span class="quests-bonus">' + (q.bonus ? 'Bonus claimed ✓' : '3/3 → +50 XP') + '</span></div>' +
+      '<div class="quest-list">' +
+      qRow(q.workout, 'Finish 1 workout', 30) +
+      qRow(q.water, 'Drink 8 glasses of water', 30) +
+      qRow(q.english, 'Learn today\'s English word or quiz', 30) +
+      '</div></section>';
+
+    // Hydration tracker
+    html += '<section class="card water-card"><div class="water-top"><div><p class="eyebrow">Hydration 💧</p><p class="water-val">' + wat + ' <small>/ 8 glasses (' + watL + ' L)</small></p></div>' +
+      '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass">' + I.minus + '</button>' +
+      '<button class="water-btn" data-action="water" data-d="1">' + I.plus + '1 glass</button></div></div>' +
+      '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / 8) * 100)) + '%"></i></div></section>';
+
     html += '<section class="card week"><div class="week-row"><div class="ring-wrap">' + ring(wk.count, p.weeklyGoal, 76) + '<div class="ring-label">' + Math.min(100, Math.round((wk.count / (p.weeklyGoal || 1)) * 100)) + '%</div></div>' +
       '<div><p class="eyebrow">Weekly goal</p><p class="big">' + wk.count + '<small> / ' + p.weeklyGoal + '</small></p><p class="muted small">workouts this week</p></div></div>' +
       '<div class="week-dots">' + wk.days.map((d) => '<span class="' + (d.done ? 'done ' : '') + (d.today ? 'today' : '') + '">' + d.l + '</span>').join('') + '</div></section>';
@@ -338,7 +488,8 @@
       '<div class="card stat"><p class="eyebrow">Burned</p><p class="big">' + fmtNum(wk.kcal) + '<small> kcal</small></p><p class="muted small">this week</p></div></section>';
 
     html += '<section class="card word"><div class="word-body"><p class="eyebrow">English word of the day</p><p class="word-en">' + esc(word.en) + '</p>' +
-      '<p class="word-fr">🇫🇷 ' + esc(word.fr) + '</p><p class="word-ex">“' + esc(word.ex) + '”</p></div>' +
+      '<p class="word-fr">🇫🇷 ' + esc(word.fr) + '</p><p class="word-ex">“' + esc(word.ex) + '”</p>' +
+      '<button class="btn btn-soft btn-sm" style="margin-top:12px" data-action="openQuiz">🇬🇧 Quick Quiz (+25 XP)</button></div>' +
       '<button class="icon-btn" data-action="sayWord" aria-label="Listen">' + I.sound + '</button></section>';
 
     const others = placeWorkouts().filter((x) => !w || x.id !== w.id);
@@ -451,7 +602,26 @@
     const diff = cur - first;
     const toGoal = S.profile.goalWeight ? cur - S.profile.goalWeight : 0;
 
+    const rk = rankInfo(S.xp);
+    const ms = S.measurements.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const latestM = ms.length ? ms[ms.length - 1] : null;
+    const firstM = ms.length ? ms[0] : null;
+    const mBox = (label, key, preferDown) => {
+      const v = latestM && latestM[key] ? latestM[key] : null;
+      const f = firstM && firstM[key] ? firstM[key] : v;
+      const d = v != null && f != null ? v - f : 0;
+      const good = preferDown ? d <= 0 : d >= 0;
+      const dTxt = v == null ? 'Not logged' : d === 0 ? 'Start' : (d > 0 ? '+' : '') + d.toFixed(1) + ' cm';
+      return '<div class="meas-box"><p class="eyebrow">' + label + '</p><b>' + (v != null ? v.toFixed(1) : '—') + '<small>' + (v != null ? ' cm' : '') + '</small></b>' +
+        '<p class="meas-delta" style="color:' + (v == null || d === 0 ? 'var(--muted)' : good ? 'var(--gym)' : 'var(--home)') + '">' + dTxt + '</p></div>';
+    };
+
     let html = '<header class="top"><div><p class="eyebrow">Keep the fire burning</p><h1 class="title">Progress</h1></div></header>';
+    html += '<section class="card stat" style="margin-bottom:12px"><div class="xp-head" style="margin-bottom:8px"><span class="xp-rank">' + rk.cur.icon + ' <b>' + rk.cur.name + '</b></span>' +
+      '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
+      '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div>' +
+      '<p class="muted small" style="margin-top:8px">❄️ ' + (S.freezes || 0) + ' Streak Freeze' + ((S.freezes || 0) === 1 ? '' : 's') + ' available · earn +1 every level up</p></section>';
+
     html += '<section class="grid2"><div class="card stat"><p class="eyebrow">Streak</p><p class="big">' + st + '<small> days</small></p><p class="muted small">Best: ' + t.best + '</p></div>' +
       '<div class="card stat"><p class="eyebrow">Workouts</p><p class="big">' + t.total + '</p><p class="muted small">' + fmtNum(t.min) + ' min · ' + fmtNum(t.kcal) + ' kcal</p></div></section>';
 
@@ -461,6 +631,11 @@
       '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + (diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg</p><p class="muted small">' + (S.profile.goalWeight ? (toGoal > 0 ? toGoal.toFixed(1) + ' kg to goal' : 'Goal reached 🎉') : '') + '</p></div></div>' +
       weightChart() +
       '<div class="weight-log"><input class="input" id="wt-input" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="Today\'s weight (kg)" value=""><button class="btn btn-accent" data-action="logWeight">Log</button></div></section>';
+
+    // Body Measurements (cm)
+    html += '<section class="card stat" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><p class="eyebrow">Body measurements</p><p class="muted small">' + (latestM ? 'Last: ' + latestM.date : 'Track fat loss & muscle gain') + '</p></div>' +
+      '<button class="btn btn-soft btn-sm" data-action="openMeas">' + I.plus + 'Log</button></div>' +
+      '<div class="meas-grid">' + mBox('Waist', 'waist', true) + mBox('Chest', 'chest', false) + mBox('Arms', 'arms', false) + mBox('Thighs', 'thighs', false) + '</div></section>';
 
     html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
       BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : '') + '"><div class="em">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
@@ -490,7 +665,13 @@
       '<label class="field"><span>Goal (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.goalWeight" value="' + p.goalWeight + '"></label></div>' +
       '<label class="field" style="margin:0"><span>Weekly goal (workouts)</span><input class="input" type="number" min="1" max="14" inputmode="numeric" data-bind="profile.weeklyGoal" value="' + p.weeklyGoal + '"></label></section>';
 
+    const cStyle = s.coachStyle || 'friendly';
     html += '<h2 class="section-title">Coach</h2><section class="card settings-card">' +
+      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Spark\'s personality</b><span>How your mini coach talks to you</span></div>' +
+      '<div class="seg3">' +
+      '<button class="' + (cStyle === 'friendly' ? 'on' : '') + '" data-action="coachStyle" data-v="friendly">😊 Friendly</button>' +
+      '<button class="' + (cStyle === 'strict' ? 'on' : '') + '" data-action="coachStyle" data-v="strict">🫡 Strict</button>' +
+      '<button class="' + (cStyle === 'funny' ? 'on' : '') + '" data-action="coachStyle" data-v="funny">😂 Funny</button></div></div>' +
       '<div class="toggle-row"><div><b>Voice coach</b><span>Announces exercises, sets and rest</span></div>' + sw('settings.voice', s.voice) + '</div>' +
       '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Coach language</b><span>English is great practice 🇬🇧</span></div>' +
       '<div class="seg small ' + (s.voiceLang === 'fr' ? 'is-right' : '') + '"><button class="' + (s.voiceLang === 'en' ? 'on' : '') + '" data-action="voiceLang" data-v="en">🇬🇧 English</button><button class="' + (s.voiceLang === 'fr' ? 'on' : '') + '" data-action="voiceLang" data-v="fr">🇫🇷 Français</button><i class="seg-thumb"></i></div></div>' +
@@ -509,7 +690,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v2 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -904,21 +1085,74 @@
       duration: Math.round(PL.elapsed), kcal: Math.round(PL.kcal), sets: PL.doneSet.size, feeling: null
     };
     S.history.unshift(entry);
+    const earnedXP = 100 + entry.sets * 5;
+    addXP(earnedXP, true);
+    completeQuest('workout');
     save();
     PL.entryId = entry.id;
     const pl = $('.pl');
     pl.dataset.phase = 'work';
     pl.innerHTML = '<div class="done"><div class="done-badge">' + I.check + '</div><p class="eyebrow">' + esc(PL.w.name) + '</p><h2>Workout<br>complete!</h2>' +
-      '<p class="muted" style="margin-top:6px">Streak: ' + streak() + ' day' + (streak() === 1 ? '' : 's') + ' 🔥</p>' +
+      '<p class="muted" style="margin-top:6px">Streak: ' + streak() + ' day' + (streak() === 1 ? '' : 's') + ' 🔥 · <b style="color:var(--accent)">+' + earnedXP + ' XP</b></p>' +
       '<div class="done-stats"><div class="card"><p class="eyebrow">Time</p><p class="big">' + mmss(entry.duration) + '</p></div>' +
       '<div class="card"><p class="eyebrow">Kcal</p><p class="big">' + entry.kcal + '</p></div>' +
       '<div class="card"><p class="eyebrow">Sets</p><p class="big">' + entry.sets + '</p></div></div>' +
       '<p class="eyebrow">How did it feel?</p><div class="feel">' + FEEL.map((f, i) => '<button data-action="feel" data-v="' + i + '">' + f.e + '<span>' + f.l + '</span></button>').join('') + '</div>' +
+      '<button class="btn btn-soft wide" style="margin-bottom:10px" data-action="openQuiz">🇬🇧 Quick English Quiz (+25 XP)</button>' +
       '<button class="btn btn-accent btn-lg wide" data-action="plClose">Finish</button></div>';
     fanfare();
     say('done');
     confetti();
     releaseWake();
+  }
+
+  /* ================= V2: English Mini-Quiz sheet ================= */
+  let QZ = null;
+  function openQuiz() {
+    const pool = WORDS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    const qs = pool.map((w) => {
+      const wrongs = WORDS.filter((x) => x.en !== w.en).sort(() => Math.random() - 0.5).slice(0, 2);
+      const opts = [w, wrongs[0], wrongs[1]].sort(() => Math.random() - 0.5);
+      return { w, opts };
+    });
+    QZ = { qs, i: 0, score: 0, locked: false };
+    renderQuiz();
+  }
+
+  function renderQuiz() {
+    if (!QZ) return;
+    if (QZ.i >= QZ.qs.length) {
+      const pts = QZ.score === 3 ? 25 : QZ.score * 8;
+      if (pts > 0) addXP(pts, false);
+      completeQuest('english');
+      openLayer('quiz', '<div class="panel" style="text-align:center"><div class="grabber"></div>' +
+        '<p class="eyebrow">English Mini-Quiz</p><h2 class="hero-title" style="margin:8px 0">' + QZ.score + ' / 3</h2>' +
+        '<p class="muted">' + (QZ.score === 3 ? 'Perfect score! 🔥' : 'Nice practice! Keep learning.') + (pts ? ' <b>+' + pts + ' XP</b>' : '') + '</p>' +
+        '<button class="btn btn-accent btn-lg wide" style="margin-top:20px" data-action="closeQuiz">Awesome</button></div>', true);
+      if (QZ.score === 3) confetti();
+      return;
+    }
+    const cur = QZ.qs[QZ.i];
+    const dots = QZ.qs.map((_, idx) => '<span class="' + (idx <= QZ.i ? 'on' : '') + '"></span>').join('');
+    openLayer('quiz', '<div class="panel"><div class="grabber"></div><div class="quiz-dots">' + dots + '</div>' +
+      '<p class="eyebrow" style="text-align:center">What does this mean in French?</p>' +
+      '<p class="quiz-word">' + esc(cur.w.en) + '</p>' +
+      '<p class="muted small" style="text-align:center;font-style:italic">“' + esc(cur.w.ex) + '”</p>' +
+      '<div class="quiz-choices">' + cur.opts.map((o, idx) => '<button class="quiz-opt" data-action="quizPick" data-idx="' + idx + '">' + esc(o.fr) + '</button>').join('') + '</div>' +
+      '<button class="btn btn-soft wide" data-action="quizHear">' + I.sound + 'Listen (EN)</button></div>', true);
+  }
+
+  /* ================= V2: Body Measurements sheet ================= */
+  function openMeasurements() {
+    const ms = S.measurements.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const last = ms.length ? ms[ms.length - 1] : {};
+    openLayer('meas', '<div class="panel"><div class="grabber"></div>' +
+      '<p class="eyebrow">Body measurements</p><h2 class="hero-title" style="margin:4px 0 14px">Log today (cm)</h2>' +
+      '<div class="row2"><label class="field"><span>Waist (cm)</span><input class="input" id="m-waist" type="number" step="0.1" inputmode="decimal" placeholder="88" value="' + (last.waist || '') + '"></label>' +
+      '<label class="field"><span>Chest (cm)</span><input class="input" id="m-chest" type="number" step="0.1" inputmode="decimal" placeholder="98" value="' + (last.chest || '') + '"></label></div>' +
+      '<div class="row2"><label class="field"><span>Arms (cm)</span><input class="input" id="m-arms" type="number" step="0.1" inputmode="decimal" placeholder="34" value="' + (last.arms || '') + '"></label>' +
+      '<label class="field"><span>Thighs (cm)</span><input class="input" id="m-thighs" type="number" step="0.1" inputmode="decimal" placeholder="56" value="' + (last.thighs || '') + '"></label></div>' +
+      '<div class="row2" style="margin-top:8px"><button class="btn btn-soft" data-action="closeMeas">Cancel</button><button class="btn btn-accent" data-action="saveMeas">Save (+15 XP)</button></div></div>', true);
   }
 
   function closePlayer() {
@@ -960,13 +1194,13 @@
   function openOnboarding() {
     openLayer('onb', '<div class="layer-inner"><div class="onb-hero"><div class="onb-fig">' + slot('jack') + '</div>' +
       '<p class="eyebrow">My Health Sport</p><h1>New year.<br><em>New you.</em></h1><p>Burn fat, build muscle, learn English.<br>Let\'s set up your coach.</p></div>' +
-      '<div class="card settings-card pad" style="margin-top:18px">' +
+      '<div class="card settings-card pad" style="margin-top:14px">' +
       '<label class="field"><span>Your name</span><input class="input" id="onb-name" value="' + esc(S.profile.name) + '"></label>' +
       '<div class="row2"><label class="field"><span>Weight (kg)</span><input class="input" id="onb-w" type="number" step="0.1" inputmode="decimal" placeholder="80"></label>' +
       '<label class="field"><span>Goal (kg)</span><input class="input" id="onb-g" type="number" step="0.1" inputmode="decimal" placeholder="72"></label></div>' +
       '<label class="field"><span>Workouts per week</span><input class="input" id="onb-f" type="number" min="1" max="14" inputmode="numeric" value="4"></label>' +
       '<div class="field" style="margin:0"><span>Where do you train right now?</span>' + placeSwitch(S.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div></div>' +
-      '<button class="btn btn-accent btn-lg wide" style="margin-top:18px" data-action="finishOnb">Let\'s go ' + I.next + '</button></div>');
+      '<button class="btn btn-accent btn-lg wide" style="margin-top:14px" data-action="finishOnb">Let\'s go ' + I.next + '</button></div>');
   }
 
   /* ================= actions ================= */
@@ -979,8 +1213,54 @@
     exInfo: (el) => openExInfo(el.dataset.ex),
     closeInfo: () => closeLayer('info'),
     hearEx: (el) => { const e = EX[el.dataset.ex]; speak(e.name + '. ' + e.cues.join(' '), 'en', true); },
-    sayWord: () => { const w = wordOfDay(); speak(w.en + '. ' + w.ex, 'en', true); },
+    sayWord: () => { const w = wordOfDay(); speak(w.en + '. ' + w.ex, 'en', true); completeQuest('english'); render(true); },
     libFilter: (el) => { libFilter = el.dataset.v; render(true); },
+
+    // V2: coach, water, quiz, measurements
+    toggleCoachTr: () => { showCoachFr = !showCoachFr; render(true); },
+    sayCoach: () => { const cs = coachState(); speak(cs.en, 'en', true); },
+    coachStyle: (el) => { S.settings.coachStyle = el.dataset.v; save(); render(true); toast('Spark updated ✨'); },
+    water: (el) => {
+      const day = dk();
+      const next = clamp((S.water[day] || 0) + (+el.dataset.d), 0, 20);
+      S.water[day] = next;
+      if (next >= 8) completeQuest('water');
+      save();
+      render(true);
+    },
+    openQuiz: () => openQuiz(),
+    quizHear: () => { if (QZ && QZ.qs[QZ.i]) { const w = QZ.qs[QZ.i].w; speak(w.en + '. ' + w.ex, 'en', true); } },
+    quizPick: (el) => {
+      if (!QZ || QZ.locked) return;
+      QZ.locked = true;
+      const cur = QZ.qs[QZ.i];
+      const idx = +el.dataset.idx;
+      const ok = cur.opts[idx].en === cur.w.en;
+      if (ok) { QZ.score++; el.classList.add('ok'); beep(880, 0.12, 0.22); }
+      else {
+        el.classList.add('bad');
+        beep(320, 0.16, 0.2);
+        const rightIdx = cur.opts.findIndex((o) => o.en === cur.w.en);
+        const btns = $$('.quiz-opt');
+        if (btns[rightIdx]) btns[rightIdx].classList.add('ok');
+      }
+      setTimeout(() => { QZ.i++; QZ.locked = false; renderQuiz(); }, 850);
+    },
+    closeQuiz: () => { QZ = null; closeLayer('quiz'); if (!PL) render(true); },
+    openMeas: () => openMeasurements(),
+    closeMeas: () => closeLayer('meas'),
+    saveMeas: () => {
+      const val = (id) => { const v = parseFloat($(id).value); return v > 10 && v < 250 ? Math.round(v * 10) / 10 : null; };
+      const entry = { date: dk(), waist: val('#m-waist'), chest: val('#m-chest'), arms: val('#m-arms'), thighs: val('#m-thighs') };
+      if (!entry.waist && !entry.chest && !entry.arms && !entry.thighs) { toast('Enter at least one value'); return; }
+      S.measurements = S.measurements.filter((m) => m.date !== entry.date);
+      S.measurements.push(entry);
+      const lv = addXP(15, false);
+      save();
+      closeLayer('meas');
+      render(true);
+      if (!lv) toast('Measurements saved! +15 XP ✓');
+    },
 
     // editor
     closeEditor: () => closeLayer('editor'),
@@ -1057,7 +1337,8 @@
       S.weights = S.weights.filter((w) => w.date !== day);
       S.weights.push({ date: day, kg: Math.round(v * 10) / 10 });
       S.profile.weight = Math.round(v * 10) / 10;
-      save(); render(true); toast('Weight logged ✓');
+      const lv = addXP(15, false);
+      save(); render(true); if (!lv) toast('Weight logged! +15 XP ✓');
     },
     delHist: (el) => {
       if (!confirm('Delete this workout from history?')) return;
@@ -1114,7 +1395,11 @@
     const el = e.target.closest('[data-action]');
     if (el && A[el.dataset.action]) { A[el.dataset.action](el, e); return; }
     // tap outside a sheet panel closes it
-    if (e.target.classList && e.target.classList.contains('sheet')) e.target.classList.contains('layer-info') && closeLayer('info');
+    if (e.target.classList && e.target.classList.contains('sheet')) {
+      if (e.target.classList.contains('layer-info')) closeLayer('info');
+      else if (e.target.classList.contains('layer-meas')) closeLayer('meas');
+      else if (e.target.classList.contains('layer-quiz')) { QZ = null; closeLayer('quiz'); }
+    }
   });
 
   function setPath(path, val) {
@@ -1151,6 +1436,7 @@
 
   /* ================= boot ================= */
   document.body.dataset.place = S.place;
+  checkAutoFreeze();
   render();
   if (!S.onboarded) openOnboarding();
 
