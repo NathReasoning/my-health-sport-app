@@ -96,6 +96,7 @@
   };
 
   const live = new Set();
+  let currentStyle = 'anatomy';
 
   function el(tag, attrs, parent) {
     const n = document.createElementNS(NS, tag);
@@ -107,55 +108,63 @@
   function create(key, opts) {
     opts = opts || {};
     const a = ANIMS[key] || ANIMS.squat;
-    const svg = el('svg', { viewBox: '0 0 200 196', class: 'fig', 'aria-hidden': 'true' });
-    el('ellipse', { cx: 100, cy: 182, rx: 58, ry: 5, class: 'fig-shadow' }, svg);
+    const style = opts.style || currentStyle;
+    const useAnat = style === 'anatomy' && !!window.ANATOMY;
+    const svg = el('svg', { viewBox: '0 0 200 196', class: useAnat ? 'fig fig-anat' : 'fig', 'aria-hidden': 'true' });
+    let parts;
 
-    // static furniture
-    if (a.prop === 'bench') {
-      el('rect', { x: 40, y: 134, width: 88, height: 7, rx: 3.5, class: 'fig-furn' }, svg);
-      el('line', { x1: 52, y1: 141, x2: 52, y2: 180, class: 'fig-furn-line' }, svg);
-      el('line', { x1: 118, y1: 141, x2: 118, y2: 180, class: 'fig-furn-line' }, svg);
-    } else if (a.prop === 'chair') {
-      el('rect', { x: 48, y: 120, width: 38, height: 7, rx: 3, class: 'fig-furn' }, svg);
-      el('line', { x1: 54, y1: 127, x2: 54, y2: 180, class: 'fig-furn-line' }, svg);
-      el('line', { x1: 80, y1: 127, x2: 80, y2: 180, class: 'fig-furn-line' }, svg);
-      el('line', { x1: 50, y1: 121, x2: 46, y2: 82, class: 'fig-furn-line' }, svg);
-    } else if (a.prop === 'cable') {
-      el('rect', { x: 78, y: 120, width: 44, height: 8, rx: 4, class: 'fig-furn' }, svg);
-      el('line', { x1: 100, y1: 128, x2: 100, y2: 180, class: 'fig-furn-line' }, svg);
-      el('circle', { cx: 100, cy: 4, r: 4, class: 'fig-furn' }, svg);
-    }
-
-    const parts = {};
-    const lc = (cls) => el('polyline', { class: 'fig-limb ' + cls, points: '' }, svg);
-    if (a.front) {
-      parts.torso = lc('fig-torso');
-      parts.legA = lc(''); parts.legB = lc('');
-      parts.cable = a.prop === 'cable' ? el('line', { class: 'fig-cable' }, svg) : null;
-      parts.armA = lc(''); parts.armB = lc('');
+    if (useAnat) {
+      parts = window.ANATOMY.build(svg, a, key, opts);
     } else {
-      parts.armA = lc('fig-far'); parts.legA = lc('fig-far');
-      parts.torso = lc('fig-torso');
-      parts.legB = lc(''); parts.armB = lc('');
-    }
-    parts.head = el('circle', { r: 11, class: 'fig-head' }, svg);
-    if (a.prop === 'db' || a.prop === 'dbChest') {
-      parts.dbA = el('rect', { width: 14, height: 7, rx: 2.5, class: 'fig-prop' + (a.front ? '' : ' fig-prop-far') }, svg);
-      parts.dbB = el('rect', { width: 14, height: 7, rx: 2.5, class: 'fig-prop' }, svg);
-    } else if (a.prop === 'bar') {
-      parts.plate = el('circle', { r: 14, class: 'fig-plate' }, svg);
-      parts.hub = el('circle', { r: 3, class: 'fig-prop' }, svg);
-    } else if (a.prop === 'bench') {
-      parts.plate = el('circle', { r: 13, class: 'fig-plate' }, svg);
-      parts.hub = el('circle', { r: 3, class: 'fig-prop' }, svg);
-    } else if (a.prop === 'cable') {
-      parts.bar = el('line', { class: 'fig-bar' }, svg);
-    }
-    // keep head on top but props above hands
-    if (parts.dbA) { svg.appendChild(parts.dbA); svg.appendChild(parts.dbB); }
+      el('ellipse', { cx: 100, cy: 182, rx: 58, ry: 5, class: 'fig-shadow' }, svg);
 
-    const f = { svg, a, parts, t0: performance.now() - Math.random() * 400, created: performance.now(), seen: false, visible: true, frozen: false, speed: opts.speed || 1 };
-    draw(f, a.poses[0]);
+      // static furniture
+      if (a.prop === 'bench') {
+        el('rect', { x: 40, y: 134, width: 88, height: 7, rx: 3.5, class: 'fig-furn' }, svg);
+        el('line', { x1: 52, y1: 141, x2: 52, y2: 180, class: 'fig-furn-line' }, svg);
+        el('line', { x1: 118, y1: 141, x2: 118, y2: 180, class: 'fig-furn-line' }, svg);
+      } else if (a.prop === 'chair') {
+        el('rect', { x: 48, y: 120, width: 38, height: 7, rx: 3, class: 'fig-furn' }, svg);
+        el('line', { x1: 54, y1: 127, x2: 54, y2: 180, class: 'fig-furn-line' }, svg);
+        el('line', { x1: 80, y1: 127, x2: 80, y2: 180, class: 'fig-furn-line' }, svg);
+        el('line', { x1: 50, y1: 121, x2: 46, y2: 82, class: 'fig-furn-line' }, svg);
+      } else if (a.prop === 'cable') {
+        el('rect', { x: 78, y: 120, width: 44, height: 8, rx: 4, class: 'fig-furn' }, svg);
+        el('line', { x1: 100, y1: 128, x2: 100, y2: 180, class: 'fig-furn-line' }, svg);
+        el('circle', { cx: 100, cy: 4, r: 4, class: 'fig-furn' }, svg);
+      }
+
+      parts = {};
+      const lc = (cls) => el('polyline', { class: 'fig-limb ' + cls, points: '' }, svg);
+      if (a.front) {
+        parts.torso = lc('fig-torso');
+        parts.legA = lc(''); parts.legB = lc('');
+        parts.cable = a.prop === 'cable' ? el('line', { class: 'fig-cable' }, svg) : null;
+        parts.armA = lc(''); parts.armB = lc('');
+      } else {
+        parts.armA = lc('fig-far'); parts.legA = lc('fig-far');
+        parts.torso = lc('fig-torso');
+        parts.legB = lc(''); parts.armB = lc('');
+      }
+      parts.head = el('circle', { r: 11, class: 'fig-head' }, svg);
+      if (a.prop === 'db' || a.prop === 'dbChest') {
+        parts.dbA = el('rect', { width: 14, height: 7, rx: 2.5, class: 'fig-prop' + (a.front ? '' : ' fig-prop-far') }, svg);
+        parts.dbB = el('rect', { width: 14, height: 7, rx: 2.5, class: 'fig-prop' }, svg);
+      } else if (a.prop === 'bar') {
+        parts.plate = el('circle', { r: 14, class: 'fig-plate' }, svg);
+        parts.hub = el('circle', { r: 3, class: 'fig-prop' }, svg);
+      } else if (a.prop === 'bench') {
+        parts.plate = el('circle', { r: 13, class: 'fig-plate' }, svg);
+        parts.hub = el('circle', { r: 3, class: 'fig-prop' }, svg);
+      } else if (a.prop === 'cable') {
+        parts.bar = el('line', { class: 'fig-bar' }, svg);
+      }
+      // keep head on top but props above hands
+      if (parts.dbA) { svg.appendChild(parts.dbA); svg.appendChild(parts.dbB); }
+    }
+
+    const f = { svg, a, parts, style: useAnat ? 'anatomy' : 'classic', t0: performance.now() - Math.random() * 400, created: performance.now(), seen: false, visible: true, frozen: false, speed: opts.speed || 1 };
+    draw(f, a.poses[0], 0);
     if (!opts.static) {
       live.add(f);
       if (io) io.observe(svg);
@@ -167,7 +176,11 @@
 
   const pt = (x, y) => x.toFixed(1) + ',' + y.toFixed(1);
 
-  function draw(f, p) {
+  function draw(f, p, k) {
+    if (f.style === 'anatomy' && window.ANATOMY) {
+      window.ANATOMY.draw(f, p, k || 0);
+      return;
+    }
     const { parts, a } = f;
     const hx = p[0], hy = p[1], nx = p[2], ny = p[3], px = p[4], py = p[5];
     let sA = [nx, ny], sB = [nx, ny], hA = [px, py], hB = [px, py];
@@ -211,7 +224,7 @@
     const k = local < a.hold ? 0 : ease((local - a.hold) / a.dur);
     const A = a.poses[i], B = a.poses[(i + 1) % n];
     for (let j = 0; j < 22; j++) buf[j] = A[j] + (B[j] - A[j]) * k;
-    draw(f, buf);
+    draw(f, buf, k);
   }
 
   const io = typeof IntersectionObserver === 'function'
@@ -263,7 +276,10 @@
   }
 
   window.FIG = {
-    create, setFrozen, has: (k) => !!ANIMS[k],
+    create, setFrozen,
+    setStyle: (s) => { currentStyle = s === 'classic' ? 'classic' : 'anatomy'; },
+    getStyle: () => currentStyle,
+    has: (k) => !!ANIMS[k],
     addAnims: (o) => Object.assign(ANIMS, o),
     P: { STAND, FSTAND, SQ_DOWN, SQ_UP, LAT_UP, LAT_DOWN, SP_UP, SP_DOWN, PU_UP, PU_DOWN }
   };
