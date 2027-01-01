@@ -536,9 +536,16 @@
     return it.type === 'time' ? it.value + 's' : it.value + ' reps';
   }
 
+  function modePill() {
+    const isPro = !!S.settings.proMode;
+    return '<button type="button" class="mode-pill ' + (isPro ? 'is-pro' : 'is-guided') + '" data-action="proMode" data-v="' + (isPro ? '0' : '1') + '" aria-label="' + L('Switch training mode', 'Changer le mode') + '">' +
+      (isPro ? I.sliders + '<span>PRO</span>' : I.compass + '<span>' + L('Guided', 'Guidé') + '</span>') + '</button>';
+  }
+
   /* ================= views ================= */
   function viewToday() {
     const p = S.profile;
+    const isPro = !!S.settings.proMode;
     const wBase = suggested();
     const rec = getRecovery();
     const stW = S.workouts.find((x) => x.kind === 'stretch');
@@ -558,6 +565,7 @@
 
     let html = '<header class="top"><div><p class="eyebrow">' + greeting() + '</p><h1 class="title">' + esc(p.name || 'Champion') + '</h1></div>' +
       '<div class="top-chips">' +
+      modePill() +
       '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div>' +
       '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>day' + (st === 1 ? '' : 's') + '</span></div></div></header>';
     html += placeSwitch();
@@ -575,15 +583,17 @@
       '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
       '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div></div></section>';
 
-    // Slim Recovery Readiness Strip
+    // Recovery Readiness Strip: simple in Guided, detailed zone/ETA telemetry in Pro
     if (rec && window.RECOVERY) {
       const rCls = rec.overall >= 75 ? 'is-fresh' : rec.overall >= 50 ? 'is-rec' : 'is-fat';
       const fatTop = rec.fatiguedZones[0];
-      const rSub = fatTop
-        ? window.RECOVERY.zoneLabel(fatTop.id, LANG) + ' ' + fatTop.readiness + '% · ' + window.RECOVERY.formatEta(fatTop.etaH, LANG)
-        : (rec.recoveringZones.length
-          ? window.RECOVERY.zoneLabel(rec.recoveringZones[0].id, LANG) + ' ' + rec.recoveringZones[0].readiness + '%'
-          : L('All muscles fresh', 'Tous les muscles prêts'));
+      const rSub = isPro
+        ? (fatTop
+          ? window.RECOVERY.zoneLabel(fatTop.id, LANG) + ' ' + fatTop.readiness + '% · ' + window.RECOVERY.formatEta(fatTop.etaH, LANG)
+          : (rec.recoveringZones.length
+            ? window.RECOVERY.zoneLabel(rec.recoveringZones[0].id, LANG) + ' ' + rec.recoveringZones[0].readiness + '%'
+            : L('All muscles fresh', 'Tous les muscles prêts')))
+        : (fatTop ? L('Take it easy today', 'Journée adaptée en douceur') : L('Ready to train', 'Prêt pour ta séance'));
       html += '<button type="button" class="card rec-strip" data-action="openRecovery">' +
         '<span class="rec-strip-ic ' + rCls + '">' + I.heartPulse + '</span>' +
         '<span class="rec-strip-body"><b>' + L('Recovery', 'Récupération') + '</b><small>' + esc(rSub) + '</small></span>' +
@@ -709,9 +719,11 @@
   }
 
   function viewWorkouts() {
+    const isPro = !!S.settings.proMode;
     const list = placeWorkouts();
-    let html = '<header class="top"><div><p class="eyebrow">Your training</p><h1 class="title">Workouts</h1></div>' +
-      '<button class="icon-btn accent" data-action="newWorkout" aria-label="New workout">' + I.plus + '</button></header>';
+    let html = '<header class="top"><div><p class="eyebrow">' + (isPro ? L('Pro training console', 'Console d\'entraînement Pro') : L('Your guided training', 'Ton entraînement guidé')) + '</p><h1 class="title">Workouts</h1></div>' +
+      '<div class="top-chips">' + modePill() +
+      '<button class="icon-btn accent" data-action="newWorkout" aria-label="New workout">' + I.plus + '</button></div></header>';
     html += placeSwitch();
     // Weekly planner strip
     const td = todayDow();
@@ -737,19 +749,21 @@
             '<b>' + esc(nm) + '</b><span class="prog-meta">' + esc(meta) + '</span></button>';
         }).join('') + '</div>';
     }
-    // Bonus: Flash Challenges & Pro Timers
+    // Bonus: Flash Challenges (both modes) + Pro Timers (Pro mode)
     if (window.BONUS) {
-      html += '<h2 class="section-title">' + L('Challenges & Pro Timers', 'Défis & Chronos Pro') + '</h2>' +
-        '<div class="pt-grid">' +
-        window.BONUS.TIMERS.map((tm) => {
-          const nm = LANG === 'fr' ? tm.name.fr : tm.name.en;
-          const sub = LANG === 'fr' ? tm.sub.fr : tm.sub.en;
-          return '<button type="button" class="card pt-card" data-action="openProTimer" data-mode="' + esc(tm.id) + '">' +
-            '<span class="pt-ic">' + (I[tm.icon] || I.timer) + '</span>' +
-            '<b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></button>';
-        }).join('') +
-        '</div>' +
-        '<div class="hscroll ch-scroll">' +
+      html += '<h2 class="section-title">' + (isPro ? L('Challenges & Pro Timers', 'Défis & Chronos Pro') : L('Flash challenges', 'Défis flash')) + '</h2>';
+      if (isPro) {
+        html += '<div class="pt-grid">' +
+          window.BONUS.TIMERS.map((tm) => {
+            const nm = LANG === 'fr' ? tm.name.fr : tm.name.en;
+            const sub = LANG === 'fr' ? tm.sub.fr : tm.sub.en;
+            return '<button type="button" class="card pt-card" data-action="openProTimer" data-mode="' + esc(tm.id) + '">' +
+              '<span class="pt-ic">' + (I[tm.icon] || I.timer) + '</span>' +
+              '<b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></button>';
+          }).join('') +
+          '</div>';
+      }
+      html += '<div class="hscroll ch-scroll">' +
         window.BONUS.CHALLENGES.map((ch) => {
           const nm = LANG === 'fr' ? ch.short.fr : ch.short.en;
           const best = S.challenges && S.challenges[ch.id];
@@ -762,11 +776,17 @@
             '<div class="ch-cfoot"><span class="rec-dot ' + zCls + '"></span><small>' + (best ? L('Best ', 'Record ') + (ch.type === 'time' ? mmss(best.best) : best.best) : L('Target ', 'Cible ') + (ch.type === 'time' ? mmss(ch.defaultTier) : ch.defaultTier)) + '</small></div></button>';
         }).join('') +
         '</div>';
+      if (!isPro) {
+        html += '<button type="button" class="card pro-upsell" data-action="proMode" data-v="1">' +
+          '<span class="pro-upsell-ic">' + I.sliders + '</span>' +
+          '<span class="pro-upsell-body"><b>' + L('Unlock Pro Tools', 'Débloquer les outils Pro') + '</b><small>' + L('Tabata / EMOM / AMRAP timers, custom exercises, tempo & live kg/reps.', 'Chronos Tabata / EMOM / AMRAP, exos perso, tempo & suivi kg/reps.') + '</small></span>' +
+          '<span class="pro-upsell-tag">PRO</span></button>';
+      }
     }
     html += '<h2 class="section-title">Your workouts <small>' + (S.place === 'home' ? 'Home' : 'Gym') + '</small></h2>';
     html += '<div class="wlist">' + list.map((w) => {
       const e = estimate(w);
-      const an = (rec && window.RECOVERY) ? window.RECOVERY.analyzeWorkout(w, rec, EX) : null;
+      const an = (isPro && rec && window.RECOVERY) ? window.RECOVERY.analyzeWorkout(w, rec, EX) : null;
       const recBadge = !an ? ''
         : an.status === 'overload' ? '<span class="wcard-rec is-fat">' + L('Fatigued', 'Fatigué') + ' · ' + an.score + '%</span>'
         : an.status === 'caution' ? '<span class="wcard-rec is-rec">' + L('Recovering', 'Récup.') + ' · ' + an.score + '%</span>'
@@ -789,7 +809,7 @@
         }).join('') + '</div>';
     }
     html += '<div class="lib-head-row"><h2 class="section-title">Exercise library</h2><div class="lib-head-acts">' +
-      '<button type="button" class="fig-style-pill" data-action="openCustomEx" aria-label="Create custom exercise">' + I.plus + L('Custom', 'Perso') + '</button>' +
+      (isPro ? '<button type="button" class="fig-style-pill" data-action="openCustomEx" aria-label="Create custom exercise">' + I.plus + L('Custom', 'Perso') + '</button>' : '') +
       figStylePill() + '</div></div>';
     html += filterChips(libFilter, 'libFilter');
     html += '<div class="lib-grid">' + libraryList(S.place, libFilter, 'exInfo') + '</div>';
@@ -933,8 +953,10 @@
         '<p class="meas-delta" style="color:' + (v == null || d === 0 ? 'var(--muted)' : good ? 'var(--gym)' : 'var(--home)') + '">' + dTxt + '</p></div>';
     };
 
-    let html = '<header class="top"><div><p class="eyebrow">Keep the fire burning</p><h1 class="title">Progress</h1></div>' +
-      '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div></header>';
+    const isPro = !!S.settings.proMode;
+    let html = '<header class="top"><div><p class="eyebrow">' + (isPro ? L('Pro telemetry & analytics', 'Télémétrie & analyses Pro') : L('Keep the fire burning', 'Garde la flamme allumée')) + '</p><h1 class="title">Progress</h1></div>' +
+      '<div class="top-chips">' + modePill() +
+      '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div></div></header>';
 
     html += '<div class="seg3 prog-tabs">' +
       '<button class="' + (progTab === 'overview' ? 'on' : '') + '" data-action="progTab" data-v="overview">' + L('Overview', 'Bilan') + '</button>' +
@@ -955,7 +977,14 @@
 
       html += '<section class="card stat" style="margin-bottom:14px"><p class="eyebrow">Last 5 weeks</p>' + heatmap() + '</section>';
 
-      html += '<h2 class="section-title">Advanced stats</h2>' + advancedStats();
+      if (isPro) {
+        html += '<h2 class="section-title">' + L('Advanced stats', 'Stats avancées') + '</h2>' + advancedStats();
+      } else {
+        html += '<button type="button" class="card pro-upsell" style="margin-bottom:14px" data-action="proMode" data-v="1">' +
+          '<span class="pro-upsell-ic">' + I.chart + '</span>' +
+          '<span class="pro-upsell-body"><b>' + L('Unlock Advanced Stats', 'Débloquer les Stats avancées') + '</b><small>' + L('Tonnage, muscle balance, month-vs-month & personal records.', 'Tonnage, équilibre musculaire, mois vs mois et records.') + '</small></span>' +
+          '<span class="pro-upsell-tag">PRO</span></button>';
+      }
 
       html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
         BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : 'locked') + '"><div class="em badge-icon">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
@@ -981,7 +1010,7 @@
             return '<div class="rec-zone">' +
               '<div class="rec-z-top"><b>' + esc(window.RECOVERY.zoneLabel(z.id, LANG)) + '</b>' +
               '<span class="rec-z-meta">' + z.readiness + '% · ' + window.RECOVERY.formatEta(z.etaH, LANG) + '</span>' +
-              '<button type="button" class="rec-sore-btn' + (z.manualLvl ? ' on' : '') + '" data-action="cycleSoreness" data-zone="' + esc(z.id) + '">' + esc(sLbl) + '</button></div>' +
+              (isPro ? '<button type="button" class="rec-sore-btn' + (z.manualLvl ? ' on' : '') + '" data-action="cycleSoreness" data-zone="' + esc(z.id) + '">' + esc(sLbl) + '</button>' : '') + '</div>' +
               '<div class="rec-bar ' + zCls + '"><i style="width:' + z.readiness + '%"></i></div></div>';
           }).join('') + '</div>' +
           (rec.zoneList.some((z) => z.readiness < 60) && S.workouts.some((x) => x.kind === 'stretch')
@@ -1214,7 +1243,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.15 · ' + L('built for Nathan · 2027', 'conçu pour Nathan · 2027') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.15.1 · ' + L('built for Nathan · 2027', 'conçu pour Nathan · 2027') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('100% offline-first PWA · Local-only private data · 40 exercises.', 'PWA 100% hors-ligne · Données privées locales · 40 exercices.') + '</p></section>';
     }
 
@@ -1226,6 +1255,7 @@
   function render(keepScroll) {
     document.body.dataset.place = S.place;
     document.body.dataset.theme = S.settings.theme || 'default';
+    document.body.dataset.mode = S.settings.proMode ? 'pro' : 'guided';
     const v = $('#view');
     const y = window.scrollY;
     if (!keepScroll) {
@@ -1780,10 +1810,13 @@
     else if (st.kind === 'ready') extra.innerHTML = '<button class="btn btn-soft btn-sm" data-action="plNext">Skip · Start now</button>';
     else if (isReps) {
       const ex = EX[st.it.ex];
-      const showLive = !!(S.settings.proMode || ex.equip || st.it.kg > 0);
-      if (showLive) {
+      const isPro = !!S.settings.proMode;
+      if (isPro) {
         const act = stepActual(PL.i);
-        extra.innerHTML = '<div class="pl-live">' +
+        const lp = S.lastPerf && S.lastPerf[st.it.ex];
+        const lpTxt = lp ? L('Last: ', 'Dernière : ') + (lp.kg > 0 ? lp.kg + ' kg × ' : '') + lp.value + (lp.type === 'time' ? 's' : ' reps') : '';
+        extra.innerHTML = (lpTxt ? '<div class="pl-lastperf">' + esc(lpTxt) + '</div>' : '') +
+          '<div class="pl-live">' +
           '<span class="live-chip"><button type="button" data-action="plLive" data-f="value" data-d="-1" aria-label="Decrease">−</button><b id="lv-val">' + act.value + ' reps</b><button type="button" data-action="plLive" data-f="value" data-d="1" aria-label="Increase">+</button></span>' +
           ((ex.equip || st.it.kg > 0) ? '<span class="live-chip"><button type="button" data-action="plLive" data-f="kg" data-d="-2.5" aria-label="Decrease">−</button><b id="lv-kg">' + act.kg + ' kg</b><button type="button" data-action="plLive" data-f="kg" data-d="2.5" aria-label="Increase">+</button></span>' : '') +
           '</div>';
