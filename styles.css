@@ -1649,5 +1649,322 @@ button.mascot-wrap:active { transform: scale(0.92); }
 .me-rank-top .i { width: 15px; height: 15px; vertical-align: -3px; margin-right: 3px; color: var(--accent); }
 .btn .i { width: 16px; height: 16px; flex: none; }
 
+/* ================= V3.15: Smart Recovery, Adaptive Routines, Challenges & Pro Timers ================= */
+.rec-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.rec-strip:active { transform: scale(0.985); }
+.rec-strip-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.rec-strip-ic .i { width: 18px; height: 18px; }
+.rec-strip-ic.is-fresh { color: #34d399; }
+.rec-strip-ic.is-rec { color: #f59e0b; }
+.rec-strip-ic.is-fat { color: #ff5e3a; }
+.rec-strip-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rec-strip-body b { font-size: 13.5px; font-weight: 700; line-height: 1.15; }
+.rec-strip-body small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-chev { font-size: 20px; color: var(--muted); line-height: 1; flex: none; }
+
+.rec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.rec-pill.is-fresh { color: #34d399; background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.3); }
+.rec-pill.is-rec { color: #f59e0b; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3); }
+.rec-pill.is-fat { color: #ff6b4a; background: rgba(255, 94, 58, 0.14); border-color: rgba(255, 94, 58, 0.34); }
+
+.rec-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; display: inline-block; }
+.rec-dot.is-fresh { background: #34d399; }
+.rec-dot.is-rec { background: #f59e0b; }
+.rec-dot.is-fat { background: #ff5e3a; }
+
+.hero-tag.is-adapted {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(6, 8, 12, 0.72);
+}
+.adapt-banner {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-hi);
+  display: grid;
+  gap: 6px;
+}
+.adapt-banner p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--text); }
+.adapt-link {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.mob-chip.is-boost { border-color: rgba(52, 211, 153, 0.45); }
+.boost-tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #34d399;
+  margin-left: 2px;
+}
+
+.adapt-sheet { display: grid; gap: 10px; min-width: 0; overflow-x: hidden; }
+.adapt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.adapt-actions { display: grid; gap: 8px; min-width: 0; }
+.adapt-actions .btn {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  padding: 10px 14px;
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+.adapt-actions .btn small { font-weight: 600; font-size: 12px; opacity: 0.84; }
+
+/* Workouts: Pro Timers & Flash Challenges */
+.pt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.pt-card {
+  padding: 12px 8px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  cursor: pointer;
+  min-width: 0;
+  color: var(--text);
+  transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.pt-card:active { transform: scale(0.96); }
+.pt-ic { color: var(--accent); display: grid; place-items: center; }
+.pt-ic .i { width: 20px; height: 20px; }
+.pt-card b { font-size: 13px; font-weight: 800; line-height: 1.1; }
+.pt-card small { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+
+.ch-scroll { margin-bottom: 8px; }
+.ch-card {
+  min-width: 152px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  flex: none;
+  transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.ch-card:active { transform: scale(0.97); }
+.ch-ctop { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ch-ic { color: var(--accent); display: grid; place-items: center; }
+.ch-ic .i { width: 20px; height: 20px; }
+.ch-xp {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ch-card b { font-size: 13.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.ch-cfoot { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+
+.wcard-hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.wcard-hrow h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wcard-rec {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: none;
+  border: 1px solid var(--line);
+}
+.wcard-rec.is-fresh { color: #34d399; border-color: rgba(52, 211, 153, 0.28); background: rgba(52, 211, 153, 0.08); }
+.wcard-rec.is-rec { color: #f59e0b; border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.1); }
+.wcard-rec.is-fat { color: #ff6b4a; border-color: rgba(255, 94, 58, 0.35); background: rgba(255, 94, 58, 0.12); }
+
+/* Progress > Body: Anatomical Recovery Map */
+.rec-card { margin-bottom: 14px; }
+.rec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rec-boosts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rec-boost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+}
+.rec-boost .i { width: 12px; height: 12px; }
+.rec-body-svg {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  display: block;
+  margin: 12px auto 8px;
+}
+.rec-trigger { text-align: center; margin: 0 0 8px; }
+.rec-trigger b { color: var(--text); }
+.rec-legend {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+.rec-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.rec-legend .is-fresh::before { background: #34d399; }
+.rec-legend .is-rec::before { background: #f59e0b; }
+.rec-legend .is-fat::before { background: #ff5e3a; }
+
+.rec-zones { display: grid; gap: 10px; }
+.rec-zone { display: grid; gap: 5px; }
+.rec-z-top { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.rec-z-top b { font-weight: 700; min-width: 72px; }
+.rec-z-meta {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.rec-sore-btn {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rec-sore-btn.on { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+
+.rec-bar { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.rec-bar i { display: block; height: 100%; border-radius: 999px; transition: width 0.35s var(--ease); }
+.rec-bar.is-fresh i { background: #34d399; }
+.rec-bar.is-rec i { background: #f59e0b; }
+.rec-bar.is-fat i { background: #ff5e3a; }
+
+/* Player Adapted Tag */
+.pl-adapt-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.12);
+  vertical-align: middle;
+}
+
+/* Challenge Runner & Pro Timer layers */
+.ch-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  text-align: center;
+  min-height: 0;
+  overflow-y: auto;
+}
+.ch-tiers { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.ch-fig { max-height: 150px; margin: 10px auto 6px; }
+.ch-desc { margin: 10px 0 0; max-width: 280px; }
+.ch-inc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ch-inc {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 12px 0;
+  min-width: 0;
+}
+.ch-aux-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+.ch-hold-row { width: 100%; }
+
+.ch-impact {
+  width: 100%;
+  margin: 14px 0;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.ch-impact.compact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  margin: 10px 0;
+}
+.ch-imp-row { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 12px; }
+.ch-imp-row span { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+.pt-cfg { flex: 1; padding: 18px 16px; overflow-y: auto; }
+.pt-focus-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt-fchip { display: inline-flex; align-items: center; gap: 6px; }
+
+
 
 
