@@ -801,3 +801,107 @@ body[data-theme="crimson"] { --home: #ff3b5c; --gym: #6ee7ff; --accent-ink: #1a0
 .sw-em { font-size: 22px; line-height: 26px; }
 .swatch b { font-size: 12px; font-weight: 700; }
 .swatch small { font-size: 10px; color: var(--muted); min-height: 14px; }
+
+/* ---------- V3.3: Audio waves, beat halo, hybrid dock & track list ---------- */
+.pl-count { --beat: 0; }
+.pl-count::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 calc(16px + var(--beat) * 28px) color-mix(in srgb, var(--phase) calc(12% + var(--beat) * 30%), transparent);
+  transition: box-shadow 0.08s linear;
+}
+.pl-wave {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+  flex: none;
+}
+.pl-wave[hidden] { display: none; }
+.pl-wave i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--phase);
+  opacity: 0.25;
+  transform: scaleY(0.14);
+  transform-origin: center;
+  will-change: transform;
+}
+.pl-wave.is-live i {
+  opacity: 0.9;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--phase) 55%, transparent);
+}
+
+/* Top-bar music equalizer button */
+#pl-music-btn .mini-eq { display: none; align-items: flex-end; justify-content: center; gap: 2.5px; height: 15px; width: 16px; }
+#pl-music-btn .mini-eq i { display: block; width: 3px; border-radius: 99px; background: var(--accent); height: 100%; transform-origin: bottom; animation: eqBounce 0.75s ease-in-out infinite alternate; }
+#pl-music-btn .mini-eq i:nth-child(2) { animation-delay: 0.18s; animation-duration: 0.62s; }
+#pl-music-btn .mini-eq i:nth-child(3) { animation-delay: 0.34s; animation-duration: 0.84s; }
+#pl-music-btn.is-playing { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+#pl-music-btn.is-playing > svg { display: none; }
+#pl-music-btn.is-playing .mini-eq { display: flex; }
+@keyframes eqBounce {
+  0% { transform: scaleY(0.28); }
+  100% { transform: scaleY(1); }
+}
+
+/* Compact spacing when music dock is active */
+.pl.has-dock .pl-count { width: 114px; height: 114px; }
+.pl.has-dock .pl-num { font-size: 48px; }
+.pl.has-dock .pl-cue { min-height: 30px; margin-top: 6px; font-size: 13px; }
+.pl.has-dock .ctl.main { width: 74px; height: 74px; border-radius: 26px; }
+.pl.has-dock .pl-extra { min-height: 36px; margin-top: 8px; }
+.pl.has-dock .pl-progress { margin: 8px 0 4px; }
+.pl.has-dock .pl-stage { padding-top: 6px; }
+
+/* Hybrid dock (MP3 / YouTube / Spotify) */
+.mp3-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+}
+.mp3-play {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.mp3-play .i { width: 18px; height: 18px; }
+.mp3-meta { flex: 1; min-width: 0; text-align: left; }
+.mp3-meta b { display: block; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.mp3-meta span { display: block; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.yt-embed { width: 100%; height: 110px; border: 0; border-radius: 12px; background: #000; display: block; }
+
+/* Music sheet tabs & MP3 track list */
+.music-tabs { margin-bottom: 12px; }
+.track-list { display: grid; gap: 6px; max-height: 190px; overflow-y: auto; padding-right: 2px; }
+.track-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+}
+.track-row.on { border-color: var(--accent); background: var(--accent-soft); }
+.track-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; padding: 4px 2px; color: var(--text); }
+.track-ic { flex: none; width: 20px; text-align: center; font-size: 13px; color: var(--accent); }
+.track-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
