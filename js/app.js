@@ -997,7 +997,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.10 · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.11 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -1280,9 +1280,10 @@
     const steps = buildSteps(w);
     if (!steps.length) { toast('Add exercises first'); return; }
     initAudio();
-    PL = { w, steps, i: -1, remaining: 10, total: 10, paused: false, elapsed: 0, kcal: 0, done: false, doneSet: new Set(), actuals: {}, lastSec: null, figKey: null, spokeHalf: false, spoke10: false, cueIdx: 0, cueT: 0, musicHidden: false };
+    const workIdxs = steps.reduce((acc, s, idx) => { if (s.kind === 'work') acc.push(idx); return acc; }, []);
+    PL = { w, steps, workIdxs, i: -1, remaining: 10, total: 10, paused: false, elapsed: 0, kcal: 0, done: false, doneSet: new Set(), actuals: {}, lastSec: null, figKey: null, spokeHalf: false, spoke10: false, cueIdx: 0, cueT: 0, musicHidden: false };
     document.body.dataset.place = w.place;
-    openLayer('player', playerSkeleton(w));
+    openLayer('player', playerSkeleton(w, workIdxs.length));
     syncMusicDock(false);
     startPlayerViz();
     acquireWake();
@@ -1292,25 +1293,33 @@
     plTimer = setInterval(plTick, 200);
   }
 
-  function playerSkeleton(w) {
-    const C = 2 * Math.PI * 54;
+  function playerSkeleton(w, workCount) {
+    const C = 2 * Math.PI * 58;
+    const totalW = Math.max(1, workCount || 1);
     const waveBars = new Array(18).fill('<i></i>').join('');
-    return '<div class="pl" data-phase="ready"><div class="pl-top"><button class="icon-btn" data-action="plQuit" aria-label="Quit">' + I.close + '</button>' +
-      '<div class="pl-title"><b>' + esc(w.name) + '</b><span id="pl-elapsed">00:00</span></div>' +
+    const segs = Array.from({ length: totalW }, (_, idx) => '<span class="pl-seg" data-wi="' + idx + '"><i></i></span>').join('');
+    const isAnat = S.settings.figStyle !== 'classic';
+    return '<div class="pl" data-phase="ready" data-paused="0">' +
+      '<div class="pl-top"><button class="icon-btn" data-action="plQuit" aria-label="Quit">' + I.close + '</button>' +
+      '<div class="pl-title"><b>' + esc(w.name) + '</b><div class="pl-tele"><span id="pl-elapsed">00:00</span><i class="pl-sep">·</i><span id="pl-kcal">0 kcal</span><i class="pl-sep">·</i><span id="pl-step-cnt">1/' + totalW + '</span></div></div>' +
       '<div style="display:flex;gap:8px"><button class="icon-btn" id="pl-music-btn" data-action="plMusic" aria-label="Music">' + I.music + '<span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
       '<button class="icon-btn" data-action="plVoice" id="pl-voice" aria-label="Voice">' + (S.settings.voice ? I.sound : I.mute) + '</button></div></div>' +
-      '<div class="pl-progress"><i id="pl-bar"></i></div>' +
-      '<div class="pl-stage"><p class="pl-phase" id="pl-phase">GET READY</p><h2 class="pl-name" id="pl-name"></h2><p class="pl-sub" id="pl-sub"></p>' +
+      '<div class="pl-segs' + (totalW > 16 ? ' is-dense' : '') + '" id="pl-segs">' + segs + '</div>' +
+      '<div class="pl-stage">' +
+      '<div class="pl-phase-row"><span class="pl-phase-pill"><i class="pl-phase-dot"></i><span class="pl-phase" id="pl-phase">GET READY</span></span>' +
+      '<button type="button" class="fig-style-pill pl-style-btn" id="pl-fig-style" data-action="plToggleFig" aria-label="Exercise visuals">' + (isAnat ? L('🧬 Anatomy', '🧬 Anatomie') : L('🏃 Minimal', '🏃 Épuré')) + '</button></div>' +
+      '<h2 class="pl-name" id="pl-name"></h2><p class="pl-sub" id="pl-sub"></p>' +
       '<p class="pl-note" id="pl-note" hidden></p>' +
       '<div class="pl-fig" id="pl-fig"></div>' +
-      '<div class="pl-count"><svg class="pl-ring" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" id="pl-ring" cx="60" cy="60" r="54" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="0"/></svg>' +
+      '<div class="pl-count"><svg class="pl-ring" viewBox="0 0 140 140"><circle class="ticks" cx="70" cy="70" r="65"/><circle class="bg" cx="70" cy="70" r="58"/><circle class="fg" id="pl-ring" cx="70" cy="70" r="58" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="0"/></svg>' +
       '<div class="pl-num-wrap"><div class="pl-num" id="pl-num">10</div><div class="pl-unit" id="pl-unit">sec</div></div></div>' +
       '<div class="pl-wave" id="pl-wave" aria-hidden="true"' + (S.settings.musicWaves === false ? ' hidden' : '') + '>' + waveBars + '</div>' +
-      '<p class="pl-cue" id="pl-cue"></p></div>' +
+      '<p class="pl-cue" id="pl-cue"></p>' +
+      '<div class="pl-upnext" id="pl-upnext" hidden></div></div>' +
+      '<div class="pl-console"><div class="pl-extra" id="pl-extra"></div>' +
       '<div class="pl-controls"><button class="ctl" data-action="plPrev" aria-label="Previous">' + I.prev + '</button>' +
       '<button class="ctl main" id="pl-main" data-action="plMain" aria-label="Pause"></button>' +
-      '<button class="ctl" data-action="plNext" aria-label="Next">' + I.next + '</button></div>' +
-      '<div class="pl-extra" id="pl-extra"></div>' +
+      '<button class="ctl" data-action="plNext" aria-label="Next">' + I.next + '</button></div></div>' +
       '<div class="pl-music-dock" id="pl-music-dock" hidden></div></div>';
   }
 
@@ -1343,6 +1352,11 @@
       if (window.SFX) window.SFX.rest();
       const nx = PL.steps[nextWorkIndex(i)];
       say('rest', { secs: st.dur, name: nx ? EX[nx.it.ex].name : '' });
+    }
+    const ringEl = $('#pl-ring');
+    if (ringEl) {
+      ringEl.classList.add('snap');
+      requestAnimationFrame(() => ringEl.classList.remove('snap'));
     }
     renderPlayerStep();
     updatePlayerDynamic();
@@ -1418,16 +1432,17 @@
     const pl = $('.pl'); if (!pl) return;
     const phase = st.kind === 'ready' ? 'ready' : st.kind;
     pl.dataset.phase = phase;
-    let name = '', sub = '', noteTxt = '', figAnim, figGroup = '', unit = 'sec';
+    pl.dataset.paused = PL.paused ? '1' : '0';
+    let name = '', sub = '', noteTxt = '', phaseLbl = '', figAnim, figGroup = '', unit = 'sec';
     const R = PL.w.rounds || 1;
     if (st.kind === 'ready') {
       const ex = EX[PL.steps[0].it.ex];
-      $('#pl-phase').textContent = 'GET READY';
+      phaseLbl = 'GET READY';
       name = ex.name; sub = 'First exercise'; figAnim = ex.anim; figGroup = ex.group || '';
     } else if (st.kind === 'work') {
       const ex = EX[st.it.ex];
       const act = stepActual(PL.i);
-      $('#pl-phase').textContent = L('WORK', 'EFFORT') + (st.superset ? ' · SUPERSET' : '');
+      phaseLbl = L('WORK', 'EFFORT') + (st.superset ? ' · SUPERSET' : '');
       name = ex.name;
       sub = 'Set ' + st.set + ' of ' + st.it.sets + (R > 1 ? ' · Round ' + st.round + '/' + R : '') + ((ex.equip || act.kg > 0) && act.kg ? ' · ' + act.kg + ' kg' : '');
       figAnim = ex.anim; figGroup = ex.group || '';
@@ -1443,10 +1458,36 @@
     } else {
       const nx = PL.steps[nextWorkIndex(PL.i)];
       const ex = EX[nx.it.ex];
-      $('#pl-phase').textContent = 'REST';
+      phaseLbl = 'REST';
       name = 'Next: ' + ex.name;
       sub = 'Set ' + nx.set + ' of ' + nx.it.sets + ' · ' + valueLabel(nx.it) + (ex.equip && nx.it.kg ? ' · ' + nx.it.kg + ' kg' : '');
       figAnim = ex.anim; figGroup = ex.group || '';
+    }
+    $('#pl-phase').textContent = PL.paused ? L('PAUSED', 'PAUSE') : phaseLbl;
+    const styleBtn = $('#pl-fig-style');
+    if (styleBtn) styleBtn.textContent = S.settings.figStyle === 'classic' ? L('🏃 Minimal', '🏃 Épuré') : L('🧬 Anatomy', '🧬 Anatomie');
+    const stepCntEl = $('#pl-step-cnt');
+    if (stepCntEl && PL.workIdxs) {
+      let curW = 1;
+      for (let wi = 0; wi < PL.workIdxs.length; wi++) {
+        if (PL.workIdxs[wi] <= PL.i) curW = wi + 1;
+      }
+      stepCntEl.textContent = curW + '/' + PL.workIdxs.length;
+    }
+    const upEl = $('#pl-upnext');
+    if (upEl) {
+      if (st.kind === 'work' && !PL.paused) {
+        const nxIdx = nextWorkIndex(PL.i);
+        if (nxIdx >= 0) {
+          const nx = PL.steps[nxIdx];
+          upEl.textContent = L('Up next', 'Ensuite') + ' · ' + EX[nx.it.ex].name + ' · ' + valueLabel(nx.it);
+        } else {
+          upEl.textContent = L('Final set!', 'Dernière série !');
+        }
+        upEl.hidden = false;
+      } else {
+        upEl.hidden = true;
+      }
     }
     $('#pl-name').textContent = name;
     $('#pl-sub').textContent = sub;
@@ -1494,18 +1535,46 @@
   function updatePlayerDynamic() {
     if (!PL) return;
     const st = curStep();
-    const C = 2 * Math.PI * 54;
-    const num = $('#pl-num'), ringEl = $('#pl-ring'), bar = $('#pl-bar'), el = $('#pl-elapsed');
+    const C = 2 * Math.PI * 58;
+    const num = $('#pl-num'), ringEl = $('#pl-ring'), el = $('#pl-elapsed'), kcalEl = $('#pl-kcal');
+    const countEl = $('.pl-count');
     if (!num) return;
     if (PL.remaining != null) {
-      num.textContent = Math.max(0, Math.ceil(PL.remaining));
+      const sec = Math.max(0, Math.ceil(PL.remaining));
+      num.textContent = sec;
       ringEl.setAttribute('stroke-dashoffset', (C * (1 - Math.max(0, PL.remaining) / PL.total)).toFixed(1));
+      if (countEl) countEl.classList.toggle('is-urgent', !PL.paused && sec <= 3 && sec > 0);
     } else {
       num.textContent = stepActual(PL.i).value;
       ringEl.setAttribute('stroke-dashoffset', '0');
+      if (countEl) countEl.classList.remove('is-urgent');
     }
     el.textContent = mmss(PL.elapsed);
-    bar.style.width = (PL.steps.length ? (Math.max(0, PL.i) / PL.steps.length) * 100 : 0) + '%';
+    if (kcalEl) kcalEl.textContent = Math.round(PL.kcal) + ' kcal';
+    const segWrap = $('#pl-segs');
+    if (segWrap && PL.workIdxs) {
+      const nxIdx = (PL.i >= 0 && st.kind === 'rest') ? nextWorkIndex(PL.i) : -1;
+      const segs = segWrap.children;
+      for (let wi = 0; wi < PL.workIdxs.length && wi < segs.length; wi++) {
+        const stepIdx = PL.workIdxs[wi];
+        const seg = segs[wi];
+        const fill = seg.firstChild;
+        if (PL.doneSet.has(stepIdx) || stepIdx < PL.i) {
+          seg.className = 'pl-seg done';
+          if (fill) fill.style.width = '100%';
+        } else if (stepIdx === PL.i) {
+          seg.className = 'pl-seg cur';
+          const pct = (PL.remaining != null && PL.total > 0) ? clamp(((PL.total - PL.remaining) / PL.total) * 100, 6, 100) : 100;
+          if (fill) fill.style.width = pct.toFixed(1) + '%';
+        } else if (stepIdx === nxIdx) {
+          seg.className = 'pl-seg next';
+          if (fill) fill.style.width = '0%';
+        } else {
+          seg.className = 'pl-seg';
+          if (fill) fill.style.width = '0%';
+        }
+      }
+    }
   }
 
   function togglePause() {
@@ -2193,15 +2262,26 @@
     },
 
     // player
+    plToggleFig: () => {
+      const next = S.settings.figStyle === 'classic' ? 'anatomy' : 'classic';
+      if (window.SFX) window.SFX.tap();
+      S.settings.figStyle = next;
+      if (window.FIG && window.FIG.setStyle) window.FIG.setStyle(next);
+      save();
+      if (PL && !PL.done) renderPlayerStep();
+      toast(next === 'anatomy' ? L('Anatomical Pro visuals 🧬', 'Visuels Anatomie Pro 🧬') : L('Minimal visuals 🏃', 'Visuels Épuré 🏃'));
+    },
     plMain: () => {
       const st = curStep();
-      if (st.kind === 'work' && st.it.type === 'reps') plNext(); else togglePause();
+      if (st.kind === 'work' && st.it.type === 'reps') plNext();
+      else { if (window.SFX) window.SFX.tap(); togglePause(); }
     },
-    plMain2: () => togglePause(),
+    plMain2: () => { if (window.SFX) window.SFX.tap(); togglePause(); },
     plNext: () => plNext(),
     plPrev: () => plPrev(),
-    plAdd: () => { if (PL && PL.remaining != null) { PL.remaining += 15; PL.total += 15; updatePlayerDynamic(); } },
+    plAdd: () => { if (PL && PL.remaining != null) { if (window.SFX) window.SFX.tap(); PL.remaining += 15; PL.total += 15; updatePlayerDynamic(); } },
     plVoice: (el) => {
+      if (window.SFX) window.SFX.tap();
       S.settings.voice = !S.settings.voice; save();
       el.innerHTML = S.settings.voice ? I.sound : I.mute;
       if (!S.settings.voice && 'speechSynthesis' in window) speechSynthesis.cancel();
