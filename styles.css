@@ -2581,3 +2581,59 @@ button.mascot-wrap:active { transform: scale(0.92); }
   color: var(--muted);
   margin-top: 2px;
 }
+
+/* ================= V3.21: Library Search, Share Card & Privacy Sheet ================= */
+.lib-search-wrap {
+  position: relative;
+  margin-bottom: 8px;
+}
+.lib-search-wrap .i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.lib-search {
+  width: 100%;
+  padding-left: 38px !important;
+  font-size: 13.5px;
+}
+.lib-eq-chips { margin-top: -2px; margin-bottom: 12px; }
+.chip.sm { font-size: 11px; padding: 5px 10px; }
+
+.hist-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+
+.share-panel { padding-bottom: 22px; }
+.share-preview {
+  margin-top: 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #070a10;
+  display: grid;
+  place-items: center;
+}
+.share-preview canvas {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  display: block;
+}
+
+.priv-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.priv-list > div {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border);
+}
+.priv-list b { display: inline-flex; align-items: center; font-size: 13.5px; margin-bottom: 4px; }
+.priv-list p { line-height: 1.4; }
