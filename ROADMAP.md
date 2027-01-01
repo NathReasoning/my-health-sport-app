@@ -45,8 +45,8 @@
 - **Home/Gym Separation & Pre-V4 Polish Pack (V3.21.1–V3.22)**: hid *Machines* hub tile in *Home* mode and auto-synced hub filters/counts on place switch; fixed `machine:<id>` slots across Weekly Planner strip, `openPlan()`, 1-tap program launch & `finishMachineSession()` progression; added direct **Share** buttons on workout & machine completion screens; replaced `0 kcal` on free custom-exercise workouts with **Free / Libre**; removed legacy dead `BADGES` code; replaced all 8 native `confirm()` dialogs with the in-app `uiConfirm()` bottom sheet modal
 
 
-## V4 — Play Store & Cloud (Planned)
+## V4 — Play Store & Cloud
+- **Android Capacitor Packaging & Privacy Policy (V4.0) ✅**: bilingual `privacy.html` (EN/FR, linked from *Me → Other → Privacy*), `js/native.js` Capacitor bridge (hardware back button, `#06080c` status bar, splash screen auto-hide, native haptics, SW guard), `capacitor.config.json`, `scripts/sync-web.mjs`, Pillow adaptive icon/splash generator (`scripts/generate-android-assets.py`), and GitHub Actions APK builder (`.github/workflows/android-build.yml`)
 - **AI Spark Coach (API)**: conversational assistant that adapts workouts, loads & weekly plans via secure server-side AI API (Freemium/Pro)
-- Cloud sync & user accounts (Firebase)
-- Android Play Store packaging (`.aab` via Capacitor / TWA)
-- Freemium / Pro unlock & friend challenges / leaderboards
+- Cloud sync & user accounts (Supabase)
+- Google Play Store release (signed `.aab`) & Freemium / Pro unlock
