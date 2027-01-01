@@ -1,0 +1,754 @@
+/* My Health Sport — V4.1: Spark IA Hybrid Assistant, Prebuilt Actions & Local Intelligence Engine
+ * Cleanly decoupled so Phase 2 (Supabase Edge Function + Gemini Flash) can plug in via setEndpoint().
+ */
+(function () {
+  'use strict';
+
+  var apiEndpoint = '';
+
+  function setEndpoint(url) { apiEndpoint = String(url || '').trim(); }
+  function getEndpoint() { return apiEndpoint; }
+
+  function pick(lang, en, fr) { return lang === 'fr' ? fr : en; }
+
+  function norm(str) {
+    var s = String(str || '').toLowerCase();
+    try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* ignore */ }
+    return s.replace(/[^a-z0-9:\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function parseTime(str) {
+    var s = String(str || '').toLowerCase();
+    var m = s.match(/\b([01]?\d|2[0-3])\s*[h:]\s*([0-5]\d)?\b/);
+    if (!m) return null;
+    var hh = parseInt(m[1], 10);
+    var mm = m[2] ? parseInt(m[2], 10) : 0;
+    if (hh > 23 || mm > 59) return null;
+    return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+
+  function parseGlasses(str) {
+    var s = norm(str);
+    var m = s.match(/\b([1-8])\b/);
+    if (!m) return 2;
+    return Math.max(1, Math.min(8, parseInt(m[1], 10)));
+  }
+
+  var CATEGORIES = [
+    { id: 'all', label: { en: 'All', fr: 'Tout' } },
+    { id: 'workout', label: { en: 'Workouts', fr: 'Séances' } },
+    { id: 'plan', label: { en: 'Schedule', fr: 'Planning' } },
+    { id: 'coach', label: { en: 'Coach', fr: 'Coach' } }
+  ];
+
+  var PRESETS = [
+    {
+      id: 'adapt-today',
+      cat: 'workout',
+      kind: 'action',
+      icon: 'heartPulse',
+      title: { en: 'Adapt today’s workout', fr: 'Adapter ma séance du jour' },
+      desc: { en: 'Match today’s plan to your muscle recovery.', fr: 'Ajuste le planning selon ta récupération.' },
+      prompt: { en: 'Adapt today’s workout to my recovery', fr: 'Adapte ma séance selon ma récupération' },
+      keywords: ['adapt', 'adapte', 'fatigue', 'tired', 'sore', 'courbature', 'recup', 'recovery', 'jambes', 'legs', 'douleur', 'today', 'aujourd hui']
+    },
+    {
+      id: 'quick-15',
+      cat: 'workout',
+      kind: 'action',
+      icon: 'boltDt',
+      title: { en: '15-min Express workout', fr: 'Séance Express 15 min' },
+      desc: { en: 'Create & schedule a fast high-impact session.', fr: 'Crée et planifie une séance rapide et efficace.' },
+      prompt: { en: 'Create a 15-minute express workout', fr: 'Crée une séance express de 15 minutes' },
+      keywords: ['15', '10', '20', 'express', 'quick', 'rapide', 'court', 'short', 'press', 'busy', 'vite', 'mini', 'hiit']
+    },
+    {
+      id: 'build-abs',
+      cat: 'workout',
+      kind: 'action',
+      icon: 'flameDt',
+      title: { en: 'Core & Abs workout', fr: 'Séance Abdos & Gainage' },
+      desc: { en: 'Build a targeted core session for your level.', fr: 'Génère une séance abdos calibrée à ton niveau.' },
+      prompt: { en: 'Create a core & abs workout for today', fr: 'Crée une séance abdos et gainage' },
+      keywords: ['abs', 'abdos', 'core', 'gainage', 'plank', 'planche', 'ventre', 'six pack', 'crunch', 'taille']
+    },
+    {
+      id: 'build-plan',
+      cat: 'plan',
+      kind: 'action',
+      icon: 'calendar',
+      title: { en: 'Organize my week', fr: 'Organiser ma semaine' },
+      desc: { en: 'Auto-fill 7 days matching your weekly goal.', fr: 'Remplit les 7 jours selon ton objectif hebdo.' },
+      prompt: { en: 'Organize my weekly workout schedule', fr: 'Organise mon planning de la semaine' },
+      keywords: ['week', 'semaine', 'plan', 'planning', 'schedule', 'emploi', 'organise', 'organiser', 'agenda', 'calendrier', 'jours', 'days']
+    },
+    {
+      id: 'activate-program',
+      cat: 'plan',
+      kind: 'action',
+      icon: 'award',
+      title: { en: 'Activate best program', fr: 'Activer le meilleur programme' },
+      desc: { en: 'Pick a multi-week plan suited to your goal.', fr: 'Choisit un programme multi-semaines adapté.' },
+      prompt: { en: 'Activate the best program for my goal', fr: 'Active le meilleur programme pour mon objectif' },
+      keywords: ['program', 'programme', 'split', 'ppl', 'muscle', 'cut', 'seche', 'perte', 'masse', 'hypertrophy', 'hypertrophie', 'multi']
+    },
+    {
+      id: 'rest-day',
+      cat: 'plan',
+      kind: 'action',
+      icon: 'moon',
+      title: { en: 'Set today as Rest', fr: 'Mettre aujourd’hui en repos' },
+      desc: { en: 'Protect recovery and mark today as rest.', fr: 'Protège ta récup et passe ce jour en repos.' },
+      prompt: { en: 'Set today as a rest day', fr: 'Mets aujourd’hui en jour de repos' },
+      keywords: ['rest', 'repos', 'pause', 'off', 'recuperer', 'sleep', 'break', 'arret', 'jour off', 'conge']
+    },
+    {
+      id: 'set-reminder',
+      cat: 'plan',
+      kind: 'action',
+      icon: 'bell',
+      title: { en: 'Set daily reminder', fr: 'Poser un rappel quotidien' },
+      desc: { en: 'Schedule your daily nudge (default 18:30).', fr: 'Programme ton alerte (18:30 par défaut).' },
+      prompt: { en: 'Set my daily reminder at 18:30', fr: 'Mets un rappel quotidien à 18h30' },
+      keywords: ['remind', 'reminder', 'rappel', 'alarme', 'notif', 'notification', 'heure', 'clock', 'alert', '18h', '19h', '7h', '8h', 'matin', 'soir']
+    },
+    {
+      id: 'log-water',
+      cat: 'coach',
+      kind: 'action',
+      icon: 'droplet',
+      title: { en: 'Log +2 glasses of water', fr: 'Ajouter +2 verres d’eau' },
+      desc: { en: 'Quick-update today’s hydration tracker.', fr: 'Met à jour ton suivi hydratation du jour.' },
+      prompt: { en: 'Log 2 glasses of water', fr: 'Ajoute 2 verres d’eau' },
+      keywords: ['water', 'eau', 'hydrat', 'boire', 'drink', 'verre', 'glass', 'soif', 'hydrate', 'litre']
+    },
+    {
+      id: 'recovery-check',
+      cat: 'coach',
+      kind: 'advice',
+      icon: 'heartPulse',
+      title: { en: 'Recovery & ACWR check', fr: 'Bilan récupération & ACWR' },
+      desc: { en: 'Readiness %, fatigued zones & load balance.', fr: 'Score récup %, zones fatiguées et charge.' },
+      prompt: { en: 'Analyze my recovery and training load', fr: 'Analyse ma récupération et ma charge' },
+      keywords: ['status', 'bilan', 'score', 'acwr', 'charge', 'load', 'readiness', 'pret', 'etat', 'check', 'analyze', 'analyse', 'sante', 'surentrainement']
+    },
+    {
+      id: 'nutrition-targets',
+      cat: 'coach',
+      kind: 'advice',
+      icon: 'gauge',
+      title: { en: 'My kcal & water targets', fr: 'Mes cibles kcal & eau' },
+      desc: { en: 'BMR, TDEE, Cut / Maintain / Bulk & hydration.', fr: 'BMR, TDEE, Sèche / Maintien / Prise & eau.' },
+      prompt: { en: 'What are my daily calorie and water targets?', fr: 'Quelles sont mes cibles calories et eau ?' },
+      keywords: ['kcal', 'calorie', 'calories', 'bmr', 'tdee', 'nutrition', 'diet', 'regime', 'manger', 'macro', 'objectif', 'target', 'cible', 'eau', 'hydro']
+    },
+    {
+      id: 'launch-warmup',
+      cat: 'workout',
+      kind: 'action',
+      icon: 'sparkles',
+      title: { en: 'Start 3-min warm-up', fr: 'Lancer l’échauffement 3 min' },
+      desc: { en: 'Prepare joints & heart rate before lifting.', fr: 'Prépare articulations et rythme cardiaque.' },
+      prompt: { en: 'Start the 3-minute guided warm-up', fr: 'Lance l’échauffement guidé de 3 min' },
+      keywords: ['warmup', 'warm', 'echauffement', 'echauffer', 'mobilite', 'mobility', '3 min', 'start', 'lancer', 'debut']
+    },
+    {
+      id: 'launch-cardio',
+      cat: 'workout',
+      kind: 'action',
+      icon: 'runner',
+      title: { en: 'Launch cardio session', fr: 'Lancer un cardio rapide' },
+      desc: { en: 'Open a calibrated machine (Gym) or HIIT (Home).', fr: 'Ouvre une machine (Salle) ou HIIT (Maison).' },
+      prompt: { en: 'Launch a cardio session now', fr: 'Lance une séance cardio maintenant' },
+      keywords: ['cardio', 'tapis', 'treadmill', 'rameur', 'rower', 'velo', 'bike', 'escalier', 'stair', 'elliptique', 'run', 'courir', 'machine', 'hiit']
+    }
+  ];
+
+  function getPreset(id) {
+    return PRESETS.find(function (p) { return p.id === id; }) || null;
+  }
+
+  function localizedPresets(cat, ctx) {
+    var lang = ctx && ctx.lang === 'fr' ? 'fr' : 'en';
+    var place = (ctx && ctx.place) || 'home';
+    return PRESETS.filter(function (p) {
+      if (cat && cat !== 'all' && p.cat !== cat) return false;
+      if (p.place && p.place !== place) return false;
+      return true;
+    }).map(function (p) {
+      var title = pick(lang, p.title.en, p.title.fr);
+      var desc = pick(lang, p.desc.en, p.desc.fr);
+      var prompt = pick(lang, p.prompt.en, p.prompt.fr);
+      if (p.id === 'launch-cardio') {
+        desc = place === 'gym'
+          ? pick(lang, 'Open Treadmill / Rower calibrated cardio.', 'Ouvre le Tapis / Rameur calibré en salle.')
+          : pick(lang, 'Start Fat Burner HIIT at home.', 'Lance Brûle-graisse HIIT à la maison.');
+      }
+      return {
+        id: p.id,
+        cat: p.cat,
+        kind: p.kind,
+        icon: p.icon,
+        title: title,
+        desc: desc,
+        prompt: prompt
+      };
+    });
+  }
+
+  function contextualChips(ctx) {
+    ctx = ctx || {};
+    var out = [];
+    var push = function (id) { if (out.indexOf(id) < 0 && out.length < 4) out.push(id); };
+    var fatCount = (ctx.fatiguedMuscles && ctx.fatiguedMuscles.length) || 0;
+    var wg = ctx.waterGoal || 8;
+    var wat = ctx.water || 0;
+    var hour = typeof ctx.hour === 'number' ? ctx.hour : 12;
+
+    if (fatCount > 0) push('adapt-today');
+    if (!ctx.todayDone && hour >= 17) push('quick-15');
+    if (wat < wg * 0.5) push('log-water');
+    if (ctx.place === 'gym') push('launch-cardio');
+    push('recovery-check');
+    push('build-plan');
+    push('nutrition-targets');
+    push('quick-15');
+    return out;
+  }
+
+  function matchPrompts(query, ctx) {
+    var lang = ctx && ctx.lang === 'fr' ? 'fr' : 'en';
+    var q = norm(query);
+    if (!q) return [];
+    var parsedT = parseTime(query);
+    var parsedG = /eau|water|verre|glass|boire|drink/.test(q) ? parseGlasses(query) : null;
+    var tokens = q.split(' ').filter(Boolean);
+
+    var scored = PRESETS.map(function (p) {
+      var title = pick(lang, p.title.en, p.title.fr);
+      var desc = pick(lang, p.desc.en, p.desc.fr);
+      var prompt = pick(lang, p.prompt.en, p.prompt.fr);
+      var hay = norm(title + ' ' + desc + ' ' + prompt + ' ' + p.keywords.join(' '));
+      var score = 0;
+
+      if (norm(title).indexOf(q) >= 0) score += 8;
+      if (hay.indexOf(q) >= 0) score += 4;
+      tokens.forEach(function (tok) {
+        if (tok.length < 2) return;
+        p.keywords.forEach(function (kw) {
+          var nkw = norm(kw);
+          if (nkw === tok) score += 5;
+          else if (nkw.indexOf(tok) === 0) score += 3;
+        });
+        if (norm(title).indexOf(tok) >= 0) score += 2;
+      });
+      if (p.id === 'set-reminder' && parsedT) score += 10;
+      if (p.id === 'log-water' && parsedG) score += 6;
+
+      if (p.id === 'set-reminder' && parsedT) {
+        title = pick(lang, 'Set daily reminder at ' + parsedT, 'Rappel quotidien à ' + parsedT);
+        prompt = pick(lang, 'Set my daily reminder at ' + parsedT, 'Mets un rappel quotidien à ' + parsedT);
+      } else if (p.id === 'log-water' && parsedG) {
+        title = pick(lang, 'Log +' + parsedG + (parsedG === 1 ? ' glass' : ' glasses') + ' of water', 'Ajouter +' + parsedG + (parsedG === 1 ? ' verre' : ' verres') + ' d’eau');
+        prompt = pick(lang, 'Log ' + parsedG + (parsedG === 1 ? ' glass' : ' glasses') + ' of water', 'Ajoute ' + parsedG + (parsedG === 1 ? ' verre' : ' verres') + ' d’eau');
+      }
+
+      return { id: p.id, icon: p.icon, kind: p.kind, title: title, prompt: prompt, score: score };
+    }).filter(function (x) { return x.score > 0; });
+
+    scored.sort(function (a, b) { return b.score - a.score; });
+    return scored.slice(0, 4);
+  }
+
+  function findWorkout(ctx, id) {
+    var list = (ctx && Array.isArray(ctx.workouts)) ? ctx.workouts : [];
+    return list.find(function (w) { return w.id === id; }) || null;
+  }
+
+  function firstWorkoutForPlace(ctx, preferIds) {
+    var place = (ctx && ctx.place) || 'home';
+    var list = (ctx && Array.isArray(ctx.workouts)) ? ctx.workouts : [];
+    for (var i = 0; i < preferIds.length; i++) {
+      var found = list.find(function (w) { return w.id === preferIds[i]; });
+      if (found) return found;
+    }
+    return list.find(function (w) { return !w.kind && (w.place === place || w.place === 'both'); }) || list.find(function (w) { return !w.kind; }) || null;
+  }
+
+  function buildWeeklySchedule(ctx) {
+    var place = ctx.place === 'gym' ? 'gym' : 'home';
+    var goal = ctx.goalType || 'fit';
+    var freq = Math.max(2, Math.min(6, Number(ctx.weeklyGoal) || 4));
+    var wExist = function (id) { return !!findWorkout(ctx, id); };
+    var pool;
+
+    if (place === 'gym') {
+      if (goal === 'muscle') {
+        pool = ['gym-push', 'gym-pull', 'gym-legs', 'gym-full', 'machine:rower', 'gym-push'];
+      } else if (goal === 'lose') {
+        pool = ['gym-full', 'machine:treadmill', 'gym-legs', 'machine:rower', 'gym-push', 'machine:stair'];
+      } else {
+        pool = ['gym-full', 'machine:treadmill', 'gym-push', 'gym-pull', 'machine:bike', 'gym-legs'];
+      }
+    } else {
+      if (goal === 'lose') {
+        pool = ['home-hiit', 'home-lower', 'home-core', 'home-hiit', 'home-upper', 'home-lowimpact'];
+      } else if (goal === 'muscle') {
+        pool = ['home-upper', 'home-lower', 'home-core', 'home-upper', 'home-lower', 'home-hiit'];
+      } else {
+        pool = ['home-lowimpact', 'home-upper', 'home-core', 'home-lower', 'home-hiit', 'home-core'];
+      }
+    }
+
+    pool = pool.filter(function (id) { return id.indexOf('machine:') === 0 || wExist(id); });
+    if (!pool.length) pool = [place === 'gym' ? 'gym-full' : 'home-upper'];
+
+    // Balanced day distribution (0=Mon .. 6=Sun)
+    var dayMaps = {
+      2: [0, 3],
+      3: [0, 2, 4],
+      4: [0, 1, 3, 5],
+      5: [0, 1, 2, 4, 5],
+      6: [0, 1, 2, 3, 4, 5]
+    };
+    var activeDays = dayMaps[freq] || dayMaps[4];
+    var schedule = { 0: 'rest', 1: 'rest', 2: 'rest', 3: 'rest', 4: 'rest', 5: 'rest', 6: 'rest' };
+    activeDays.forEach(function (d, i) {
+      schedule[d] = pool[i % pool.length];
+    });
+    return { schedule: schedule, freq: freq, activeDays: activeDays };
+  }
+
+  function slotNiceName(slotId, ctx) {
+    var lang = ctx.lang === 'fr' ? 'fr' : 'en';
+    if (!slotId || slotId === 'rest') return pick(lang, 'Rest', 'Repos');
+    if (slotId.indexOf('machine:') === 0) {
+      var mid = slotId.slice(8);
+      var mNames = {
+        treadmill: { en: 'Treadmill', fr: 'Tapis' },
+        bike: { en: 'Exercise Bike', fr: 'Vélo' },
+        rower: { en: 'Rower', fr: 'Rameur' },
+        elliptical: { en: 'Elliptical', fr: 'Elliptique' },
+        stair: { en: 'Stair Climber', fr: 'Escalier' }
+      };
+      var mn = mNames[mid];
+      return mn ? pick(lang, mn.en, mn.fr) : mid;
+    }
+    var w = findWorkout(ctx, slotId);
+    return w ? w.name : slotId;
+  }
+
+  function detectIntent(rawText, ctx, presetId) {
+    if (presetId && getPreset(presetId)) return presetId;
+    var q = norm(rawText);
+    if (!q) return 'greeting';
+
+    if (/^(salut|bonjour|bonsoir|hello|hi|hey|yo|coucou|ca va|how are)/.test(q) && q.length < 24) return 'greeting';
+    if (/(rappel|remind|alarme|notif)/.test(q) || (parseTime(rawText) && /(heure|met|set|program|fix)/.test(q))) return 'set-reminder';
+    if (/(eau|water|verre|glass|hydrat|boire|drink)/.test(q) && !/(cible|target|combien|how much|kcal|calorie)/.test(q)) return 'log-water';
+    if (/(repos|rest day|jour off|pause aujourd|take today off)/.test(q)) return 'rest-day';
+    if (/(abdo|abs|gainage|core|planche|plank)/.test(q)) return 'build-abs';
+    if (/(15\s*m|10\s*m|20\s*m|express|rapide|quick|short|vite)/.test(q)) return 'quick-15';
+    if (/(echauff|warm\s*up|mobilite|mobility)/.test(q)) return 'launch-warmup';
+    if (/(tapis|treadmill|rameur|rower|velo|bike|escalier|stair|ellipt|cardio|machine)/.test(q)) return 'launch-cardio';
+    if (/(programme|program|hypertroph|ppl|split)/.test(q)) return 'activate-program';
+    if (/(semaine|week|planning|schedule|organis)/.test(q)) return 'build-plan';
+    if (/(adapt|fatigu|tired|sore|courbature|douleur|jambes)/.test(q)) return 'adapt-today';
+    if (/(kcal|calorie|bmr|tdee|nutrition|diet|regime|manger|cible|target)/.test(q)) return 'nutrition-targets';
+    if (/(recup|recovery|acwr|charge|load|bilan|readiness|score|etat|status)/.test(q)) return 'recovery-check';
+    if (/(motiv|courage|flemme|lazy|abandon|dur)/.test(q)) return 'motivation';
+
+    return 'unknown';
+  }
+
+  function buildResponse(intent, rawText, ctx) {
+    var lang = ctx.lang === 'fr' ? 'fr' : 'en';
+    var place = ctx.place === 'gym' ? 'gym' : 'home';
+    var name = ctx.name || (lang === 'fr' ? 'Champion' : 'Champ');
+    var level = ctx.level || 'intermediate';
+    var fatList = ctx.fatiguedMuscles || [];
+    var dayNames = lang === 'fr' ? ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    var td = typeof ctx.todayDow === 'number' ? ctx.todayDow : 0;
+
+    if (intent === 'greeting') {
+      var st = ctx.streak || 0;
+      var read = typeof ctx.readiness === 'number' ? ctx.readiness : 100;
+      return {
+        mood: st >= 3 ? 'fire' : 'happy',
+        reply: pick(lang,
+          'Hey ' + name + '! Readiness is ' + read + '%' + (st ? ' and your streak is ' + st + ' day' + (st > 1 ? 's' : '') : '') + '. Pick a quick action below or tell me what you need — I always ask before changing your app.',
+          'Salut ' + name + ' ! Ta récupération est à ' + read + '%' + (st ? ' et ta série est à ' + st + ' jour' + (st > 1 ? 's' : '') : '') + '. Choisis une action ci-dessous ou écris ce qu’il te faut — je demande toujours ton accord avant de modifier l’app.'),
+        suggestions: contextualChips(ctx)
+      };
+    }
+
+    if (intent === 'motivation') {
+      return {
+        mood: 'fire',
+        reply: pick(lang,
+          'Motivation comes and goes — systems win. Even a 10–15 min session protects your momentum and tells your brain you keep promises to yourself. Want me to build a quick Express session right now?',
+          'La motivation va et vient — la régularité gagne toujours. Même une séance de 10–15 min entretient ton élan et renforce ta discipline. Tu veux que je te prépare une séance Express tout de suite ?'),
+        suggestions: ['quick-15', 'launch-warmup', 'rest-day']
+      };
+    }
+
+    if (intent === 'adapt-today') {
+      var hasLegsFatigue = fatList.some(function (z) { return /leg|jambe|quad|glute|fess|hamstring|ischio/i.test(z); });
+      var chosen = null;
+      if (fatList.length >= 3 || (typeof ctx.readiness === 'number' && ctx.readiness < 50)) {
+        chosen = findWorkout(ctx, 'home-stretch') || (ctx.workouts || []).find(function (w) { return w.kind === 'stretch'; });
+      } else if (hasLegsFatigue) {
+        chosen = firstWorkoutForPlace(ctx, place === 'gym' ? ['gym-push', 'home-upper', 'home-core'] : ['home-upper', 'home-core']);
+      } else {
+        chosen = firstWorkoutForPlace(ctx, place === 'gym' ? ['gym-full', 'gym-push'] : ['home-lowimpact', 'home-core']);
+      }
+      if (!chosen) {
+        return {
+          mood: 'happy',
+          reply: pick(lang,
+            'Your recovery looks solid (' + (ctx.readiness || 100) + '%). You can stay on your current workout — or switch today to a Rest day if you feel tired.',
+            'Ta récupération est bonne (' + (ctx.readiness || 100) + '%). Tu peux garder ta séance actuelle — ou passer aujourd’hui en jour de repos si tu te sens fatigué.'),
+          suggestions: ['rest-day', 'quick-15']
+        };
+      }
+      var fatTxt = fatList.length ? fatList.join(', ') : pick(lang, 'none flagged', 'aucun muscle en rouge');
+      return {
+        mood: fatList.length ? 'comeback' : 'happy',
+        reply: pick(lang,
+          'I checked your recovery (' + (ctx.readiness || 100) + '% · fatigued: ' + fatTxt + '). Here’s the safest swap for today — authorize to apply it:',
+          'J’ai vérifié ta récupération (' + (ctx.readiness || 100) + '% · fatigués : ' + fatTxt + '). Voici l’ajustement idéal pour aujourd’hui — autorise pour l’appliquer :'),
+        action: {
+          type: 'adapt-today',
+          title: pick(lang, 'Swap today’s planned session', 'Remplacer la séance du jour'),
+          summaryLines: [
+            pick(lang, 'Day: ' + dayNames[td] + ' (today)', 'Jour : ' + dayNames[td] + ' (aujourd’hui)'),
+            pick(lang, 'New session: ' + chosen.name, 'Nouvelle séance : ' + chosen.name),
+            pick(lang, 'Based on recovery: ' + (ctx.readiness || 100) + '%', 'Basé sur récupération : ' + (ctx.readiness || 100) + '%')
+          ],
+          params: { workoutId: chosen.id }
+        }
+      };
+    }
+
+    if (intent === 'quick-15') {
+      var sets = level === 'beginner' ? 2 : 3;
+      var items = place === 'gym'
+        ? [
+          { ex: 'goblet-squat', sets: 1, value: 12, type: 'reps', rest: 25, kg: 10 },
+          { ex: 'db-row', sets: 1, value: 10, type: 'reps', rest: 25, kg: 12 },
+          { ex: 'shoulder-press', sets: 1, value: 10, type: 'reps', rest: 25, kg: 8 },
+          { ex: 'plank', sets: 1, value: 40, type: 'time', rest: 35, kg: 0 }
+        ]
+        : [
+          { ex: 'jumping-jack', sets: 1, value: 40, type: 'time', rest: 15, kg: 0 },
+          { ex: 'squat', sets: 1, value: 15, type: 'reps', rest: 20, kg: 0 },
+          { ex: 'pushup', sets: 1, value: 10, type: 'reps', rest: 20, kg: 0 },
+          { ex: 'mountain-climber', sets: 1, value: 30, type: 'time', rest: 20, kg: 0 },
+          { ex: 'plank', sets: 1, value: 35, type: 'time', rest: 35, kg: 0 }
+        ];
+      var wName = pick(lang, 'Express 15 min (' + (place === 'gym' ? 'Gym' : 'Home') + ')', 'Express 15 min (' + (place === 'gym' ? 'Salle' : 'Maison') + ')');
+      return {
+        mood: 'fire',
+        reply: pick(lang,
+          'Short on time? I prepared a sharp 15-minute circuit calibrated for ' + level + ' (' + place + ') and I’ll pin it to today’s schedule.',
+          'Pas beaucoup de temps ? Je t’ai préparé un circuit efficace de 15 min calibré ' + level + ' (' + (place === 'gym' ? 'salle' : 'maison') + ') et je le mets sur aujourd’hui.'),
+        action: {
+          type: 'quick-15',
+          title: pick(lang, 'Create & schedule Express 15 min', 'Créer & planifier Express 15 min'),
+          summaryLines: [
+            pick(lang, 'Name: ' + wName, 'Nom : ' + wName),
+            pick(lang, items.length + ' moves × ' + sets + ' circuit rounds', items.length + ' exercices × ' + sets + ' tours'),
+            pick(lang, 'Assigned to ' + dayNames[td] + ' (today)', 'Assigné à ' + dayNames[td] + ' (aujourd’hui)')
+          ],
+          params: { name: wName, place: place, rounds: sets, items: items }
+        }
+      };
+    }
+
+    if (intent === 'build-abs') {
+      var hold = level === 'beginner' ? 30 : (level === 'advanced' ? 50 : 40);
+      var reps = level === 'beginner' ? 12 : (level === 'advanced' ? 20 : 15);
+      var absItems = [
+        { ex: 'plank', sets: 3, value: hold, type: 'time', rest: 30, kg: 0 },
+        { ex: 'crunch', sets: 3, value: reps, type: 'reps', rest: 30, kg: 0 },
+        { ex: 'leg-raise', sets: 3, value: Math.max(10, reps - 3), type: 'reps', rest: 30, kg: 0 },
+        { ex: 'mountain-climber', sets: 2, value: 30, type: 'time', rest: 30, kg: 0 }
+      ];
+      var absName = pick(lang, 'Spark Core & Abs', 'Abdos & Gainage Spark');
+      return {
+        mood: 'fire',
+        reply: pick(lang,
+          'Here’s a clean, balanced core builder tuned to your level. It targets upper abs, lower abs, and deep stability.',
+          'Voici une séance gainage & abdos calibrée à ton niveau. Elle cible le haut, le bas et la sangle profonde.'),
+        action: {
+          type: 'build-abs',
+          title: pick(lang, 'Create & schedule Core & Abs', 'Créer & planifier Abdos & Gainage'),
+          summaryLines: [
+            pick(lang, 'Name: ' + absName, 'Nom : ' + absName),
+            pick(lang, '4 core exercises (30s rest · ~14 min)', '4 exercices gainage (30 s repos · ~14 min)'),
+            pick(lang, 'Assigned to ' + dayNames[td] + ' (today)', 'Assigné à ' + dayNames[td] + ' (aujourd’hui)')
+          ],
+          params: { name: absName, place: place, rounds: 1, items: absItems }
+        }
+      };
+    }
+
+    if (intent === 'build-plan') {
+      var built = buildWeeklySchedule(ctx);
+      var lines = [];
+      for (var d = 0; d < 7; d++) {
+        lines.push(dayNames[d] + ': ' + slotNiceName(built.schedule[d], ctx));
+      }
+      return {
+        mood: 'streak',
+        reply: pick(lang,
+          'I designed a balanced ' + built.freq + '-day weekly plan for ' + place + ' mode with built-in recovery days. Ready to apply?',
+          'J’ai construit un planning équilibré de ' + built.freq + ' jours/semaine (' + (place === 'gym' ? 'salle' : 'maison') + ') avec jours de repos intégrés. Prêt à l’appliquer ?'),
+        action: {
+          type: 'build-plan',
+          title: pick(lang, 'Apply 7-day weekly schedule', 'Appliquer le planning 7 jours'),
+          summaryLines: [
+            lines.slice(0, 4).join(' · '),
+            lines.slice(4).join(' · ')
+          ],
+          params: { schedule: built.schedule }
+        }
+      };
+    }
+
+    if (intent === 'activate-program') {
+      var goal = ctx.goalType || 'fit';
+      var pickId = place === 'gym'
+        ? (goal === 'lose' ? 'hybrid-cut-4w' : (goal === 'muscle' ? 'upper-lower-6w' : 'muscle-6w'))
+        : (goal === 'lose' ? 'burn-4w' : 'fit-4w');
+      var list = ctx.programs || [];
+      var pg = list.find(function (p) { return p.id === pickId; }) || list.find(function (p) { return p.place === place || p.place === 'both'; }) || list[0];
+      if (!pg) {
+        return { mood: 'happy', reply: pick(lang, 'No programs found right now.', 'Aucun programme disponible pour le moment.') };
+      }
+      var pgName = typeof pg.name === 'object' ? pick(lang, pg.name.en, pg.name.fr) : pg.name;
+      return {
+        mood: 'proud',
+        reply: pick(lang,
+          'Based on your ' + place + ' mode and goal, **' + pgName + '** is my top pick. Activating it will fill your weekly schedule and start progress tracking.',
+          'Selon ton mode ' + (place === 'gym' ? 'salle' : 'maison') + ' et ton objectif, **' + pgName + '** est mon meilleur choix. L’activer remplira automatiquement ton planning de la semaine.'),
+        action: {
+          type: 'activate-program',
+          title: pick(lang, 'Activate program: ' + pgName, 'Activer : ' + pgName),
+          summaryLines: [
+            pick(lang, pg.weeks + ' weeks · ' + pg.perWeek + '×/week', pg.weeks + ' semaines · ' + pg.perWeek + '×/semaine'),
+            pick(lang, 'Auto-fills weekly schedule', 'Remplit automatiquement ton planning'),
+            pick(lang, 'Tracks progress (+200 XP bonus at completion)', 'Suivi de progression (+200 XP en bonus)')
+          ],
+          params: { programId: pg.id }
+        }
+      };
+    }
+
+    if (intent === 'rest-day') {
+      return {
+        mood: 'done',
+        reply: pick(lang,
+          'Rest days are when your muscles actually grow stronger. Want me to mark today (' + dayNames[td] + ') as a Rest day?',
+          'C’est pendant le repos que tes muscles se reconstruisent plus forts. Veux-tu marquer aujourd’hui (' + dayNames[td] + ') comme jour de repos ?'),
+        action: {
+          type: 'rest-day',
+          title: pick(lang, 'Mark today as Rest', 'Passer aujourd’hui en repos'),
+          summaryLines: [
+            pick(lang, 'Day: ' + dayNames[td] + ' (today)', 'Jour : ' + dayNames[td] + ' (aujourd’hui)'),
+            pick(lang, 'Slot becomes: Rest', 'Créneau : Repos'),
+            pick(lang, 'Tip: drink water & consider a 3-min stretch', 'Conseil : hydrate-toi et pense aux étirements 3 min')
+          ],
+          params: { day: td }
+        }
+      };
+    }
+
+    if (intent === 'set-reminder') {
+      var time = parseTime(rawText) || '18:30';
+      return {
+        mood: 'happy',
+        reply: pick(lang,
+          'Consistency loves a fixed time. I’ll set your daily training reminder to ' + time + '.',
+          'La régularité adore une heure fixe. Je vais régler ton rappel quotidien à ' + time + '.'),
+        action: {
+          type: 'set-reminder',
+          title: pick(lang, 'Set daily reminder to ' + time, 'Régler le rappel à ' + time),
+          summaryLines: [
+            pick(lang, 'Previous reminder: ' + (ctx.reminderTime || 'off'), 'Ancien rappel : ' + (ctx.reminderTime || 'désactivé')),
+            pick(lang, 'New daily time: ' + time, 'Nouvelle heure : ' + time)
+          ],
+          params: { time: time }
+        }
+      };
+    }
+
+    if (intent === 'log-water') {
+      var glasses = parseGlasses(rawText);
+      var curW = ctx.water || 0;
+      var goalW = ctx.waterGoal || 8;
+      var nextW = Math.min(20, curW + glasses);
+      return {
+        mood: nextW >= goalW ? 'proud' : 'happy',
+        reply: pick(lang,
+          'Hydration fuels strength and recovery. Ready to add +' + glasses + ' glass' + (glasses > 1 ? 'es' : '') + ' to today’s log?',
+          'L’hydratation booste la force et la récupération. Prêt à ajouter +' + glasses + ' verre' + (glasses > 1 ? 's' : '') + ' aujourd’hui ?'),
+        action: {
+          type: 'log-water',
+          title: pick(lang, 'Log +' + glasses + ' glass' + (glasses > 1 ? 'es' : '') + ' of water', 'Ajouter +' + glasses + ' verre' + (glasses > 1 ? 's' : '') + ' d’eau'),
+          summaryLines: [
+            pick(lang, 'Today: ' + curW + ' → ' + nextW + ' / ' + goalW + ' glasses', 'Aujourd’hui : ' + curW + ' → ' + nextW + ' / ' + goalW + ' verres'),
+            pick(lang, nextW >= goalW ? 'Completes hydration quest (+30 XP if not claimed)' : 'Keeps your hydration on track', nextW >= goalW ? 'Valide la quête eau (+30 XP si dispo)' : 'Garde ton hydratation sur les rails')
+          ],
+          params: { glasses: glasses }
+        }
+      };
+    }
+
+    if (intent === 'recovery-check') {
+      var readScore = typeof ctx.readiness === 'number' ? ctx.readiness : 100;
+      var ac = (ctx.science && ctx.science.acwr) || null;
+      var acTxt = ac && ac.ratio != null
+        ? (ac.ratio.toFixed(2) + ' (' + pick(lang, ac.label.en, ac.label.fr) + ')')
+        : pick(lang, 'Calibrating (log 2+ weeks of sessions)', 'Calibration (enregistre 2+ sem. de séances)');
+      var fTxt = fatList.length
+        ? fatList.join(', ')
+        : pick(lang, 'None — all zones are fresh', 'Aucune — tous les muscles sont prêts');
+      var advice = readScore < 60
+        ? pick(lang, 'Take it light today: 3-min stretch or swap to a non-fatigued zone.', 'Reste léger aujourd’hui : étirements 3 min ou autre groupe musculaire.')
+        : pick(lang, 'Green light to train hard! Warm up for 3 minutes first.', 'Feu vert pour t’entraîner à fond ! Fais 3 min d’échauffement avant.');
+      return {
+        mood: readScore < 60 ? 'comeback' : 'proud',
+        reply: pick(lang,
+          '📊 Recovery readiness: ' + readScore + '%\n' +
+          '• Fatigued zones: ' + fTxt + '\n' +
+          '• ACWR load ratio: ' + acTxt + '\n' +
+          '• Spark tip: ' + advice,
+          '📊 Score de récupération : ' + readScore + '%\n' +
+          '• Zones fatiguées : ' + fTxt + '\n' +
+          '• Ratio de charge ACWR : ' + acTxt + '\n' +
+          '• Conseil Spark : ' + advice),
+        suggestions: readScore < 60 ? ['adapt-today', 'rest-day'] : ['quick-15', 'launch-warmup']
+      };
+    }
+
+    if (intent === 'nutrition-targets') {
+      var sc = ctx.science || {};
+      var t = sc.tdee;
+      var wr = sc.waterRec;
+      if (!t || !wr) {
+        return {
+          mood: 'happy',
+          reply: pick(lang, 'Complete your height, weight & age in Me → Profile to unlock exact BMR/TDEE formulas.', 'Complète ta taille, ton poids et ton âge dans Moi → Profil pour débloquer tes cibles exactes.')
+        };
+      }
+      var wLbl = sc.waterFmt || (wr.totalL + ' L');
+      return {
+        mood: 'happy',
+        reply: pick(lang,
+          '🔬 Daily Science Targets (Mifflin-St Jeor):\n' +
+          '• BMR (rest): ' + t.bmr + ' kcal\n' +
+          '• TDEE (maintenance): ' + t.maintain + ' kcal\n' +
+          '• Cut (−400): ' + t.cut + ' kcal · Lean bulk (+250): ' + t.bulk + ' kcal\n' +
+          '• Hydration (33 ml/kg + sweat): ' + wLbl + ' (' + wr.glasses + ' glasses)',
+          '🔬 Cibles scientifiques du jour (Mifflin-St Jeor) :\n' +
+          '• BMR (repos) : ' + t.bmr + ' kcal\n' +
+          '• TDEE (maintien) : ' + t.maintain + ' kcal\n' +
+          '• Sèche (−400) : ' + t.cut + ' kcal · Prise (+250) : ' + t.bulk + ' kcal\n' +
+          '• Hydratation (33 ml/kg + effort) : ' + wLbl + ' (' + wr.glasses + ' verres)'),
+        suggestions: ['log-water', 'activate-program']
+      };
+    }
+
+    if (intent === 'launch-warmup') {
+      var wu = (ctx.workouts || []).find(function (w) { return w.kind === 'warmup'; });
+      if (!wu) {
+        return { mood: 'happy', reply: pick(lang, 'No warm-up routine found in your library.', 'Aucun échauffement trouvé dans ta bibliothèque.') };
+      }
+      return {
+        mood: 'fire',
+        reply: pick(lang,
+          'Smart choice — a 3-minute warm-up reduces injury risk and boosts output. Authorize below to launch it.',
+          'Excellent réflexe — 3 min d’échauffement réduisent le risque de blessure et boostent la perf. Autorise ci-dessous pour le lancer.'),
+        action: {
+          type: 'launch-warmup',
+          isLaunch: true,
+          title: pick(lang, 'Launch 3-min Warm-up', 'Lancer l’échauffement 3 min'),
+          summaryLines: [
+            pick(lang, 'Routine: ' + wu.name, 'Routine : ' + wu.name),
+            pick(lang, 'Closes Spark IA and starts timer', 'Ferme Spark IA et démarre le chrono')
+          ],
+          params: { workoutId: wu.id }
+        }
+      };
+    }
+
+    if (intent === 'launch-cardio') {
+      if (place === 'gym') {
+        var mid = /rameur|rower/.test(norm(rawText)) ? 'rower' : /velo|bike/.test(norm(rawText)) ? 'bike' : /escalier|stair/.test(norm(rawText)) ? 'stair' : /ellipt/.test(norm(rawText)) ? 'elliptical' : 'treadmill';
+        var mName = slotNiceName('machine:' + mid, ctx);
+        return {
+          mood: 'fire',
+          reply: pick(lang,
+            'Ready to fire up the ' + mName + '? I’ll open the calibrated machine cockpit with Gross/Net kcal math.',
+            'Prêt pour le ' + mName + ' ? J’ouvre le cockpit machine calibré avec calcul kcal brut/net.'),
+          action: {
+            type: 'launch-cardio',
+            isLaunch: true,
+            title: pick(lang, 'Open ' + mName + ' session', 'Ouvrir : ' + mName),
+            summaryLines: [
+              pick(lang, 'Animated machine cockpit (ACSM/Concept2)', 'Cockpit machine animé (ACSM/Concept2)'),
+              pick(lang, 'Closes Spark IA on final confirmation', 'Ferme Spark IA à la confirmation finale')
+            ],
+            params: { machineId: mid }
+          }
+        };
+      }
+      var hiit = firstWorkoutForPlace(ctx, ['home-hiit', 'home-lowimpact']);
+      if (!hiit) {
+        return { mood: 'happy', reply: pick(lang, 'No home cardio workout found.', 'Aucune séance cardio maison trouvée.') };
+      }
+      return {
+        mood: 'fire',
+        reply: pick(lang,
+          'Let’s elevate that heart rate at home with **' + hiit.name + '**!',
+          'Faisons monter le rythme à la maison avec **' + hiit.name + '** !'),
+        action: {
+          type: 'launch-cardio',
+          isLaunch: true,
+          title: pick(lang, 'Start ' + hiit.name, 'Lancer ' + hiit.name),
+          summaryLines: [
+            pick(lang, 'Mode: Home cardio', 'Mode : Cardio maison'),
+            pick(lang, 'Closes Spark IA on final confirmation', 'Ferme Spark IA à la confirmation finale')
+          ],
+          params: { workoutId: hiit.id }
+        }
+      };
+    }
+
+    // Open-ended unknown prompt (offline local engine before V4.2 Gemini Flash proxy)
+    return {
+      mood: 'happy',
+      reply: pick(lang,
+        'I’m running in offline Spark IA mode right now — full open-ended coaching arrives with Gemini Flash Cloud in the next update!\n\nMeanwhile, I can already act inside the app for you: tap one of these smart actions or open the ⚡ Actions list.',
+        'Je tourne actuellement en mode Spark IA hors-ligne — le chat libre illimité arrive avec Gemini Flash Cloud dans la prochaine étape !\n\nEn attendant, je peux déjà agir directement dans l’app : touche une action ci-dessous ou ouvre le menu ⚡ Actions.'),
+      suggestions: contextualChips(ctx).slice(0, 3)
+    };
+  }
+
+  function ask(input, ctx, presetId) {
+    var intent = detectIntent(input, ctx || {}, presetId);
+    return buildResponse(intent, input, ctx || {});
+  }
+
+  window.SPARK_AI = {
+    CATEGORIES: CATEGORIES,
+    PRESETS: PRESETS,
+    setEndpoint: setEndpoint,
+    getEndpoint: getEndpoint,
+    localizedPresets: localizedPresets,
+    contextualChips: contextualChips,
+    matchPrompts: matchPrompts,
+    ask: ask
+  };
+})();
