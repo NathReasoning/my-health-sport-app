@@ -100,6 +100,37 @@
       }
       return false;
     },
+    hasSTT() {
+      return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    },
+    listen(lang, onResult, onEnd) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return null;
+      try {
+        const rec = new SR();
+        rec.lang = lang === 'fr' ? 'fr-FR' : 'en-US';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.continuous = false;
+        let finalTxt = '';
+        rec.onresult = (ev) => {
+          let interim = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const t = ev.results[i][0] ? ev.results[i][0].transcript : '';
+            if (ev.results[i].isFinal) finalTxt += t + ' ';
+            else interim += t;
+          }
+          if (typeof onResult === 'function') onResult((finalTxt + interim).trim(), !!finalTxt.trim());
+        };
+        rec.onerror = () => { if (typeof onEnd === 'function') onEnd(finalTxt.trim(), true); };
+        rec.onend = () => { if (typeof onEnd === 'function') onEnd(finalTxt.trim(), false); };
+        rec.start();
+        return rec;
+      } catch (e) {
+        if (typeof onEnd === 'function') onEnd('', true);
+        return null;
+      }
+    },
   };
 
   if (document.readyState === 'loading') {
