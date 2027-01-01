@@ -907,7 +907,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3 · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.5 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -1688,7 +1688,7 @@
 
   /* ================= actions ================= */
   const A = {
-    tab: (el) => { S.tab = el.dataset.tab; save(); render(); },
+    tab: (el) => { S.tab = el.dataset.tab; save(); render(); if (S.tab !== 'today') armExitGuard(); },
     place: (el) => { if (S.place === el.dataset.v) return; S.place = el.dataset.v; save(); render(true); },
     start: (el) => startWorkout(el.dataset.id),
     edit: (el) => openEditor(el.dataset.id),
@@ -2075,7 +2075,18 @@
   if (!S.onboarded) openOnboarding();
   window.__mhsReady = true;
 
+  ['pointerdown', 'touchstart', 'click'].forEach((ev) => {
+    document.addEventListener(ev, () => {
+      if (S.onboarded && !layerStack.length && Date.now() >= exitArmedUntil) armExitGuard();
+    }, { passive: true, capture: true });
+  });
+
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    let hadCtrl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadCtrl) location.reload();
+      hadCtrl = true;
+    });
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then((r) => r.update()).catch(() => {}));
   }
 })();
