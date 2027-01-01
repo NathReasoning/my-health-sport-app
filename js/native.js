@@ -66,6 +66,40 @@
         safeCall(() => plugins.StatusBar.setBackgroundColor({ color: hex }));
       }
     },
+    hasTTS() {
+      return !!(isNative && plugins.TextToSpeech && typeof plugins.TextToSpeech.speak === 'function');
+    },
+    speak(text, lang, rate, onStart, onEnd) {
+      if (!isNative || !plugins.TextToSpeech || !text) return false;
+      const done = () => { if (typeof onEnd === 'function') onEnd(); };
+      safeCall(() => plugins.TextToSpeech.stop());
+      if (typeof onStart === 'function') onStart();
+      try {
+        const p = plugins.TextToSpeech.speak({
+          text: String(text),
+          lang: lang === 'fr' ? 'fr-FR' : 'en-US',
+          rate: Math.max(0.5, Math.min(2, Number(rate) || 1)),
+          pitch: 1.0,
+          volume: 1.0,
+          category: 'ambient',
+        });
+        if (p && typeof p.then === 'function') {
+          p.then(done, done);
+        } else {
+          done();
+        }
+      } catch (e) {
+        done();
+      }
+      return true;
+    },
+    stopSpeak() {
+      if (isNative && plugins.TextToSpeech && typeof plugins.TextToSpeech.stop === 'function') {
+        safeCall(() => plugins.TextToSpeech.stop());
+        return true;
+      }
+      return false;
+    },
   };
 
   if (document.readyState === 'loading') {
