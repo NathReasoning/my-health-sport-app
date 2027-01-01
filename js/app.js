@@ -45,7 +45,7 @@
       tab: 'today',
       place: 'home',
       profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
-      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric' },
+      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -94,6 +94,10 @@
         const st = out.settings;
         st.proMode = !!st.proMode;
         st.haptics = st.haptics !== false;
+        st.sparkFab = st.sparkFab !== false;
+        if (!st.sparkFabPos || typeof st.sparkFabPos !== 'object' || (st.sparkFabPos.side !== 'left' && st.sparkFabPos.side !== 'right') || !Number.isFinite(Number(st.sparkFabPos.y))) {
+          st.sparkFabPos = null;
+        }
         if (st.figStyle !== 'classic' && st.figStyle !== 'anatomy') st.figStyle = 'anatomy';
         if (st.units !== 'metric' && st.units !== 'imperial') st.units = U ? U.detect() : 'metric';
         if (st.theme === 'violet') st.theme = 'emerald';
@@ -1352,6 +1356,8 @@
         '<div class="toggle-row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Speech speed</b><span id="rate-val">' + (+s.rate).toFixed(1) + '×</span></div><input type="range" min="0.6" max="1.4" step="0.1" data-bind="settings.rate" value="' + s.rate + '"></div>' +
         '<div class="toggle-row"><div><b>Sound effects</b><span>Telemetry tones, countdown & completions</span></div>' + sw('settings.sounds', s.sounds) + '</div>' +
         '<div class="toggle-row"><div><b>Haptic feedback</b><span>Subtle vibration on actions & timers</span></div>' + sw('settings.haptics', s.haptics !== false) + '</div>' +
+        '<div class="toggle-row"><div><b>' + L('Floating Spark IA button', 'Bouton flottant Spark IA') + '</b><span>' + L('Drag to move, drop on × to hide', 'Glisse pour déplacer, × pour masquer') + '</span></div>' + sw('settings.sparkFab', s.sparkFab !== false) + '</div>' +
+        (s.sparkFab !== false && s.sparkFabPos ? '<div class="toggle-row"><button class="btn btn-soft wide" data-action="resetSparkFab">' + I.undo + L('Reset button position', 'Réinitialiser la position') + '</button></div>' : '') +
         '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>';
 
       // Workout Music
@@ -1398,7 +1404,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.1 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.1.1 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p></section>';
     }
 
@@ -3561,14 +3567,159 @@
   let saiTimer = null;
   let saiSnapshots = {};
 
+  let saiFabBound = false;
+  let saiFabSuppressClick = false;
+
+  function fabBounds(w, h) {
+    const padX = Math.max(12, Math.round((window.innerWidth - 480) / 2) + 12);
+    const minX = padX;
+    const maxX = Math.max(minX, window.innerWidth - w - minX);
+    const minY = 20;
+    const maxY = Math.max(minY, window.innerHeight - h - 90);
+    return { minX, maxX, minY, maxY };
+  }
+
+  function applySparkFabPos() {
+    const fab = $('#spark-ai-fab');
+    if (!fab) return;
+    const pos = S.settings.sparkFabPos;
+    if (!pos) {
+      fab.style.left = '';
+      fab.style.right = '';
+      fab.style.top = '';
+      fab.style.bottom = '';
+      return;
+    }
+    const w = fab.offsetWidth || 58;
+    const h = fab.offsetHeight || 58;
+    const b = fabBounds(w, h);
+    const y = clamp(Math.round(Number(pos.y) || b.maxY), b.minY, b.maxY);
+    const x = pos.side === 'left' ? b.minX : b.maxX;
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+    fab.style.left = x + 'px';
+    fab.style.top = y + 'px';
+  }
+
+  function bindSparkFabDrag() {
+    if (saiFabBound) return;
+    const fab = $('#spark-ai-fab');
+    if (!fab) return;
+    saiFabBound = true;
+
+    let active = false;
+    let dragged = false;
+    let pid = null;
+    let sx = 0, sy = 0, ox = 0, oy = 0, fw = 58, fh = 58;
+    let hot = false;
+
+    const getDrop = () => $('#spark-fab-drop');
+    const isOverDrop = (cx, cy) => {
+      const dz = getDrop();
+      if (!dz) return false;
+      const r = dz.getBoundingClientRect();
+      return cx >= r.left - 18 && cx <= r.right + 18 && cy >= r.top - 18 && cy <= r.bottom + 24;
+    };
+
+    const onDown = (e) => {
+      if (e.button != null && e.button !== 0) return;
+      if (document.body.classList.contains('has-layer') || S.settings.sparkFab === false) return;
+      active = true;
+      dragged = false;
+      hot = false;
+      pid = e.pointerId;
+      sx = e.clientX;
+      sy = e.clientY;
+      const rect = fab.getBoundingClientRect();
+      ox = rect.left;
+      oy = rect.top;
+      fw = rect.width || 58;
+      fh = rect.height || 58;
+      try { fab.setPointerCapture(pid); } catch (err) { /* ignore */ }
+    };
+
+    const onMove = (e) => {
+      if (!active || e.pointerId !== pid) return;
+      const dx = e.clientX - sx;
+      const dy = e.clientY - sy;
+      if (!dragged && Math.hypot(dx, dy) < 7) return;
+      if (!dragged) {
+        dragged = true;
+        fab.classList.add('is-dragging');
+        const dz = getDrop();
+        if (dz) dz.classList.add('open');
+        if (window.SFX) window.SFX.tap();
+      }
+      const nx = clamp(ox + dx, 6, Math.max(6, window.innerWidth - fw - 6));
+      const ny = clamp(oy + dy, 12, Math.max(12, window.innerHeight - fh - 16));
+      fab.style.right = 'auto';
+      fab.style.bottom = 'auto';
+      fab.style.left = nx + 'px';
+      fab.style.top = ny + 'px';
+
+      const over = isOverDrop(nx + fw / 2, ny + fh / 2);
+      if (over !== hot) {
+        hot = over;
+        const dz = getDrop();
+        if (dz) dz.classList.toggle('is-hot', hot);
+        if (window.SFX && hot) window.SFX.tap();
+      }
+    };
+
+    const onUp = (e) => {
+      if (!active || e.pointerId !== pid) return;
+      active = false;
+      try { fab.releasePointerCapture(pid); } catch (err) { /* ignore */ }
+      const dz = getDrop();
+      if (dz) dz.classList.remove('open', 'is-hot');
+      fab.classList.remove('is-dragging');
+
+      if (!dragged) return;
+      saiFabSuppressClick = true;
+      setTimeout(() => { saiFabSuppressClick = false; }, 220);
+
+      const rect = fab.getBoundingClientRect();
+      const cx = rect.left + fw / 2;
+      const cy = rect.top + fh / 2;
+      if (hot || isOverDrop(cx, cy)) {
+        S.settings.sparkFab = false;
+        save();
+        syncSparkFab();
+        if (S.tab === 'settings' && meTab === 'settings') render(true);
+        toast(L('Hidden — re-enable in Me → Settings', 'Masqué — réactive dans Moi → Réglages'));
+        return;
+      }
+
+      const side = cx < window.innerWidth / 2 ? 'left' : 'right';
+      const b = fabBounds(fw, fh);
+      const snapY = clamp(Math.round(rect.top), b.minY, b.maxY);
+      S.settings.sparkFabPos = { side, y: snapY };
+      save();
+      fab.classList.add('is-snapping');
+      applySparkFabPos();
+      setTimeout(() => fab.classList.remove('is-snapping'), 340);
+      if (S.tab === 'settings' && meTab === 'settings') render(true);
+    };
+
+    fab.addEventListener('pointerdown', onDown);
+    fab.addEventListener('pointermove', onMove);
+    fab.addEventListener('pointerup', onUp);
+    fab.addEventListener('pointercancel', onUp);
+    window.addEventListener('resize', applySparkFabPos);
+  }
+
   function syncSparkFab() {
     const fab = $('#spark-ai-fab');
     const ico = $('#spark-fab-ico');
     if (!fab || !ico) return;
+    bindSparkFabDrag();
+    const visible = S.settings.sparkFab !== false;
+    document.body.classList.toggle('fab-hidden', !visible);
     const cs = coachState();
     ico.innerHTML = mascotSVG(cs.mood);
     fab.setAttribute('aria-label', L('Open Spark AI', 'Ouvrir Spark IA'));
     fab.dataset.mood = cs.mood;
+    applySparkFabPos();
   }
 
   function formatSparkText(raw) {
@@ -4372,7 +4523,19 @@
     badgeCat: (el) => { if (window.SFX) window.SFX.tap(); badgeCat = el.dataset.v || 'all'; render(true); },
     libEquip: (el) => { if (window.SFX) window.SFX.tap(); libEquip = el.dataset.v || 'all'; render(true); },
     openPrivacy: () => { if (window.SFX) window.SFX.tap(); openPrivacy(); },
-    openSparkAI: () => openSparkAI(),
+    openSparkAI: (el) => {
+      if (el && el.id === 'spark-ai-fab' && saiFabSuppressClick) return;
+      openSparkAI();
+    },
+    resetSparkFab: () => {
+      if (window.SFX) window.SFX.tap();
+      S.settings.sparkFab = true;
+      S.settings.sparkFabPos = null;
+      save();
+      syncSparkFab();
+      render(true);
+      toast(L('Button position reset', 'Position réinitialisée'));
+    },
     closeSparkAI: () => { saiOpen = false; closeLayer('sparkai'); },
     saiToggleActions: () => {
       if (window.SFX) window.SFX.tap();
@@ -5043,6 +5206,7 @@
     }
     setPath(el.dataset.bind, v);
     save();
+    if (el.dataset.bind === 'settings.sparkFab') { syncSparkFab(); render(true); }
     if (S.tab === 'settings' && meTab === 'profile' && el.dataset.bind.indexOf('profile.') === 0) render(true);
   });
 
