@@ -65,7 +65,7 @@
     'Install on your phone': 'Installer sur ton téléphone', 'iPhone: Safari → Share →': 'iPhone : Safari → Partager →',
     'Add to Home Screen': "Sur l'écran d'accueil", 'Android: Chrome → ⋮ →': 'Android : Chrome → ⋮ →', 'Install app': "Installer l'application",
     'It works offline once installed.': 'Fonctionne hors ligne une fois installée.',
-    'My Health Sport v3.5 · built for Nathan · 2027': 'My Health Sport v3.5 · fait pour Nathan · 2027',
+    'My Health Sport v3.6 · built for Nathan · 2027': 'My Health Sport v3.6 · fait pour Nathan · 2027',
     // info sheet / editor
     'Listen (EN)': 'Écouter', 'Listen': 'Écouter', 'Got it': 'Compris',
     'Edit workout': 'Modifier la séance', 'Save': 'Enregistrer', 'e.g. Morning Shred': 'ex. Brûle-graisse du matin',
@@ -185,9 +185,10 @@
     return s;
   }
 
+  var NUM_RE = /^[\d:.,+\-×%°/\s]+$/;
   var cache = {};
   function T(str) {
-    if (lang !== 'fr' || !str) return str;
+    if (lang !== 'fr' || !str || NUM_RE.test(str)) return str;
     if (Object.prototype.hasOwnProperty.call(cache, str)) return cache[str];
     var lead = str.match(/^\s*/)[0], trail = str.match(/\s*$/)[0];
     var core = str.trim();
