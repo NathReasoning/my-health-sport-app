@@ -1365,6 +1365,7 @@
           '<label class="field" style="margin:0"><span>' + L('Edge Function URL', 'URL de la fonction Supabase') + '</span><input class="input" type="url" autocomplete="off" placeholder="https://xxx.supabase.co/functions/v1/spark-ai" data-bind="settings.sparkAiUrl" value="' + esc(s.sparkAiUrl || '') + '"></label>' +
           '<label class="field" style="margin:0"><span>' + L('Public Anon Key / Token (optional)', 'Clé publique anon / Token (optionnel)') + '</span><input class="input" type="password" autocomplete="off" placeholder="eyJ..." data-bind="settings.sparkAiKey" value="' + esc(s.sparkAiKey || '') + '"></label>' +
           '<button type="button" class="btn btn-soft wide" data-action="saiTestCloud">' + I.sparkles + L('Test Cloud connection', 'Tester la connexion Cloud') + '</button>' +
+          '<p class="muted small" id="sai-cloud-status" style="margin:0;min-height:16px;word-break:break-word"></p>' +
         '</div></section>';
 
       // Workout Music
@@ -4703,17 +4704,24 @@
     },
     saiTestCloud: () => {
       syncSparkAICloud();
+      const stEl = $('#sai-cloud-status');
       if (!window.SPARK_AI || !window.SPARK_AI.isCloudReady()) {
-        toast(L('Enter a valid https:// Edge Function URL first.', 'Entre d’abord une URL https:// valide.'));
+        const msg = L('Enter a valid https:// Edge Function URL first.', 'Entre d’abord une URL https:// valide.');
+        if (stEl) { stEl.style.color = '#fbbf24'; stEl.textContent = msg; }
+        toast(msg);
         return;
       }
-      toast(L('Testing Spark IA Cloud…', 'Test de Spark IA Cloud…'));
+      if (stEl) { stEl.style.color = 'var(--muted)'; stEl.textContent = L('Testing Spark IA Cloud…', 'Test de Spark IA Cloud…'); }
       window.SPARK_AI.askAsync(L('Say hello in one short sentence.', 'Dis bonjour en une courte phrase.'), sparkAICtx(), null, []).then((res) => {
         if (res && res.source === 'cloud') {
           if (window.SFX) window.SFX.success();
-          toast(L('Spark IA Cloud connected ✓', 'Spark IA Cloud connecté ✓'));
+          const ok = L('Spark IA Cloud connected ✓', 'Spark IA Cloud connecté ✓');
+          if (stEl) { stEl.style.color = '#34d399'; stEl.textContent = ok; }
+          toast(ok);
         } else {
-          toast(L('Could not reach Cloud endpoint — check URL/key.', 'Impossible de joindre le Cloud — vérifie l’URL/clé.'));
+          const err = (res && res.cloudError) ? res.cloudError : L('Could not reach Cloud endpoint.', 'Impossible de joindre le Cloud.');
+          if (stEl) { stEl.style.color = '#f87171'; stEl.textContent = err; }
+          toast(err);
         }
       });
     },
