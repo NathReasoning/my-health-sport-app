@@ -18,7 +18,7 @@ Dans ton terminal (une fois `supabase` CLI installé et connecté) :
 supabase login
 supabase link --project-ref <TON_PROJECT_REF>
 supabase secrets set GEMINI_API_KEY="AIza..."
-supabase secrets set GEMINI_MODEL="gemini-2.5-flash-lite"
+supabase secrets set GEMINI_MODEL="gemini-3.5-flash-lite"
 supabase functions deploy spark-ai
 ```
 
