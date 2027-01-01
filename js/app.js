@@ -1378,7 +1378,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.22 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.0 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p></section>';
     }
 
@@ -3053,7 +3053,8 @@
         '<div><b>' + ic('lock', 'ic-accent ic-gap') + L('Zero Tracking · Zero Ads', 'Zéro traceur · Zéro pub') + '</b><p class="muted small">' + L('No analytics SDK, no advertising cookies, no account required, no hidden uploads.', 'Aucun SDK de suivi, aucun cookie pub, aucun compte requis, aucun envoi caché.') + '</p></div>' +
         '<div><b>' + ic('checkCircle', 'ic-accent ic-gap') + L('Full Control', 'Contrôle total') + '</b><p class="muted small">' + L('Export a JSON backup anytime or permanently erase everything from Data & Backup.', 'Exporte une sauvegarde JSON à tout moment ou efface tout définitivement depuis Données & Sauvegarde.') + '</p></div>' +
       '</div>' +
-      '<button type="button" class="btn btn-accent wide" style="margin-top:16px" data-action="closePrivacy">' + L('Got it', 'Compris') + '</button></div>', true);
+      '<a class="btn btn-soft wide" style="margin-top:14px;text-align:center;text-decoration:none" href="privacy.html" target="_blank" rel="noopener">' + I.shield + L('Full Privacy Policy (EN / FR)', 'Politique complète (FR / EN)') + '</a>' +
+      '<button type="button" class="btn btn-accent wide" style="margin-top:10px" data-action="closePrivacy">' + L('Got it', 'Compris') + '</button></div>', true);
   }
 
   function renderShareCanvas(canvas, entry) {
@@ -4585,7 +4586,41 @@
   checkReminder();
   render();
   if (!S.onboarded) openOnboarding();
+  window.__mhsHandleBack = () => {
+    if (!S.onboarded) return true;
+    if (layerStack.length) {
+      const top = layerStack[layerStack.length - 1];
+      if (top === 'player') {
+        if (PL && !PL.done && PL.elapsed > 5) {
+          uiConfirm(L('End this workout? It won\'t be saved.', 'Arrêter la séance ? Elle ne sera pas enregistrée.'), () => closePlayer(), { yes: L('End workout', 'Arrêter') });
+          return true;
+        }
+        closePlayer(true);
+      } else if (top === 'confirm') {
+        confirmCb = null;
+        closeLayer('confirm', true);
+      } else if (top === 'challenge') {
+        closeChallenge(true);
+      } else if (top === 'protimer') {
+        closeProTimer(true);
+      } else if (top === 'machine') {
+        closeMachine(true);
+      } else {
+        closeLayer(top, true);
+      }
+      return true;
+    }
+    if (S.tab !== 'today') {
+      S.tab = 'today';
+      save();
+      render(true);
+      return true;
+    }
+    return false;
+  };
+
   window.__mhsReady = true;
+  if (window.NATIVE) window.NATIVE.hideSplash();
 
   ['pointerdown', 'touchstart', 'click'].forEach((ev) => {
     document.addEventListener(ev, () => {
@@ -4593,7 +4628,8 @@
     }, { passive: true, capture: true });
   });
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const isCapNative = !!(window.NATIVE && window.NATIVE.isNative);
+  if (!isCapNative && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     let hadCtrl = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (hadCtrl) location.reload();
