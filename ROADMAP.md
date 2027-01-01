@@ -18,6 +18,9 @@
 - **Post-Workout English Mini-Quiz**: 3 quick questions to lock in vocabulary (+25 XP)
 
 ## V3 — Pro Workout Experience (Planned)
+- **100% Sport & Santé Focus**: remove English-learning modules (Word of the Day & English Quiz) and replace the 3rd daily quest with a pure sport/health habit
+- **Full Bilingual App (FR / EN)**: switch the entire app interface and coach between Français and English
+- **Natural Voice Coach**: replace robotic browser TTS with high-quality natural voice audio (FR & EN)
 - **Spotify / Music integration**: quick playlist launcher & audio-friendly coach ducking
 - **Guided Warm-up & Stretching**: 3-min pre-workout & post-workout routines
 - **Expanded Library (~40 exercises)**: low-impact / no-jump home cardio, more dumbbell & core moves
