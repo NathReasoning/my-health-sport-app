@@ -4,9 +4,11 @@
 
   const EX = window.EXERCISES;
   const PRESETS = window.PRESETS;
-  const WORDS = window.WORDS;
   const RANKS = window.RANKS;
   const COACH_LINES = window.COACH_LINES;
+  const T = window.I18N.T, L = window.I18N.L, LANG = window.I18N.lang;
+  const LOC = LANG === 'fr' ? 'fr-FR' : 'en-US';
+  window.I18N.localizeData(EX, RANKS);
 
   /* ================= helpers ================= */
   const $ = (s, r) => (r || document).querySelector(s);
@@ -17,7 +19,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dk = (d) => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const mmss = (s) => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-  const fmtNum = (n) => Math.round(n).toLocaleString('en-US');
+  const fmtNum = (n) => Math.round(n).toLocaleString(LOC);
 
   const svgI = (inner) => '<svg class="i" viewBox="0 0 24 24">' + inner + '</svg>';
   const I = {
@@ -45,7 +47,9 @@
     flame: svgI('<path d="M12 2.8c1 4.2 5.5 5.6 5.5 10.7a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.4.3 2.1 1.2 3.1 2.2 3.5-.6-3-.4-5.9.7-8.8z"/>'),
     clock: svgI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
     copy: svgI('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
-    layers: svgI('<path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/>')
+    layers: svgI('<path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/>'),
+    music: svgI('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+    calendar: svgI('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>')
   };
 
   /* ================= state ================= */
@@ -56,7 +60,7 @@
       tab: 'today',
       place: 'home',
       profile: { name: 'Nathan', weight: 80, goalWeight: 72, weeklyGoal: 4 },
-      settings: { voice: true, voiceLang: 'en', rate: 1, sounds: true, defaultRest: 30, coachStyle: 'friendly' },
+      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', theme: 'default', outfit: 'none', reminderTime: '' },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -65,7 +69,10 @@
       frozenDays: [],
       water: {},
       quests: {},
-      measurements: []
+      measurements: [],
+      plan: {},
+      prs: {},
+      v3PresetsAdded: true
     };
   }
   function load() {
@@ -73,19 +80,28 @@
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && typeof s === 'object') {
-        return Object.assign(d, s, {
+        const out = Object.assign(d, s, {
           profile: Object.assign(d.profile, s.profile || {}),
           settings: Object.assign(d.settings, s.settings || {}),
           water: s.water || {},
           quests: s.quests || {},
           frozenDays: Array.isArray(s.frozenDays) ? s.frozenDays : [],
-          measurements: Array.isArray(s.measurements) ? s.measurements : []
+          measurements: Array.isArray(s.measurements) ? s.measurements : [],
+          plan: s.plan && typeof s.plan === 'object' ? s.plan : {},
+          prs: s.prs && typeof s.prs === 'object' ? s.prs : {}
         });
+        if (!s.v3PresetsAdded && Array.isArray(out.workouts)) {
+          const have = new Set(out.workouts.map((w) => w.id));
+          PRESETS.forEach((pr) => { if (!have.has(pr.id)) out.workouts.push(clone(pr)); });
+          out.v3PresetsAdded = true;
+        }
+        return out;
       }
     } catch (e) { /* ignore */ }
     return d;
   }
   let S = load();
+  S.settings.lang = LANG; S.settings.voiceLang = LANG;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
 
   /* ================= derived data ================= */
@@ -114,7 +130,11 @@
     return set.slice(0, 3);
   }
 
-  const placeWorkouts = () => S.workouts.filter((w) => w.place === S.place);
+  const placeWorkouts = () => S.workouts.filter((w) => w.place === S.place && !w.kind);
+  const mobilityWorkouts = () => S.workouts.filter((w) => w.kind === 'warmup' || w.kind === 'stretch');
+  const todayDow = () => (new Date().getDay() + 6) % 7;
+  const FULL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const SHORT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   function lastDone(id) {
     const h = S.history.find((x) => x.workoutId === id);
@@ -122,6 +142,11 @@
   }
 
   function suggested() {
+    const planned = S.plan && S.plan[todayDow()];
+    if (planned && planned !== 'rest') {
+      const pw = S.workouts.find((w) => w.id === planned && w.items.length);
+      if (pw) return pw;
+    }
     const list = placeWorkouts().filter((w) => w.items.length);
     if (!list.length) return null;
     return list.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id))[0];
@@ -199,8 +224,10 @@
 
   function todayQuests() {
     const day = dk();
-    if (!S.quests[day]) S.quests[day] = { workout: false, water: false, english: false, bonus: false };
-    return S.quests[day];
+    if (!S.quests[day]) S.quests[day] = { workout: false, water: false, track: false, bonus: false };
+    const q = S.quests[day];
+    if (q.track === undefined) q.track = !!q.english; // V2 -> V3 migration
+    return q;
   }
 
   function completeQuest(key) {
@@ -208,7 +235,7 @@
     if (q[key]) return;
     q[key] = true;
     const lv = addXP(30, false);
-    if (q.workout && q.water && q.english && !q.bonus) {
+    if (q.workout && q.water && q.track && !q.bonus) {
       q.bonus = true;
       const lv2 = addXP(50, false);
       if (!lv && !lv2) { confetti(); toast('All 3 quests done! +80 XP 🔥'); }
@@ -220,7 +247,6 @@
 
   const todayWater = () => S.water[dk()] || 0;
 
-  let showCoachFr = false;
   function coachState() {
     const todayDone = S.history.some((h) => h.day === dk());
     const st = streak();
@@ -233,10 +259,34 @@
     const seed = Math.floor(Date.now() / 86400000) + S.history.length;
     const raw = pool[seed % pool.length];
     const fill = (s) => s.replace(/\{name\}/g, S.profile.name || 'Champ').replace(/\{streak\}/g, st);
-    return { mood, en: fill(raw.en), fr: fill(raw.fr) };
+    return { mood, text: fill(LANG === 'fr' ? raw.fr : raw.en) };
   }
 
+  const THEMES = [
+    { id: 'default', name: 'Classic', xp: 0, sw: ['#ff6a3d', '#c8f03c'] },
+    { id: 'ocean', name: 'Ocean', xp: 300, sw: ['#00d2ff', '#38f9d7'] },
+    { id: 'gold', name: 'Solar Gold', xp: 800, sw: ['#ffb23d', '#ffe066'] },
+    { id: 'violet', name: 'Neon Violet', xp: 1600, sw: ['#b066ff', '#ff5cc8'] },
+    { id: 'crimson', name: 'Crimson', xp: 2800, sw: ['#ff3b5c', '#6ee7ff'] }
+  ];
+  const OUTFITS = [
+    { id: 'none', name: 'Classic', xp: 0, icon: '🔥' },
+    { id: 'headband', name: 'Headband', xp: 300, icon: '🥋' },
+    { id: 'shades', name: 'Shades', xp: 800, icon: '🕶️' },
+    { id: 'cape', name: 'Hero Cape', xp: 1600, icon: '🦸' },
+    { id: 'crown', name: 'Crown', xp: 2800, icon: '👑' }
+  ];
+
   function mascotSVG(mood) {
+    const outfit = S.settings.outfit || 'none';
+    const cape = outfit === 'cape' ? '<path d="M14 28c-6 6-7 14-5 19l17-4 17 4c2-5 1-13-5-19z" fill="#e11d48" opacity=".85"/>' : '';
+    const acc = outfit === 'headband'
+      ? '<path d="M15 22q11-3 22 0" stroke="#f2f3ef" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M36 22l6-2M36 23l5 3" stroke="#f2f3ef" stroke-width="2" stroke-linecap="round"/>'
+      : outfit === 'shades'
+        ? '<rect x="15" y="24" width="10" height="6" rx="2" fill="#141210"/><rect x="27" y="24" width="10" height="6" rx="2" fill="#141210"/><line x1="25" y1="26.5" x2="27" y2="26.5" stroke="#141210" stroke-width="2"/><line x1="17" y1="26" x2="20" y2="26" stroke="#fff" stroke-width="1" opacity=".55"/>'
+        : outfit === 'crown'
+          ? '<path d="M17 15l2-7 7 4 7-4 2 7z" fill="#ffd23f" stroke="#141210" stroke-width="1.2" stroke-linejoin="round"/>'
+          : '';
     const eyes = mood === 'done'
       ? '<path d="M18 28q3-3 6 0M28 28q3-3 6 0" stroke="#141210" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
       : mood === 'comeback'
@@ -249,10 +299,11 @@
         : '<path d="M22 34q4 3 8 0" stroke="#141210" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
     return '<svg class="mascot-svg" viewBox="0 0 52 52" aria-hidden="true">' +
       '<defs><linearGradient id="spk" x1="0" x2="0" y1="1" y2="0"><stop offset="0%" stop-color="#ff6a3d"/><stop offset="100%" stop-color="#c8f03c"/></linearGradient></defs>' +
-      '<path d="M26 5c2 8 13 11 13 24a13 13 0 0 1-26 0c0-6 3-10 6-13 1 5 3 7 5 8-1-6 0-12 2-19z" fill="url(#spk)"/>' +
-      eyes + mouth + '</svg>';
+      cape + '<path d="M26 5c2 8 13 11 13 24a13 13 0 0 1-26 0c0-6 3-10 6-13 1 5 3 7 5 8-1-6 0-12 2-19z" fill="url(#spk)"/>' +
+      (outfit === 'shades' ? '' : eyes) + acc + mouth + '</svg>';
   }
 
+  const DOW = LANG === 'fr' ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   function mondayOf(d) {
     const m = new Date(d); m.setHours(0, 0, 0, 0);
     m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
@@ -263,7 +314,7 @@
     const now = new Date();
     const mon = mondayOf(now);
     const set = daySet();
-    const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    const labels = DOW;
     const days = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(mon); d.setDate(mon.getDate() + i);
@@ -280,12 +331,6 @@
     let min = 0, kcal = 0;
     S.history.forEach((h) => { min += h.duration / 60; kcal += h.kcal; });
     return { total: S.history.length, min: Math.round(min), kcal: Math.round(kcal), best: bestStreak() };
-  }
-
-  function wordOfDay() {
-    const start = new Date(2027, 0, 1);
-    const n = Math.floor((Date.now() - start.getTime()) / 86400000);
-    return WORDS[((n % WORDS.length) + WORDS.length) % WORDS.length];
   }
 
   function greeting() {
@@ -348,16 +393,37 @@
 
   let voicesCache = [];
   function loadVoices() { try { voicesCache = window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { voicesCache = []; } }
-  if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    speechSynthesis.onvoiceschanged = () => { loadVoices(); if (window.__mhsReady && S.tab === 'settings' && !PL) render(true); };
+  }
 
+  function voicesFor(lang) {
+    const pre = lang === 'fr' ? 'fr' : 'en';
+    return voicesCache.filter((v) => v.lang && v.lang.replace('_', '-').toLowerCase().indexOf(pre) === 0);
+  }
+  function voiceScore(v, lang) {
+    const n = v.name || '';
+    let sc = 0;
+    if (/natural|neural|online/i.test(n)) sc += 10;
+    if (/premium|enhanced|améliorée|siri/i.test(n)) sc += 8;
+    if (/google/i.test(n)) sc += 6;
+    if (/amélie|amelie|thomas|audrey|denise|henri|samantha|daniel|karen|serena|aaron|nicky|jenny|guy|aria/i.test(n)) sc += 3;
+    if (!v.localService) sc += 2;
+    if (/espeak|compact|robot|novelty|bad news|bahh|bells|boing|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|kathy|ralph/i.test(n)) sc -= 20;
+    const vl = v.lang.replace('_', '-').toLowerCase();
+    if (lang === 'fr' && vl === 'fr-fr') sc += 2;
+    if (lang === 'en' && (vl === 'en-us' || vl === 'en-gb')) sc += 2;
+    return sc;
+  }
   function pickVoice(lang) {
-    const pref = lang === 'fr' ? ['fr-FR', 'fr'] : ['en-US', 'en-GB', 'en'];
-    const good = /Google|Samantha|Daniel|Karen|Natural|Premium|Enhanced|Thomas|Amélie|Aurelie/i;
-    for (const p of pref) {
-      const list = voicesCache.filter((v) => v.lang && v.lang.replace('_', '-').toLowerCase().startsWith(p.toLowerCase()));
-      if (list.length) return list.find((v) => good.test(v.name)) || list[0];
+    const list = voicesFor(lang);
+    if (!list.length) return null;
+    if (S.settings.voiceName) {
+      const chosen = list.find((v) => v.name === S.settings.voiceName);
+      if (chosen) return chosen;
     }
-    return null;
+    return list.slice().sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang))[0];
   }
 
   function speak(text, lang, force) {
@@ -367,14 +433,15 @@
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang === 'fr' ? 'fr-FR' : 'en-US';
       const v = pickVoice(lang);
-      if (v) u.voice = v;
+      if (v) { u.voice = v; u.lang = v.lang; }
       u.rate = S.settings.rate || 1;
+      u.pitch = 1;
       speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
   }
 
   function say(key, vars) {
-    const lang = S.settings.voiceLang === 'fr' ? 'fr' : 'en';
+    const lang = LANG;
     let t = VOICE[lang][key] || '';
     vars = Object.assign({ user: S.profile.name || '' }, vars || {});
     t = t.replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? vars[k] : ''));
@@ -428,11 +495,10 @@
     const w = suggested();
     const st = streak();
     const wk = weekInfo();
-    const word = wordOfDay();
     const rk = rankInfo(S.xp);
     const cs = coachState();
     const q = todayQuests();
-    const qDone = (q.workout ? 1 : 0) + (q.water ? 1 : 0) + (q.english ? 1 : 0);
+    const qDone = (q.workout ? 1 : 0) + (q.water ? 1 : 0) + (q.track ? 1 : 0);
     const wat = todayWater();
     const watL = (wat * 0.25).toFixed(2).replace(/\.00$/, '');
 
@@ -446,9 +512,7 @@
     html += '<section class="card coach-card"><div class="coach-top"><div class="mascot-wrap">' + mascotSVG(cs.mood) + '</div>' +
       '<div class="coach-body"><div class="coach-meta"><span class="coach-name">Spark · Your Coach</span>' +
       '<button class="icon-btn sm" data-action="sayCoach" aria-label="Listen to Spark">' + I.sound + '</button></div>' +
-      '<p class="coach-msg">“' + esc(cs.en) + '”</p>' +
-      (showCoachFr ? '<p class="coach-fr">🇫🇷 ' + esc(cs.fr) + '</p>' : '') +
-      '<button class="coach-tr-btn" data-action="toggleCoachTr">' + (showCoachFr ? 'Hide translation' : '🇫🇷 Translate') + '</button></div></div>' +
+      '<p class="coach-msg">“' + esc(cs.text) + '”</p></div></div>' +
       '<div class="xp-strip"><div class="xp-head"><span class="xp-rank">' + rk.cur.icon + ' <b>' + rk.cur.name + '</b></span>' +
       '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
       '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div></div></section>';
@@ -456,11 +520,21 @@
     if (w) {
       const e = estimate(w);
       const firstAnim = (EX[w.items[0].ex] || {}).anim || 'squat';
+      const isPlanned = S.plan && S.plan[todayDow()] === w.id;
+      const isRestDay = S.plan && S.plan[todayDow()] === 'rest';
       html += '<section class="card hero"><div class="hero-fig">' + slot(firstAnim) + '</div><div class="hero-body">' +
-        '<p class="eyebrow">Today\'s pick · ' + (S.place === 'home' ? 'Home' : 'Gym') + '</p>' +
+        '<p class="eyebrow">' + (isPlanned ? 'Planned for today' : isRestDay ? 'Rest day' : 'Today\'s pick') + ' · ' + (w.place === 'gym' ? 'Gym' : 'Home') + '</p>' +
         '<h2 class="hero-title">' + esc(w.name) + '</h2>' +
         '<div class="meta"><span>' + I.clock + e.min + ' min</span><span>' + I.flame + '~' + e.kcal + ' kcal</span><span>' + I.layers + w.items.length + ' moves' + ((w.rounds || 1) > 1 ? ' × ' + w.rounds : '') + '</span></div>' +
         '<button class="btn btn-accent btn-lg" data-action="start" data-id="' + w.id + '">' + I.play + 'Start workout</button></div></section>';
+      const wu = S.workouts.find((x) => x.kind === 'warmup');
+      const stW = S.workouts.find((x) => x.kind === 'stretch');
+      if (wu || stW) {
+        html += '<div class="mob-bar">' +
+          (wu ? '<button class="card mob-pill" data-action="start" data-id="' + wu.id + '"><span>🔥</span><div><b>Warm-up 3 min</b><small>3 min · Mobility</small></div></button>' : '') +
+          (stW ? '<button class="card mob-pill" data-action="start" data-id="' + stW.id + '"><span>🧘</span><div><b>Stretch 3 min</b><small>3 min · Mobility</small></div></button>' : '') +
+          '</div>';
+      }
     } else {
       html += '<section class="card empty">No ' + S.place + ' workout yet.<br><br><button class="btn btn-accent" data-action="newWorkout">' + I.plus + 'Create one</button></section>';
     }
@@ -471,7 +545,7 @@
       '<div class="quest-list">' +
       qRow(q.workout, 'Finish 1 workout', 30) +
       qRow(q.water, 'Drink 8 glasses of water', 30) +
-      qRow(q.english, 'Learn today\'s English word or quiz', 30) +
+      qRow(q.track, 'Log your weight or measurements', 30) +
       '</div></section>';
 
     // Hydration tracker
@@ -486,11 +560,6 @@
 
     html += '<section class="grid2"><div class="card stat"><p class="eyebrow">Minutes</p><p class="big">' + wk.min + '<small> min</small></p><p class="muted small">this week</p></div>' +
       '<div class="card stat"><p class="eyebrow">Burned</p><p class="big">' + fmtNum(wk.kcal) + '<small> kcal</small></p><p class="muted small">this week</p></div></section>';
-
-    html += '<section class="card word"><div class="word-body"><p class="eyebrow">English word of the day</p><p class="word-en">' + esc(word.en) + '</p>' +
-      '<p class="word-fr">🇫🇷 ' + esc(word.fr) + '</p><p class="word-ex">“' + esc(word.ex) + '”</p>' +
-      '<button class="btn btn-soft btn-sm" style="margin-top:12px" data-action="openQuiz">🇬🇧 Quick Quiz (+25 XP)</button></div>' +
-      '<button class="icon-btn" data-action="sayWord" aria-label="Listen">' + I.sound + '</button></section>';
 
     const others = placeWorkouts().filter((x) => !w || x.id !== w.id);
     if (others.length) {
@@ -519,7 +588,7 @@
   }
 
   function filterChips(current, action) {
-    const f = [['all', 'All'], ['cardio', 'Cardio'], ['legs', 'Legs'], ['upper', 'Upper body'], ['core', 'Core']];
+    const f = [['all', 'All'], ['cardio', 'Cardio'], ['legs', 'Legs'], ['upper', 'Upper body'], ['core', 'Core'], ['mobility', 'Mobility']];
     return '<div class="chips">' + f.map((x) => '<button class="chip ' + (current === x[0] ? 'on' : '') + '" data-action="' + action + '" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
   }
 
@@ -528,6 +597,15 @@
     let html = '<header class="top"><div><p class="eyebrow">Your training</p><h1 class="title">Workouts</h1></div>' +
       '<button class="icon-btn accent" data-action="newWorkout" aria-label="New workout">' + I.plus + '</button></header>';
     html += placeSwitch();
+    // Weekly planner strip
+    const td = todayDow();
+    html += '<section class="card plan-card"><div class="plan-head"><div><p class="eyebrow">Weekly planner</p><p class="muted small">' + (S.plan[td] === 'rest' ? 'Rest day' : S.plan[td] && S.workouts.find((x) => x.id === S.plan[td]) ? esc(S.workouts.find((x) => x.id === S.plan[td]).name) : 'Plan your week') + '</p></div>' +
+      '<button class="btn btn-soft btn-sm" data-action="openPlan">' + I.calendar + 'Edit plan</button></div>' +
+      '<div class="plan-strip">' + SHORT_DAYS.map((d, idx) => {
+        const v = S.plan[idx];
+        const hasW = v && v !== 'rest' && S.workouts.some((x) => x.id === v);
+        return '<button class="plan-day ' + (idx === td ? 'today ' : '') + (hasW ? 'has' : v === 'rest' ? 'rest' : '') + '" data-action="openPlan"><span>' + d + '</span><i>' + (hasW ? '●' : v === 'rest' ? '💤' : '·') + '</i></button>';
+      }).join('') + '</div></section>';
     html += '<div class="wlist">' + list.map((w) => {
       const e = estimate(w);
       return '<article class="card wcard">' + slot((EX[(w.items[0] || {}).ex] || {}).anim || 'squat') +
@@ -538,6 +616,15 @@
         '<button class="icon-btn sm accent" data-action="start" data-id="' + w.id + '" aria-label="Start">' + I.play + '</button></div></div></div></article>';
     }).join('') + '<button class="btn btn-ghost wide create-card" data-action="newWorkout">' + I.plus + 'Create a custom workout</button></div>';
 
+    const mobs = mobilityWorkouts();
+    if (mobs.length) {
+      html += '<h2 class="section-title">Warm-up & Stretch</h2><div class="grid2" style="margin-bottom:6px">' +
+        mobs.map((m) => {
+          const e = estimate(m);
+          return '<button class="card mob-card" data-action="start" data-id="' + m.id + '">' + slot((EX[(m.items[0] || {}).ex] || {}).anim || 'march') +
+            '<div class="mini-body"><b>' + esc(m.name) + '</b><span>' + e.min + ' min · ' + m.items.length + ' moves</span></div></button>';
+        }).join('') + '</div>';
+    }
     html += '<h2 class="section-title">Exercise library <small>tap to learn</small></h2>';
     html += filterChips(libFilter, 'libFilter');
     html += '<div class="lib-grid">' + libraryList(S.place, libFilter, 'exInfo') + '</div>';
@@ -566,7 +653,7 @@
       const cls = d > today ? 'future' : c >= 2 ? 'l2' : c === 1 ? 'l1' : '';
       cells += '<span class="' + cls + (k === dk(today) ? ' today' : '') + '" title="' + k + '"></span>';
     }
-    return '<div class="heat-head"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="heat">' + cells + '</div>';
+    return '<div class="heat-head">' + DOW.map((x) => '<span>' + x + '</span>').join('') + '</div><div class="heat">' + cells + '</div>';
   }
 
   function weightChart() {
@@ -593,6 +680,72 @@
       '<text class="chart-label" x="' + pl + '" y="' + H + '">' + pts[0].date.slice(5) + '</text><text class="chart-label" x="' + (W - pr) + '" y="' + H + '" text-anchor="end">' + last.date.slice(5) + '</text></svg>';
   }
 
+  function advancedStats() {
+    const now = new Date();
+    const ym = (d) => d.getFullYear() * 12 + d.getMonth();
+    const curYM = ym(now), prevYM = curYM - 1;
+    let curM = { n: 0, min: 0, kcal: 0, vol: 0 }, prevM = { n: 0, min: 0, kcal: 0, vol: 0 };
+    let totalVol = 0;
+    const grp = { cardio: 0, legs: 0, upper: 0, core: 0, mobility: 0 };
+    S.history.forEach((h) => {
+      const m = ym(new Date(h.date));
+      const v = h.volume || 0;
+      totalVol += v;
+      if (m === curYM) { curM.n++; curM.min += h.duration / 60; curM.kcal += h.kcal; curM.vol += v; }
+      else if (m === prevYM) { prevM.n++; prevM.min += h.duration / 60; prevM.kcal += h.kcal; prevM.vol += v; }
+      if (h.groups) {
+        Object.keys(h.groups).forEach((g) => { if (grp[g] != null) grp[g] += h.groups[g]; });
+      } else {
+        const w = S.workouts.find((x) => x.id === h.workoutId);
+        if (w) w.items.forEach((it) => { const e = EX[it.ex]; if (e && grp[e.group] != null) grp[e.group] += it.sets; });
+      }
+    });
+    const grpSum = Object.values(grp).reduce((a, b) => a + b, 0);
+    const grpLabels = [['cardio', 'Cardio'], ['legs', 'Legs'], ['upper', 'Upper body'], ['core', 'Core'], ['mobility', 'Mobility']];
+    const diffBadge = (a, b) => {
+      const d = Math.round(a - b);
+      if (!b && !a) return '';
+      if (!b) return '<span class="delta up">+' + Math.round(a) + '</span>';
+      return '<span class="delta ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '+' : '') + d + '</span>';
+    };
+
+    let html = '<h2 class="section-title">Advanced stats</h2>';
+    // Month vs last month
+    html += '<section class="card stat" style="margin-bottom:12px"><p class="eyebrow">This month vs last</p>' +
+      '<div class="mom-grid">' +
+      '<div><span class="muted small">Workouts</span><b>' + curM.n + ' ' + diffBadge(curM.n, prevM.n) + '</b><small class="muted">' + prevM.n + ' last</small></div>' +
+      '<div><span class="muted small">Minutes</span><b>' + Math.round(curM.min) + ' ' + diffBadge(curM.min, prevM.min) + '</b><small class="muted">' + Math.round(prevM.min) + ' last</small></div>' +
+      '<div><span class="muted small">Volume</span><b>' + (totalVol >= 1000 ? (totalVol / 1000).toFixed(1) + ' t' : fmtNum(totalVol) + ' kg') + '</b><small class="muted">Total lifted</small></div>' +
+      '</div></section>';
+
+    // Muscle balance
+    html += '<section class="card stat" style="margin-bottom:12px"><p class="eyebrow">Muscle balance</p>';
+    if (!grpSum) {
+      html += '<p class="muted small" style="margin-top:8px">No workouts yet this month.</p>';
+    } else {
+      html += '<div class="bal-list">' + grpLabels.map(([k, lbl]) => {
+        const pct = Math.round((grp[k] / grpSum) * 100);
+        return '<div class="bal-row"><span>' + lbl + '</span><div class="bal-bar"><i style="width:' + pct + '%"></i></div><b>' + pct + '%</b></div>';
+      }).join('') + '</div>';
+    }
+    html += '</section>';
+
+    // Personal records
+    const prKeys = Object.keys(S.prs || {}).filter((id) => EX[id]);
+    html += '<section class="card stat" style="margin-bottom:12px"><p class="eyebrow">Personal records</p>';
+    if (!prKeys.length) {
+      html += '<p class="muted small" style="margin-top:8px">Complete weighted workouts to track volume & PRs.</p>';
+    } else {
+      html += '<div class="pr-grid">' + prKeys.slice(0, 6).map((id) => {
+        const pr = S.prs[id], ex = EX[id];
+        const val = pr.kg ? pr.kg + ' kg' : pr.sec ? pr.sec + 's' : pr.reps + ' reps';
+        return '<div class="pr-item"><span>' + esc(ex.name) + '</span><b>' + val + '</b></div>';
+      }).join('') + '</div>';
+    }
+    html += '</section>';
+    return html;
+  }
+
   function viewProgress() {
     const t = totals();
     const st = streak();
@@ -611,7 +764,7 @@
       const f = firstM && firstM[key] ? firstM[key] : v;
       const d = v != null && f != null ? v - f : 0;
       const good = preferDown ? d <= 0 : d >= 0;
-      const dTxt = v == null ? 'Not logged' : d === 0 ? 'Start' : (d > 0 ? '+' : '') + d.toFixed(1) + ' cm';
+      const dTxt = v == null ? 'Not logged' : d === 0 ? 'Baseline' : (d > 0 ? '+' : '') + d.toFixed(1) + ' cm';
       return '<div class="meas-box"><p class="eyebrow">' + label + '</p><b>' + (v != null ? v.toFixed(1) : '—') + '<small>' + (v != null ? ' cm' : '') + '</small></b>' +
         '<p class="meas-delta" style="color:' + (v == null || d === 0 ? 'var(--muted)' : good ? 'var(--gym)' : 'var(--home)') + '">' + dTxt + '</p></div>';
     };
@@ -622,7 +775,7 @@
       '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div>' +
       '<p class="muted small" style="margin-top:8px">❄️ ' + (S.freezes || 0) + ' Streak Freeze' + ((S.freezes || 0) === 1 ? '' : 's') + ' available · earn +1 every level up</p></section>';
 
-    html += '<section class="grid2"><div class="card stat"><p class="eyebrow">Streak</p><p class="big">' + st + '<small> days</small></p><p class="muted small">Best: ' + t.best + '</p></div>' +
+    html += '<section class="grid2"><div class="card stat"><p class="eyebrow">Streak</p><p class="big">' + st + '<small> ' + (st === 1 ? 'day' : 'days') + '</small></p><p class="muted small">Best: ' + t.best + '</p></div>' +
       '<div class="card stat"><p class="eyebrow">Workouts</p><p class="big">' + t.total + '</p><p class="muted small">' + fmtNum(t.min) + ' min · ' + fmtNum(t.kcal) + ' kcal</p></div></section>';
 
     html += '<section class="card stat" style="margin-bottom:12px"><p class="eyebrow">Last 5 weeks</p>' + heatmap() + '</section>';
@@ -637,6 +790,7 @@
       '<button class="btn btn-soft btn-sm" data-action="openMeas">' + I.plus + 'Log</button></div>' +
       '<div class="meas-grid">' + mBox('Waist', 'waist', true) + mBox('Chest', 'chest', false) + mBox('Arms', 'arms', false) + mBox('Thighs', 'thighs', false) + '</div></section>';
 
+    html += advancedStats();
     html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
       BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : '') + '"><div class="em">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
 
@@ -647,11 +801,28 @@
       html += '<div class="hist">' + S.history.slice(0, 30).map((h) => {
         const d = new Date(h.date);
         return '<div class="card hist-item"><div class="hist-em">' + (h.feeling != null ? FEEL[h.feeling].e : '✅') + '</div><div class="hist-body"><b><i class="place-dot" style="background:var(--' + h.place + ')"></i>' + esc(h.name) + '</b>' +
-          '<span>' + d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + mmss(h.duration) + ' · ' + h.kcal + ' kcal</span></div>' +
+          '<span>' + d.toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + mmss(h.duration) + ' · ' + h.kcal + ' kcal</span></div>' +
           '<button class="icon-btn sm" data-action="delHist" data-id="' + h.id + '" aria-label="Delete">' + I.trash + '</button></div>';
       }).join('') + '</div>';
     }
     return html;
+  }
+
+  function langSeg(action) {
+    action = action || 'setLang';
+    return '<div class="seg small ' + (LANG === 'fr' ? '' : 'is-right') + '"><button class="' + (LANG === 'fr' ? 'on' : '') + '" data-action="' + action + '" data-v="fr">🇫🇷 Français</button><button class="' + (LANG === 'en' ? 'on' : '') + '" data-action="' + action + '" data-v="en">🇬🇧 English</button><i class="seg-thumb"></i></div>';
+  }
+
+  function voicePicker() {
+    const list = voicesFor(LANG).slice().sort((a, b) => voiceScore(b, LANG) - voiceScore(a, LANG));
+    const cur = S.settings.voiceName;
+    let html = '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Coach voice</b><span>' +
+      (list.length ? 'Pick the most natural voice on your phone. Download "Enhanced" or "Premium" voices in your phone settings for even better quality.' : 'No voice found for this language on this device.') + '</span></div>';
+    if (list.length) {
+      html += '<select class="input" data-bind="settings.voiceName"><option value="">Automatic (best available)</option>' +
+        list.map((v) => '<option value="' + esc(v.name) + '"' + (v.name === cur ? ' selected' : '') + '>' + esc(v.name.replace(/^(Microsoft|Google)\s+/i, '$1 ')) + ' · ' + esc(v.lang) + '</option>').join('') + '</select>';
+    }
+    return html + '</div>';
   }
 
   function viewSettings() {
@@ -659,11 +830,13 @@
     const sw = (bind, on) => '<label class="switch"><input type="checkbox" data-bind="' + bind + '" ' + (on ? 'checked' : '') + '><i></i></label>';
     let html = '<header class="top"><div><p class="eyebrow">Make it yours</p><h1 class="title">Settings</h1></div></header>';
 
-    html += '<h2 class="section-title" style="margin-top:4px">Profile</h2><section class="card settings-card pad">' +
+    html += '<h2 class="section-title">Profile</h2><section class="card settings-card pad">' +
       '<label class="field"><span>Name</span><input class="input" data-bind="profile.name" value="' + esc(p.name) + '"></label>' +
       '<div class="row2"><label class="field"><span>Weight (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.weight" value="' + p.weight + '"></label>' +
       '<label class="field"><span>Goal (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.goalWeight" value="' + p.goalWeight + '"></label></div>' +
       '<label class="field" style="margin:0"><span>Weekly goal (workouts)</span><input class="input" type="number" min="1" max="14" inputmode="numeric" data-bind="profile.weeklyGoal" value="' + p.weeklyGoal + '"></label></section>';
+
+    html += '<h2 class="section-title" style="margin-top:4px">Language</h2><section class="card settings-card"><div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div></section>';
 
     const cStyle = s.coachStyle || 'friendly';
     html += '<h2 class="section-title">Coach</h2><section class="card settings-card">' +
@@ -673,11 +846,35 @@
       '<button class="' + (cStyle === 'strict' ? 'on' : '') + '" data-action="coachStyle" data-v="strict">🫡 Strict</button>' +
       '<button class="' + (cStyle === 'funny' ? 'on' : '') + '" data-action="coachStyle" data-v="funny">😂 Funny</button></div></div>' +
       '<div class="toggle-row"><div><b>Voice coach</b><span>Announces exercises, sets and rest</span></div>' + sw('settings.voice', s.voice) + '</div>' +
-      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Coach language</b><span>English is great practice 🇬🇧</span></div>' +
-      '<div class="seg small ' + (s.voiceLang === 'fr' ? 'is-right' : '') + '"><button class="' + (s.voiceLang === 'en' ? 'on' : '') + '" data-action="voiceLang" data-v="en">🇬🇧 English</button><button class="' + (s.voiceLang === 'fr' ? 'on' : '') + '" data-action="voiceLang" data-v="fr">🇫🇷 Français</button><i class="seg-thumb"></i></div></div>' +
+      voicePicker() +
       '<div class="toggle-row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Speech speed</b><span id="rate-val">' + (+s.rate).toFixed(1) + '×</span></div><input type="range" min="0.6" max="1.4" step="0.1" data-bind="settings.rate" value="' + s.rate + '"></div>' +
       '<div class="toggle-row"><div><b>Beeps</b><span>Countdown sounds 3 · 2 · 1</span></div>' + sw('settings.sounds', s.sounds) + '</div>' +
       '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>';
+
+    html += '<h2 class="section-title">Themes & Spark</h2><section class="card settings-card">' +
+      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>App theme</b><span>Unlock with XP as you level up</span></div>' +
+      '<div class="swatch-row">' + THEMES.map((th) => {
+        const unlocked = (S.xp || 0) >= th.xp;
+        const on = (s.theme || 'default') === th.id;
+        return '<button class="swatch ' + (on ? 'on ' : '') + (unlocked ? '' : 'locked') + '" data-action="setTheme" data-v="' + th.id + '">' +
+          '<span class="sw-dot" style="background:linear-gradient(135deg,' + th.sw[0] + ',' + th.sw[1] + ')"></span>' +
+          '<b>' + th.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + th.xp + ' XP') + '</small></button>';
+      }).join('') + '</div></div>' +
+      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Spark outfit</b><span>Unlock with XP as you level up</span></div>' +
+      '<div class="swatch-row">' + OUTFITS.map((of) => {
+        const unlocked = (S.xp || 0) >= of.xp;
+        const on = (s.outfit || 'none') === of.id;
+        return '<button class="swatch ' + (on ? 'on ' : '') + (unlocked ? '' : 'locked') + '" data-action="setOutfit" data-v="' + of.id + '">' +
+          '<span class="sw-em">' + of.icon + '</span><b>' + of.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + of.xp + ' XP') + '</small></button>';
+      }).join('') + '</div></div></section>';
+
+    html += '<h2 class="section-title">Workout music</h2><section class="card settings-card pad">' +
+      '<label class="field" style="margin:0"><span>Spotify / playlist link</span><input class="input" type="url" placeholder="https://open.spotify.com/playlist/..." data-bind="settings.musicUrl" value="' + esc(s.musicUrl || '') + '"></label>' +
+      '<p class="muted small" style="margin-top:8px">Paste a Spotify, YouTube Music or Apple Music link</p></section>';
+
+    html += '<h2 class="section-title">Daily reminder</h2><section class="card settings-card pad" style="display:grid;gap:10px">' +
+      '<label class="field" style="margin:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
+      '<button class="btn btn-soft" data-action="enableNotif">🔔 Enable notifications</button></section>';
 
     html += '<h2 class="section-title">Defaults</h2><section class="card settings-card pad">' +
       '<label class="field" style="margin:0"><span>Default rest for new exercises (sec)</span><input class="input" type="number" min="0" max="300" step="5" inputmode="numeric" data-bind="settings.defaultRest" value="' + s.defaultRest + '"></label></section>';
@@ -690,7 +887,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v2 · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -698,6 +895,7 @@
 
   function render(keepScroll) {
     document.body.dataset.place = S.place;
+    document.body.dataset.theme = S.settings.theme || 'default';
     const v = $('#view');
     const y = window.scrollY;
     v.className = 'view';
@@ -740,7 +938,7 @@
       '<p class="eyebrow">' + where + ' · ' + esc(e.muscles) + '</p><h2 class="hero-title" style="margin:6px 0 0">' + esc(e.name) + '</h2>' +
       '<p class="muted small">Default: ' + (e.type === 'time' ? e.value + ' seconds' : e.value + ' reps') + (e.kg ? ' · ' + e.kg + ' kg' : '') + '</p>' +
       '<ul class="cues">' + e.cues.map((c, i) => '<li><b>' + (i + 1) + '</b><span>' + esc(c) + '</span></li>').join('') + '</ul>' +
-      '<div class="row2"><button class="btn btn-soft" data-action="hearEx" data-ex="' + id + '">' + I.sound + 'Listen (EN)</button><button class="btn btn-accent" data-action="closeInfo">Got it</button></div></div>', true);
+      '<div class="row2"><button class="btn btn-soft" data-action="hearEx" data-ex="' + id + '">' + I.sound + 'Listen</button><button class="btn btn-accent" data-action="closeInfo">Got it</button></div></div>', true);
   }
 
   /* ================= editor ================= */
@@ -835,7 +1033,7 @@
   }
 
   function saveWorkout() {
-    E.name = ($('#ed-name').value || '').trim() || 'My Workout';
+    E.name = ($('#ed-name').value || '').trim() || L('My Workout', 'Ma séance');
     if (!E.items.length) { toast('Add at least one exercise'); return; }
     const w = clone(E); delete w.__isNew;
     const i = S.workouts.findIndex((x) => x.id === w.id);
@@ -889,7 +1087,8 @@
     const C = 2 * Math.PI * 54;
     return '<div class="pl" data-phase="ready"><div class="pl-top"><button class="icon-btn" data-action="plQuit" aria-label="Quit">' + I.close + '</button>' +
       '<div class="pl-title"><b>' + esc(w.name) + '</b><span id="pl-elapsed">00:00</span></div>' +
-      '<button class="icon-btn" data-action="plVoice" id="pl-voice" aria-label="Voice">' + (S.settings.voice ? I.sound : I.mute) + '</button></div>' +
+      '<div style="display:flex;gap:8px"><button class="icon-btn" data-action="plMusic" aria-label="Music">' + I.music + '</button>' +
+      '<button class="icon-btn" data-action="plVoice" id="pl-voice" aria-label="Voice">' + (S.settings.voice ? I.sound : I.mute) + '</button></div></div>' +
       '<div class="pl-progress"><i id="pl-bar"></i></div>' +
       '<div class="pl-stage"><p class="pl-phase" id="pl-phase">GET READY</p><h2 class="pl-name" id="pl-name"></h2><p class="pl-sub" id="pl-sub"></p>' +
       '<div class="pl-fig" id="pl-fig"></div>' +
@@ -910,7 +1109,7 @@
 
   function sayWork(st) {
     const ex = EX[st.it.ex];
-    const lang = S.settings.voiceLang === 'fr' ? 'fr' : 'en';
+    const lang = LANG;
     const setTxt = st.it.sets > 1 ? VOICE[lang].setOf.replace('{s}', st.set).replace('{n}', st.it.sets) : '';
     say(st.it.type === 'time' ? 'time' : 'reps', { name: ex.name, set: setTxt, v: st.it.value });
   }
@@ -1080,9 +1279,23 @@
   function finishWorkout() {
     PL.done = true;
     clearInterval(plTimer);
+    let volume = 0;
+    const groups = {};
+    PL.doneSet.forEach((idx) => {
+      const st = PL.steps[idx];
+      if (!st || st.kind !== 'work') return;
+      const it = st.it, ex = EX[it.ex];
+      if (it.type === 'reps' && it.kg > 0) volume += it.value * it.kg;
+      if (ex && ex.group) groups[ex.group] = (groups[ex.group] || 0) + 1;
+      const cur = S.prs[it.ex] || {};
+      if (it.kg > 0 && (!cur.kg || it.kg > cur.kg)) cur.kg = it.kg;
+      if (it.type === 'reps' && (!cur.reps || it.value > cur.reps)) cur.reps = it.value;
+      if (it.type === 'time' && (!cur.sec || it.value > cur.sec)) cur.sec = it.value;
+      S.prs[it.ex] = cur;
+    });
     const entry = {
       id: uid(), date: new Date().toISOString(), day: dk(), workoutId: PL.w.id, name: PL.w.name, place: PL.w.place,
-      duration: Math.round(PL.elapsed), kcal: Math.round(PL.kcal), sets: PL.doneSet.size, feeling: null
+      duration: Math.round(PL.elapsed), kcal: Math.round(PL.kcal), sets: PL.doneSet.size, volume: Math.round(volume), groups, feeling: null
     };
     S.history.unshift(entry);
     const earnedXP = 100 + entry.sets * 5;
@@ -1093,53 +1306,17 @@
     const pl = $('.pl');
     pl.dataset.phase = 'work';
     pl.innerHTML = '<div class="done"><div class="done-badge">' + I.check + '</div><p class="eyebrow">' + esc(PL.w.name) + '</p><h2>Workout<br>complete!</h2>' +
-      '<p class="muted" style="margin-top:6px">Streak: ' + streak() + ' day' + (streak() === 1 ? '' : 's') + ' 🔥 · <b style="color:var(--accent)">+' + earnedXP + ' XP</b></p>' +
+      '<p class="muted" style="margin-top:6px">' + L('Streak: ' + streak() + ' day' + (streak() === 1 ? '' : 's'), 'Série : ' + streak() + ' jour' + (streak() === 1 ? '' : 's')) + ' 🔥 · <b style="color:var(--accent)">+' + earnedXP + ' XP</b></p>' +
       '<div class="done-stats"><div class="card"><p class="eyebrow">Time</p><p class="big">' + mmss(entry.duration) + '</p></div>' +
       '<div class="card"><p class="eyebrow">Kcal</p><p class="big">' + entry.kcal + '</p></div>' +
       '<div class="card"><p class="eyebrow">Sets</p><p class="big">' + entry.sets + '</p></div></div>' +
       '<p class="eyebrow">How did it feel?</p><div class="feel">' + FEEL.map((f, i) => '<button data-action="feel" data-v="' + i + '">' + f.e + '<span>' + f.l + '</span></button>').join('') + '</div>' +
-      '<button class="btn btn-soft wide" style="margin-bottom:10px" data-action="openQuiz">🇬🇧 Quick English Quiz (+25 XP)</button>' +
+      (!PL.w.kind && S.workouts.some((x) => x.kind === 'stretch') ? '<button class="btn btn-soft wide" style="margin-bottom:10px" data-action="plStretch">🧘 Stretch 3 min</button>' : '') +
       '<button class="btn btn-accent btn-lg wide" data-action="plClose">Finish</button></div>';
     fanfare();
     say('done');
     confetti();
     releaseWake();
-  }
-
-  /* ================= V2: English Mini-Quiz sheet ================= */
-  let QZ = null;
-  function openQuiz() {
-    const pool = WORDS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-    const qs = pool.map((w) => {
-      const wrongs = WORDS.filter((x) => x.en !== w.en).sort(() => Math.random() - 0.5).slice(0, 2);
-      const opts = [w, wrongs[0], wrongs[1]].sort(() => Math.random() - 0.5);
-      return { w, opts };
-    });
-    QZ = { qs, i: 0, score: 0, locked: false };
-    renderQuiz();
-  }
-
-  function renderQuiz() {
-    if (!QZ) return;
-    if (QZ.i >= QZ.qs.length) {
-      const pts = QZ.score === 3 ? 25 : QZ.score * 8;
-      if (pts > 0) addXP(pts, false);
-      completeQuest('english');
-      openLayer('quiz', '<div class="panel" style="text-align:center"><div class="grabber"></div>' +
-        '<p class="eyebrow">English Mini-Quiz</p><h2 class="hero-title" style="margin:8px 0">' + QZ.score + ' / 3</h2>' +
-        '<p class="muted">' + (QZ.score === 3 ? 'Perfect score! 🔥' : 'Nice practice! Keep learning.') + (pts ? ' <b>+' + pts + ' XP</b>' : '') + '</p>' +
-        '<button class="btn btn-accent btn-lg wide" style="margin-top:20px" data-action="closeQuiz">Awesome</button></div>', true);
-      if (QZ.score === 3) confetti();
-      return;
-    }
-    const cur = QZ.qs[QZ.i];
-    const dots = QZ.qs.map((_, idx) => '<span class="' + (idx <= QZ.i ? 'on' : '') + '"></span>').join('');
-    openLayer('quiz', '<div class="panel"><div class="grabber"></div><div class="quiz-dots">' + dots + '</div>' +
-      '<p class="eyebrow" style="text-align:center">What does this mean in French?</p>' +
-      '<p class="quiz-word">' + esc(cur.w.en) + '</p>' +
-      '<p class="muted small" style="text-align:center;font-style:italic">“' + esc(cur.w.ex) + '”</p>' +
-      '<div class="quiz-choices">' + cur.opts.map((o, idx) => '<button class="quiz-opt" data-action="quizPick" data-idx="' + idx + '">' + esc(o.fr) + '</button>').join('') + '</div>' +
-      '<button class="btn btn-soft wide" data-action="quizHear">' + I.sound + 'Listen (EN)</button></div>', true);
   }
 
   /* ================= V2: Body Measurements sheet ================= */
@@ -1153,6 +1330,62 @@
       '<div class="row2"><label class="field"><span>Arms (cm)</span><input class="input" id="m-arms" type="number" step="0.1" inputmode="decimal" placeholder="34" value="' + (last.arms || '') + '"></label>' +
       '<label class="field"><span>Thighs (cm)</span><input class="input" id="m-thighs" type="number" step="0.1" inputmode="decimal" placeholder="56" value="' + (last.thighs || '') + '"></label></div>' +
       '<div class="row2" style="margin-top:8px"><button class="btn btn-soft" data-action="closeMeas">Cancel</button><button class="btn btn-accent" data-action="saveMeas">Save (+15 XP)</button></div></div>', true);
+  }
+
+
+  /* ================= V3: Music sheet (Spotify / playlist) ================= */
+  function spotifyEmbed(url) {
+    const m = String(url || '').match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|episode)\/([A-Za-z0-9]+)/i);
+    return m ? 'https://open.spotify.com/embed/' + m[1].toLowerCase() + '/' + m[2] + '?theme=0' : null;
+  }
+  function openMusic() {
+    const url = (S.settings.musicUrl || '').trim();
+    const emb = spotifyEmbed(url);
+    const safeUrl = /^https?:\/\//i.test(url) ? url : '';
+    let body = '';
+    if (emb) {
+      body += '<iframe class="sp-embed" src="' + esc(emb) + '" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>' +
+        '<a class="btn btn-accent wide" href="' + esc(safeUrl) + '" target="_blank" rel="noopener" style="margin:10px 0 12px">' + I.music + 'Open in Spotify</a>';
+    } else if (safeUrl) {
+      body += '<a class="btn btn-accent wide" href="' + esc(safeUrl) + '" target="_blank" rel="noopener" style="margin:10px 0 12px">' + I.music + 'Open playlist</a>';
+    } else {
+      body += '<p class="muted small" style="margin-bottom:12px">No playlist set yet. Paste your Spotify or music link below:</p>';
+    }
+    body += '<div class="weight-log" style="margin-top:4px"><input class="input" id="music-in" type="url" placeholder="https://open.spotify.com/playlist/..." value="' + esc(url) + '"><button class="btn btn-soft" data-action="saveMusic">Save link</button></div>' +
+      '<p class="muted small" style="margin-top:10px">Music plays in Spotify or the mini-player. Keep coach volume balanced.</p><button class="btn btn-soft wide" style="margin-top:12px" data-action="closeMusic">Close</button>';
+    openLayer('music', '<div class="panel"><div class="grabber"></div><p class="eyebrow">Workout music</p><h2 class="hero-title" style="margin:4px 0 12px">Music</h2>' + body + '</div>', true);
+  }
+
+  /* ================= V3: Weekly Planner sheet ================= */
+  function openPlan() {
+    const opts = S.workouts.filter((w) => !w.kind);
+    const rows = FULL_DAYS.map((dayName, idx) => {
+      const cur = S.plan[idx] || '';
+      return '<label class="plan-row"><span>' + dayName + '</span><select class="input" data-plan-day="' + idx + '">' +
+        '<option value="">None</option>' +
+        '<option value="rest"' + (cur === 'rest' ? ' selected' : '') + '>💤 ' + T('Rest day') + '</option>' +
+        opts.map((w) => '<option value="' + esc(w.id) + '"' + (cur === w.id ? ' selected' : '') + '>' + (w.place === 'gym' ? '🏋️ ' : '🏠 ') + esc(T(w.name)) + '</option>').join('') +
+        '</select></label>';
+    }).join('');
+    openLayer('plan', '<div class="panel"><div class="grabber"></div><p class="eyebrow">Weekly planner</p><h2 class="hero-title" style="margin:4px 0 6px">Plan your week</h2>' +
+      '<p class="muted small" style="margin-bottom:12px">Tap a day to assign a workout or rest.</p>' +
+      '<div class="plan-form">' + rows + '</div>' +
+      '<div class="row2" style="margin-top:14px"><button class="btn btn-soft" data-action="closePlan">Cancel</button><button class="btn btn-accent" data-action="savePlan">Save</button></div></div>', true);
+  }
+
+  function checkReminder() {
+    const t = S.settings.reminderTime;
+    if (!t || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (S.history.some((h) => h.day === dk())) return;
+    const [hh, mm] = t.split(':').map(Number);
+    const now = new Date();
+    if (now.getHours() > hh || (now.getHours() === hh && now.getMinutes() >= mm)) {
+      const k = 'mhs.rem.' + dk();
+      if (!localStorage.getItem(k)) {
+        localStorage.setItem(k, '1');
+        try { new Notification('My Health Sport', { body: L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥') }); } catch (e) { /* ignore */ }
+      }
+    }
   }
 
   function closePlayer() {
@@ -1193,7 +1426,7 @@
   /* ================= onboarding ================= */
   function openOnboarding() {
     openLayer('onb', '<div class="layer-inner"><div class="onb-hero"><div class="onb-fig">' + slot('jack') + '</div>' +
-      '<p class="eyebrow">My Health Sport</p><h1>New year.<br><em>New you.</em></h1><p>Burn fat, build muscle, learn English.<br>Let\'s set up your coach.</p></div>' +
+      '<p class="eyebrow">My Health Sport</p><h1>New year.<br><em>New you.</em></h1><p>Burn fat, build muscle, feel great.<br>Let\'s set up your coach.</p>' + langSeg() + '</div>' +
       '<div class="card settings-card pad" style="margin-top:14px">' +
       '<label class="field"><span>Your name</span><input class="input" id="onb-name" value="' + esc(S.profile.name) + '"></label>' +
       '<div class="row2"><label class="field"><span>Weight (kg)</span><input class="input" id="onb-w" type="number" step="0.1" inputmode="decimal" placeholder="80"></label>' +
@@ -1212,13 +1445,11 @@
     newWorkout: () => openEditor(null),
     exInfo: (el) => openExInfo(el.dataset.ex),
     closeInfo: () => closeLayer('info'),
-    hearEx: (el) => { const e = EX[el.dataset.ex]; speak(e.name + '. ' + e.cues.join(' '), 'en', true); },
-    sayWord: () => { const w = wordOfDay(); speak(w.en + '. ' + w.ex, 'en', true); completeQuest('english'); render(true); },
+    hearEx: (el) => { const e = EX[el.dataset.ex]; speak(e.name + '. ' + e.cues.join(' '), LANG, true); },
     libFilter: (el) => { libFilter = el.dataset.v; render(true); },
 
     // V2: coach, water, quiz, measurements
-    toggleCoachTr: () => { showCoachFr = !showCoachFr; render(true); },
-    sayCoach: () => { const cs = coachState(); speak(cs.en, 'en', true); },
+    sayCoach: () => { const cs = coachState(); speak(cs.text, LANG, true); },
     coachStyle: (el) => { S.settings.coachStyle = el.dataset.v; save(); render(true); toast('Spark updated ✨'); },
     water: (el) => {
       const day = dk();
@@ -1228,25 +1459,6 @@
       save();
       render(true);
     },
-    openQuiz: () => openQuiz(),
-    quizHear: () => { if (QZ && QZ.qs[QZ.i]) { const w = QZ.qs[QZ.i].w; speak(w.en + '. ' + w.ex, 'en', true); } },
-    quizPick: (el) => {
-      if (!QZ || QZ.locked) return;
-      QZ.locked = true;
-      const cur = QZ.qs[QZ.i];
-      const idx = +el.dataset.idx;
-      const ok = cur.opts[idx].en === cur.w.en;
-      if (ok) { QZ.score++; el.classList.add('ok'); beep(880, 0.12, 0.22); }
-      else {
-        el.classList.add('bad');
-        beep(320, 0.16, 0.2);
-        const rightIdx = cur.opts.findIndex((o) => o.en === cur.w.en);
-        const btns = $$('.quiz-opt');
-        if (btns[rightIdx]) btns[rightIdx].classList.add('ok');
-      }
-      setTimeout(() => { QZ.i++; QZ.locked = false; renderQuiz(); }, 850);
-    },
-    closeQuiz: () => { QZ = null; closeLayer('quiz'); if (!PL) render(true); },
     openMeas: () => openMeasurements(),
     closeMeas: () => closeLayer('meas'),
     saveMeas: () => {
@@ -1255,6 +1467,7 @@
       if (!entry.waist && !entry.chest && !entry.arms && !entry.thighs) { toast('Enter at least one value'); return; }
       S.measurements = S.measurements.filter((m) => m.date !== entry.date);
       S.measurements.push(entry);
+      completeQuest('track');
       const lv = addXP(15, false);
       save();
       closeLayer('meas');
@@ -1295,11 +1508,11 @@
     saveWorkout: () => saveWorkout(),
     dupWorkout: () => {
       E.name = $('#ed-name').value;
-      const w = clone(E); delete w.__isNew; w.id = uid(); w.name = (E.name || 'Workout') + ' (copy)';
+      const w = clone(E); delete w.__isNew; w.id = uid(); w.name = (E.name || L('Workout', 'Séance')) + L(' (copy)', ' (copie)');
       S.workouts.push(w); save(); closeLayer('editor'); render(true); toast('Duplicated ✓');
     },
     delWorkout: () => {
-      if (!confirm('Delete "' + E.name + '"?')) return;
+      if (!confirm(L('Delete "' + E.name + '"?', 'Supprimer « ' + E.name + ' » ?'))) return;
       S.workouts = S.workouts.filter((w) => w.id !== E.id); save(); closeLayer('editor'); render(true); toast('Deleted');
     },
 
@@ -1319,10 +1532,46 @@
       toast(S.settings.voice ? 'Coach voice on' : 'Coach voice off');
     },
     plQuit: () => {
-      if (PL && !PL.done && PL.elapsed > 5 && !confirm('End this workout? It won\'t be saved.')) return;
+      if (PL && !PL.done && PL.elapsed > 5 && !confirm(L('End this workout? It won\'t be saved.', 'Arrêter la séance ? Elle ne sera pas enregistrée.'))) return;
       closePlayer();
     },
     plClose: () => closePlayer(),
+    plMusic: () => openMusic(),
+    closeMusic: () => closeLayer('music'),
+    saveMusic: () => {
+      S.settings.musicUrl = ($('#music-in').value || '').trim();
+      save(); toast('Link saved ✓'); openMusic();
+    },
+    plStretch: () => {
+      const stW = S.workouts.find((x) => x.kind === 'stretch');
+      closePlayer();
+      if (stW) setTimeout(() => startWorkout(stW.id), 400);
+    },
+    openPlan: () => openPlan(),
+    closePlan: () => closeLayer('plan'),
+    savePlan: () => {
+      S.plan = {};
+      $$('[data-plan-day]').forEach((sel) => { if (sel.value) S.plan[sel.dataset.planDay] = sel.value; });
+      save(); closeLayer('plan'); render(true); toast('Plan saved ✓');
+    },
+    setTheme: (el) => {
+      const th = THEMES.find((x) => x.id === el.dataset.v);
+      if (!th) return;
+      if ((S.xp || 0) < th.xp) { toast(L('Unlock at ' + th.xp + ' XP', 'Débloqué à ' + th.xp + ' XP')); return; }
+      S.settings.theme = th.id; save(); render(true); toast('Theme updated ✨');
+    },
+    setOutfit: (el) => {
+      const of = OUTFITS.find((x) => x.id === el.dataset.v);
+      if (!of) return;
+      if ((S.xp || 0) < of.xp) { toast(L('Unlock at ' + of.xp + ' XP', 'Débloqué à ' + of.xp + ' XP')); return; }
+      S.settings.outfit = of.id; save(); render(true); toast('Outfit updated ✨');
+    },
+    enableNotif: () => {
+      if (!('Notification' in window)) { toast('Notifications blocked in browser'); return; }
+      Notification.requestPermission().then((res) => {
+        toast(res === 'granted' ? 'Notifications enabled ✓' : 'Notifications blocked in browser');
+      });
+    },
     feel: (el) => {
       const h = S.history.find((x) => x.id === PL.entryId);
       if (h) { h.feeling = +el.dataset.v; save(); }
@@ -1337,17 +1586,18 @@
       S.weights = S.weights.filter((w) => w.date !== day);
       S.weights.push({ date: day, kg: Math.round(v * 10) / 10 });
       S.profile.weight = Math.round(v * 10) / 10;
+      completeQuest('track');
       const lv = addXP(15, false);
       save(); render(true); if (!lv) toast('Weight logged! +15 XP ✓');
     },
     delHist: (el) => {
-      if (!confirm('Delete this workout from history?')) return;
+      if (!confirm(L('Delete this workout from history?', 'Supprimer cette séance de l\'historique ?'))) return;
       S.history = S.history.filter((h) => h.id !== el.dataset.id); save(); render(true);
     },
 
     // settings
-    voiceLang: (el) => { S.settings.voiceLang = el.dataset.v; save(); render(true); },
-    testVoice: () => { initAudio(); const l = S.settings.voiceLang; speak(VOICE[l].test.replace('{user}', S.profile.name), l, true); },
+    setLang: (el) => { if (el.dataset.v !== LANG) window.I18N.setLang(el.dataset.v); },
+    testVoice: () => { initAudio(); speak(VOICE[LANG].test.replace('{user}', S.profile.name), LANG, true); },
     export: () => {
       const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -1358,13 +1608,13 @@
     },
     import: () => $('#import-file').click(),
     resetPresets: () => {
-      if (!confirm('Restore the 6 default workouts? Your custom workouts are kept.')) return;
+      if (!confirm(L('Restore default workouts? Your custom workouts are kept.', 'Restaurer les séances par défaut ? Tes séances perso sont conservées.'))) return;
       const ids = PRESETS.map((p) => p.id);
       S.workouts = clone(PRESETS).concat(S.workouts.filter((w) => ids.indexOf(w.id) < 0));
       save(); toast('Default workouts restored');
     },
     eraseAll: () => {
-      if (!confirm('Erase ALL data (history, weights, workouts)? This cannot be undone.')) return;
+      if (!confirm(L('Erase ALL data (history, weights, workouts)? This cannot be undone.', 'Effacer TOUTES les données (historique, poids, séances) ? Action irréversible.'))) return;
       localStorage.removeItem(KEY); S = defaults(); render(); openOnboarding();
     },
 
@@ -1387,7 +1637,7 @@
       initAudio();
       closeLayer('onb');
       render();
-      setTimeout(() => speak(S.settings.voiceLang === 'fr' ? 'Bienvenue ' + S.profile.name + ' ! On y va.' : 'Welcome, ' + S.profile.name + '! Let\'s get to work.', S.settings.voiceLang, false), 300);
+      setTimeout(() => speak(L('Welcome, ' + S.profile.name + '! Let\'s get to work.', 'Bienvenue ' + S.profile.name + ' ! On y va.'), LANG, false), 300);
     }
   };
 
@@ -1398,7 +1648,8 @@
     if (e.target.classList && e.target.classList.contains('sheet')) {
       if (e.target.classList.contains('layer-info')) closeLayer('info');
       else if (e.target.classList.contains('layer-meas')) closeLayer('meas');
-      else if (e.target.classList.contains('layer-quiz')) { QZ = null; closeLayer('quiz'); }
+      else if (e.target.classList.contains('layer-music')) closeLayer('music');
+      else if (e.target.classList.contains('layer-plan')) closeLayer('plan');
     }
   });
 
@@ -1436,9 +1687,13 @@
 
   /* ================= boot ================= */
   document.body.dataset.place = S.place;
+  document.body.dataset.theme = S.settings.theme || 'default';
+  window.I18N.start();
   checkAutoFreeze();
+  checkReminder();
   render();
   if (!S.onboarded) openOnboarding();
+  window.__mhsReady = true;
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
