@@ -258,19 +258,45 @@
 
   const todayWater = () => S.water[dk()] || 0;
 
+  let currentSparkText = '';
+
+  function sparkCtx() {
+    const plannedId = S.plan && S.plan[todayDow()];
+    const isRestDay = plannedId === 'rest';
+    const plannedW = (!isRestDay && plannedId) ? S.workouts.find((x) => x.id === plannedId) : null;
+    const ws = S.weights.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const curW = ws.length ? ws[ws.length - 1].kg : S.profile.weight;
+    return {
+      name: S.profile.name || '',
+      lang: LANG,
+      style: S.settings.coachStyle || 'friendly',
+      outfit: S.settings.outfit || 'none',
+      streak: streak(),
+      todayDone: S.history.some((h) => h.day === dk()),
+      quests: todayQuests(),
+      water: todayWater(),
+      weight: curW,
+      goalWeight: S.profile.goalWeight,
+      plannedName: plannedW ? T(plannedW.name) : '',
+      isRestDay,
+      rankIdx: rankInfo(S.xp).idx,
+      totalWorkouts: S.history.length,
+      hour: new Date().getHours(),
+      hasWarmup: S.workouts.some((x) => x.kind === 'warmup')
+    };
+  }
+
   function coachState() {
+    if (window.SPARK) return window.SPARK.state(sparkCtx());
     const todayDone = S.history.some((h) => h.day === dk());
     const st = streak();
-    let mood = 'ready';
-    if (todayDone) mood = 'done';
-    else if (st >= 2) mood = 'streak';
-    else if (S.history.length > 0 && st === 0) mood = 'comeback';
+    let mood = todayDone ? 'done' : st >= 2 ? 'streak' : (S.history.length > 0 && st === 0 ? 'comeback' : 'ready');
     const style = COACH_LINES[S.settings.coachStyle] ? S.settings.coachStyle : 'friendly';
     const pool = COACH_LINES[style][mood] || COACH_LINES.friendly.ready;
     const seed = Math.floor(Date.now() / 86400000) + S.history.length;
     const raw = pool[seed % pool.length];
     const fill = (s) => s.replace(/\{name\}/g, S.profile.name || 'Champ').replace(/\{streak\}/g, st);
-    return { mood, text: fill(LANG === 'fr' ? raw.fr : raw.en) };
+    return { mood, badge: L('Ready', 'Prêt'), text: fill(LANG === 'fr' ? raw.fr : raw.en), cta: null };
   }
 
   const THEMES = [
@@ -289,29 +315,10 @@
   ];
 
   function mascotSVG(mood) {
-    const outfit = S.settings.outfit || 'none';
-    const cape = outfit === 'cape' ? '<path d="M14 28c-6 6-7 14-5 19l17-4 17 4c2-5 1-13-5-19z" fill="#e11d48" opacity=".85"/>' : '';
-    const acc = outfit === 'headband'
-      ? '<path d="M15 22q11-3 22 0" stroke="#f2f3ef" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M36 22l6-2M36 23l5 3" stroke="#f2f3ef" stroke-width="2" stroke-linecap="round"/>'
-      : outfit === 'shades'
-        ? '<rect x="15" y="24" width="10" height="6" rx="2" fill="#141210"/><rect x="27" y="24" width="10" height="6" rx="2" fill="#141210"/><line x1="25" y1="26.5" x2="27" y2="26.5" stroke="#141210" stroke-width="2"/><line x1="17" y1="26" x2="20" y2="26" stroke="#fff" stroke-width="1" opacity=".55"/>'
-        : outfit === 'crown'
-          ? '<path d="M17 15l2-7 7 4 7-4 2 7z" fill="#ffd23f" stroke="#141210" stroke-width="1.2" stroke-linejoin="round"/>'
-          : '';
-    const eyes = mood === 'done'
-      ? '<path d="M18 28q3-3 6 0M28 28q3-3 6 0" stroke="#141210" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
-      : mood === 'comeback'
-        ? '<circle cx="21" cy="28" r="2.2" fill="#141210"/><circle cx="31" cy="28" r="2.2" fill="#141210"/><path d="M18 24l5 1.5M34 24l-5 1.5" stroke="#141210" stroke-width="1.8" stroke-linecap="round"/>'
-        : '<circle cx="21" cy="28" r="2.5" fill="#141210"/><circle cx="31" cy="28" r="2.5" fill="#141210"/><circle cx="22" cy="27" r="0.9" fill="#fff"/><circle cx="32" cy="27" r="0.9" fill="#fff"/>';
-    const mouth = mood === 'done' || mood === 'streak'
-      ? '<path d="M21 34q5 5 10 0" stroke="#141210" stroke-width="2.3" fill="none" stroke-linecap="round"/>'
-      : mood === 'comeback'
-        ? '<path d="M22 36q4-2 8 0" stroke="#141210" stroke-width="2.1" fill="none" stroke-linecap="round"/>'
-        : '<path d="M22 34q4 3 8 0" stroke="#141210" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
-    return '<svg class="mascot-svg" viewBox="0 0 52 52" aria-hidden="true">' +
-      '<defs><linearGradient id="spk" x1="0" x2="0" y1="1" y2="0"><stop offset="0%" stop-color="#ff6a3d"/><stop offset="100%" stop-color="#c8f03c"/></linearGradient></defs>' +
-      cape + '<path d="M26 5c2 8 13 11 13 24a13 13 0 0 1-26 0c0-6 3-10 6-13 1 5 3 7 5 8-1-6 0-12 2-19z" fill="url(#spk)"/>' +
-      (outfit === 'shades' ? '' : eyes) + acc + mouth + '</svg>';
+    if (window.SPARK) {
+      return window.SPARK.svg(mood, { outfit: S.settings.outfit || 'none', rankIdx: rankInfo(S.xp).idx });
+    }
+    return '';
   }
 
   const DOW = LANG === 'fr' ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -521,11 +528,15 @@
       '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>day' + (st === 1 ? '' : 's') + '</span></div></div></header>';
     html += placeSwitch();
 
-    // Mini Coach ("Spark") + XP bar
-    html += '<section class="card coach-card"><div class="coach-top"><div class="mascot-wrap">' + mascotSVG(cs.mood) + '</div>' +
-      '<div class="coach-body"><div class="coach-meta"><span class="coach-name">Spark · Your Coach</span>' +
+    // Mini Coach ("Spark 2.0") + XP bar
+    currentSparkText = cs.text;
+    html += '<section class="card coach-card"><div class="coach-top">' +
+      '<button type="button" class="mascot-wrap mood-' + cs.mood + '" id="spark-btn" data-action="pokeSpark" aria-label="' + L('Tap Spark', 'Toucher Spark') + '">' + mascotSVG(cs.mood) + '</button>' +
+      '<div class="coach-body"><div class="coach-meta"><div class="coach-title-row"><span class="coach-name">Spark</span><span class="coach-badge mood-' + cs.mood + '" id="spark-badge">' + esc(cs.badge) + '</span></div>' +
       '<button class="icon-btn sm" data-action="sayCoach" aria-label="Listen to Spark">' + I.sound + '</button></div>' +
-      '<p class="coach-msg">“' + esc(cs.text) + '”</p></div></div>' +
+      '<p class="coach-msg" id="spark-msg">“' + esc(cs.text) + '”</p>' +
+      (cs.cta ? '<button class="btn btn-accent btn-sm spark-cta" data-action="' + esc(cs.cta.action) + '">' + esc(cs.cta.label) + '</button>' : '') +
+      '</div></div>' +
       '<div class="xp-strip"><div class="xp-head"><span class="xp-rank">' + rk.cur.icon + ' <b>' + rk.cur.name + '</b></span>' +
       '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
       '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div></div></section>';
@@ -907,7 +918,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.6 · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.7 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -1338,6 +1349,7 @@
     clearInterval(plTimer);
     if (window.MUSIC) window.MUSIC.stopViz();
     let volume = 0;
+    let newPR = false;
     const groups = {};
     PL.doneSet.forEach((idx) => {
       const st = PL.steps[idx];
@@ -1345,10 +1357,11 @@
       const it = st.it, ex = EX[it.ex];
       if (it.type === 'reps' && it.kg > 0) volume += it.value * it.kg;
       if (ex && ex.group) groups[ex.group] = (groups[ex.group] || 0) + 1;
+      const had = !!S.prs[it.ex];
       const cur = S.prs[it.ex] || {};
-      if (it.kg > 0 && (!cur.kg || it.kg > cur.kg)) cur.kg = it.kg;
-      if (it.type === 'reps' && (!cur.reps || it.value > cur.reps)) cur.reps = it.value;
-      if (it.type === 'time' && (!cur.sec || it.value > cur.sec)) cur.sec = it.value;
+      if (it.kg > 0 && (!cur.kg || it.kg > cur.kg)) { cur.kg = it.kg; if (had) newPR = true; }
+      if (it.type === 'reps' && (!cur.reps || it.value > cur.reps)) { cur.reps = it.value; if (had) newPR = true; }
+      if (it.type === 'time' && (!cur.sec || it.value > cur.sec)) { cur.sec = it.value; if (had) newPR = true; }
       S.prs[it.ex] = cur;
     });
     const entry = {
@@ -1361,6 +1374,9 @@
     completeQuest('workout');
     save();
     PL.entryId = entry.id;
+    const spIntro = window.SPARK
+      ? window.SPARK.finishIntro(Object.assign(sparkCtx(), { newPR }))
+      : { mood: 'done', text: L('Mission complete!', 'Mission accomplie !') };
     const pl = $('.pl');
     pl.dataset.phase = 'work';
     pl.innerHTML = '<div class="done"><div class="done-badge">' + I.check + '</div><p class="eyebrow">' + esc(PL.w.name) + '</p><h2>Workout<br>complete!</h2>' +
@@ -1369,6 +1385,7 @@
       '<div class="card"><p class="eyebrow">Kcal</p><p class="big">' + entry.kcal + '</p></div>' +
       '<div class="card"><p class="eyebrow">Sets</p><p class="big">' + entry.sets + '</p></div></div>' +
       '<p class="eyebrow">How did it feel?</p><div class="feel">' + FEEL.map((f, i) => '<button data-action="feel" data-v="' + i + '">' + f.e + '<span>' + f.l + '</span></button>').join('') + '</div>' +
+      '<div class="done-spark" id="done-spark"><div class="done-spark-fig" id="done-spark-fig">' + mascotSVG(spIntro.mood) + '</div><p id="done-spark-msg">“' + esc(spIntro.text) + '”</p></div>' +
       (!PL.w.kind && S.workouts.some((x) => x.kind === 'stretch') ? '<button class="btn btn-soft wide" style="margin-bottom:10px" data-action="plStretch">🧘 Stretch 3 min</button>' : '') +
       '<button class="btn btn-accent btn-lg wide" data-action="plClose">Finish</button></div>';
     fanfare();
@@ -1635,7 +1652,8 @@
       const k = 'mhs.rem.' + dk();
       if (!localStorage.getItem(k)) {
         localStorage.setItem(k, '1');
-        try { new Notification('My Health Sport', { body: L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥') }); } catch (e) { /* ignore */ }
+        const msg = window.SPARK ? window.SPARK.reminderText(sparkCtx()) : L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥');
+        try { new Notification('My Health Sport', { body: msg }); } catch (e) { /* ignore */ }
       }
     }
   }
@@ -1702,8 +1720,39 @@
     hearEx: (el) => { const e = EX[el.dataset.ex]; speak(e.name + '. ' + e.cues.join(' '), LANG, true); },
     libFilter: (el) => { libFilter = el.dataset.v; render(true); },
 
-    // V2: coach, water, quiz, measurements
-    sayCoach: () => { const cs = coachState(); speak(cs.text, LANG, true); },
+    // V2/V3.7: Spark 2.0, coach, water, measurements
+    sayCoach: () => { const txt = currentSparkText || coachState().text; speak(txt, LANG, true); },
+    pokeSpark: () => {
+      if (!window.SPARK) return;
+      initAudio();
+      beep(680, 0.07, 0.14);
+      setTimeout(() => beep(920, 0.09, 0.16), 80);
+      const r = window.SPARK.poke(sparkCtx());
+      currentSparkText = r.text;
+      const btn = $('#spark-btn');
+      if (btn) {
+        btn.innerHTML = mascotSVG(r.mood);
+        btn.className = 'mascot-wrap mood-' + r.mood;
+        void btn.offsetWidth;
+        btn.classList.add('is-pop');
+      }
+      const badge = $('#spark-badge');
+      if (badge) {
+        badge.className = 'coach-badge mood-' + r.mood;
+        badge.textContent = window.SPARK.badgeOf(r.mood, LANG);
+      }
+      const msg = $('#spark-msg');
+      if (msg) {
+        msg.textContent = '“' + r.text + '”';
+        msg.classList.remove('is-fresh');
+        void msg.offsetWidth;
+        msg.classList.add('is-fresh');
+      }
+    },
+    quickWarmup: () => {
+      const wu = S.workouts.find((x) => x.kind === 'warmup');
+      if (wu) startWorkout(wu.id);
+    },
     coachStyle: (el) => { S.settings.coachStyle = el.dataset.v; save(); render(true); toast('Spark updated ✨'); },
     water: (el) => {
       const day = dk();
@@ -1881,9 +1930,27 @@
       });
     },
     feel: (el) => {
+      const v = +el.dataset.v;
       const h = S.history.find((x) => x.id === PL.entryId);
-      if (h) { h.feeling = +el.dataset.v; save(); }
+      if (h) { h.feeling = v; save(); }
       $$('.feel button').forEach((b) => b.classList.toggle('on', b === el));
+      if (window.SPARK) {
+        const rep = window.SPARK.feelReply(v, sparkCtx());
+        const fig = $('#done-spark-fig');
+        if (fig) {
+          fig.innerHTML = mascotSVG(rep.mood);
+          fig.classList.remove('is-pop');
+          void fig.offsetWidth;
+          fig.classList.add('is-pop');
+        }
+        const msg = $('#done-spark-msg');
+        if (msg) {
+          msg.textContent = '“' + rep.text + '”';
+          msg.classList.remove('is-fresh');
+          void msg.offsetWidth;
+          msg.classList.add('is-fresh');
+        }
+      }
     },
 
     // progress
