@@ -60,7 +60,7 @@
       tab: 'today',
       place: 'home',
       profile: { name: 'Nathan', weight: 80, goalWeight: 72, weeklyGoal: 4 },
-      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', theme: 'default', outfit: 'none', reminderTime: '' },
+      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '' },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -90,6 +90,16 @@
           plan: s.plan && typeof s.plan === 'object' ? s.plan : {},
           prs: s.prs && typeof s.prs === 'object' ? s.prs : {}
         });
+        const st = out.settings;
+        if (st.musicUrl) {
+          if (!st.spotifyUrl && /spotify\.com/i.test(st.musicUrl)) st.spotifyUrl = st.musicUrl;
+          else if (!st.youtubeUrl && /youtu(\.be|be\.com)/i.test(st.musicUrl)) st.youtubeUrl = st.musicUrl;
+        }
+        if (!st.musicSource) {
+          st.musicSource = st.spotifyUrl ? 'spotify' : st.youtubeUrl ? 'youtube' : 'local';
+        }
+        if (st.musicWaves === undefined) st.musicWaves = true;
+        if (typeof st.musicVol !== 'number' || isNaN(st.musicVol)) st.musicVol = 0.8;
         if (!s.v3PresetsAdded && Array.isArray(out.workouts)) {
           const have = new Set(out.workouts.map((w) => w.id));
           PRESETS.forEach((pr) => { if (!have.has(pr.id)) out.workouts.push(clone(pr)); });
@@ -98,6 +108,7 @@
         return out;
       }
     } catch (e) { /* ignore */ }
+    d.settings.musicSource = 'local';
     return d;
   }
   let S = load();
@@ -436,6 +447,8 @@
       if (v) { u.voice = v; u.lang = v.lang; }
       u.rate = S.settings.rate || 1;
       u.pitch = 1;
+      u.onstart = () => { if (window.MUSIC) window.MUSIC.duck(true); };
+      u.onend = u.onerror = () => { if (window.MUSIC) window.MUSIC.duck(false); };
       speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
   }
@@ -868,9 +881,16 @@
           '<span class="sw-em">' + of.icon + '</span><b>' + of.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + of.xp + ' XP') + '</small></button>';
       }).join('') + '</div></div></section>';
 
-    html += '<h2 class="section-title">Workout music</h2><section class="card settings-card pad">' +
-      '<label class="field" style="margin:0"><span>Spotify / playlist link</span><input class="input" type="url" placeholder="https://open.spotify.com/playlist/..." data-bind="settings.musicUrl" value="' + esc(s.musicUrl || '') + '"></label>' +
-      '<p class="muted small" style="margin-top:8px">Paste a Spotify, YouTube Music or Apple Music link</p></section>';
+    const mState = window.MUSIC ? window.MUSIC.getState() : { tracks: [] };
+    const mParts = [];
+    if (mState.tracks.length) mParts.push(mState.tracks.length + ' ' + L(mState.tracks.length === 1 ? 'MP3 track' : 'MP3 tracks', mState.tracks.length === 1 ? 'titre MP3' : 'titres MP3'));
+    if (s.youtubeUrl) mParts.push('YouTube');
+    if (s.spotifyUrl) mParts.push('Spotify');
+    const mSummary = mParts.length ? mParts.join(' · ') : 'MP3, YouTube or Spotify';
+    html += '<h2 class="section-title">Workout music</h2><section class="card settings-card">' +
+      '<div class="toggle-row"><div><b>Audio waves</b><span>Animated equalizer & glow during workouts</span></div>' + sw('settings.musicWaves', s.musicWaves !== false) + '</div>' +
+      '<div class="toggle-row" style="display:block"><p class="muted small" style="margin-bottom:10px">' + esc(mSummary) + '</p>' +
+      '<button class="btn btn-soft wide" data-action="plMusic">' + I.music + 'Configure music</button></div></section>';
 
     html += '<h2 class="section-title">Daily reminder</h2><section class="card settings-card pad" style="display:grid;gap:10px">' +
       '<label class="field" style="margin:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
@@ -1077,6 +1097,7 @@
     document.body.dataset.place = w.place;
     openLayer('player', playerSkeleton(w));
     syncMusicDock(false);
+    startPlayerViz();
     acquireWake();
     enterStep(-1);
     plLast = performance.now();
@@ -1086,15 +1107,17 @@
 
   function playerSkeleton(w) {
     const C = 2 * Math.PI * 54;
+    const waveBars = new Array(18).fill('<i></i>').join('');
     return '<div class="pl" data-phase="ready"><div class="pl-top"><button class="icon-btn" data-action="plQuit" aria-label="Quit">' + I.close + '</button>' +
       '<div class="pl-title"><b>' + esc(w.name) + '</b><span id="pl-elapsed">00:00</span></div>' +
-      '<div style="display:flex;gap:8px"><button class="icon-btn" data-action="plMusic" aria-label="Music">' + I.music + '</button>' +
+      '<div style="display:flex;gap:8px"><button class="icon-btn" id="pl-music-btn" data-action="plMusic" aria-label="Music">' + I.music + '<span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
       '<button class="icon-btn" data-action="plVoice" id="pl-voice" aria-label="Voice">' + (S.settings.voice ? I.sound : I.mute) + '</button></div></div>' +
       '<div class="pl-progress"><i id="pl-bar"></i></div>' +
       '<div class="pl-stage"><p class="pl-phase" id="pl-phase">GET READY</p><h2 class="pl-name" id="pl-name"></h2><p class="pl-sub" id="pl-sub"></p>' +
       '<div class="pl-fig" id="pl-fig"></div>' +
       '<div class="pl-count"><svg class="pl-ring" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" id="pl-ring" cx="60" cy="60" r="54" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="0"/></svg>' +
       '<div class="pl-num-wrap"><div class="pl-num" id="pl-num">10</div><div class="pl-unit" id="pl-unit">sec</div></div></div>' +
+      '<div class="pl-wave" id="pl-wave" aria-hidden="true"' + (S.settings.musicWaves === false ? ' hidden' : '') + '>' + waveBars + '</div>' +
       '<p class="pl-cue" id="pl-cue"></p></div>' +
       '<div class="pl-controls"><button class="ctl" data-action="plPrev" aria-label="Previous">' + I.prev + '</button>' +
       '<button class="ctl main" id="pl-main" data-action="plMain" aria-label="Pause"></button>' +
@@ -1281,6 +1304,7 @@
   function finishWorkout() {
     PL.done = true;
     clearInterval(plTimer);
+    if (window.MUSIC) window.MUSIC.stopViz();
     let volume = 0;
     const groups = {};
     PL.doneSet.forEach((idx) => {
@@ -1335,60 +1359,220 @@
   }
 
 
-  /* ================= V3: Music dock & sheet (Spotify / playlist) ================= */
-  function spotifyEmbed(url, compact) {
-    const m = String(url || '').match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|episode)\/([A-Za-z0-9]+)/i);
-    if (!m) return null;
-    return 'https://open.spotify.com/embed/' + m[1].toLowerCase() + '/' + m[2] + '?utm_source=generator&theme=0' + (compact ? '&view=list' : '');
+  /* ================= V3.3: Hybrid music dock, waves & sheet (MP3 / YouTube / Spotify) ================= */
+  let musicTab = null;
+
+  function startPlayerViz() {
+    if (!window.MUSIC) return;
+    window.MUSIC.startViz({
+      getWaveEl: () => $('#pl-wave'),
+      getCountEl: () => $('.pl-count'),
+      getBtnEl: () => $('#pl-music-btn'),
+      getPhase: () => {
+        const pl = $('.pl');
+        return (pl && pl.dataset.phase) || 'ready';
+      },
+      isPaused: () => !!(PL && PL.paused),
+      isEnabled: () => S.settings.musicWaves !== false,
+      isAmbientOn: () => {
+        const dock = $('#pl-music-dock');
+        return !!(dock && !dock.hidden && (dock.dataset.kind === 'youtube' || dock.dataset.kind === 'spotify'));
+      }
+    });
   }
+
+  function updateMp3DockUI(st) {
+    const dock = $('#pl-music-dock');
+    if (!dock || dock.dataset.kind !== 'local') return;
+    const titleEl = $('#mp3-title');
+    const timeEl = $('#mp3-time');
+    const playBtn = $('#mp3-play');
+    if (!titleEl || !playBtn) return;
+    const tr = st.currentTrack || st.tracks[0];
+    titleEl.textContent = tr ? tr.name : L('My MP3s', 'Mes MP3');
+    if (timeEl) {
+      timeEl.textContent = st.currentTrack ? (mmss(st.currentTime) + (st.duration ? ' / ' + mmss(st.duration) : '')) : (st.tracks.length + ' ' + L(st.tracks.length === 1 ? 'track' : 'tracks', st.tracks.length === 1 ? 'titre' : 'titres'));
+    }
+    playBtn.innerHTML = st.playing ? I.pause : I.play;
+    playBtn.setAttribute('aria-label', st.playing ? L('Pause', 'Pause') : L('Play', 'Lecture'));
+  }
+
   function syncMusicDock(force) {
     const dock = $('#pl-music-dock');
+    const pl = $('.pl');
     if (!dock) return;
-    const url = (S.settings.musicUrl || '').trim();
-    const emb = spotifyEmbed(url, true);
-    if (!emb || (PL && PL.musicHidden && !force)) {
+    const src = S.settings.musicSource || 'local';
+    const hidden = !!(PL && PL.musicHidden && !force);
+    const waveEl = $('#pl-wave');
+    if (waveEl) waveEl.hidden = S.settings.musicWaves === false;
+
+    if (hidden) {
       dock.hidden = true;
       dock.innerHTML = '';
       dock.dataset.src = '';
+      dock.dataset.kind = '';
+      if (pl) pl.classList.remove('has-dock');
       return;
     }
-    dock.hidden = false;
-    // Keep existing iframe untouched so playback never stops
-    if (dock.dataset.src === emb && dock.querySelector('iframe')) return;
-    dock.dataset.src = emb;
-    dock.innerHTML = '<iframe class="sp-embed compact" src="' + esc(emb) + '" height="80" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="eager"></iframe>';
-  }
-  function openMusic() {
-    const url = (S.settings.musicUrl || '').trim();
-    const emb = spotifyEmbed(url, false);
-    const safeUrl = /^https?:\/\//i.test(url) ? url : '';
-    const hasDock = !!$('#pl-music-dock');
-    if (hasDock && emb && PL && !PL.musicHidden) syncMusicDock(false);
-    let body = '';
-    if (emb) {
-      if (!hasDock) {
-        body += '<iframe class="sp-embed" src="' + esc(emb) + '" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
-      } else {
-        body += '<div class="music-live-note"><span>🎵</span><p>' +
-          L('Your Spotify bar stays docked at the bottom of the workout so playback keeps going when you close this panel.',
-            'Ta barre Spotify reste épinglée en bas de la séance pour que la musique continue quand tu fermes cette fenêtre.') +
-          '</p></div>';
+
+    if (src === 'local') {
+      const st = window.MUSIC ? window.MUSIC.getState() : { tracks: [] };
+      if (!st.tracks.length) {
+        dock.hidden = true;
+        dock.innerHTML = '';
+        dock.dataset.src = '';
+        dock.dataset.kind = '';
+        if (pl) pl.classList.remove('has-dock');
+        return;
       }
-      body += '<a class="btn btn-accent wide" href="' + esc(safeUrl) + '" target="_blank" rel="noopener" style="margin:10px 0 10px">' + I.music + 'Open in Spotify</a>';
-      if (hasDock) {
-        body += '<button class="btn btn-soft wide" style="margin-bottom:12px" data-action="toggleMusicDock">' +
+      dock.hidden = false;
+      if (pl) pl.classList.add('has-dock');
+      if (dock.dataset.kind !== 'local') {
+        dock.dataset.kind = 'local';
+        dock.dataset.src = 'local';
+        dock.innerHTML = '<div class="mp3-dock">' +
+          '<button class="icon-btn sm" data-action="mp3Prev" aria-label="Previous">' + I.prev + '</button>' +
+          '<button class="mp3-play" id="mp3-play" data-action="mp3Toggle" aria-label="' + L('Play', 'Lecture') + '">' + I.play + '</button>' +
+          '<div class="mp3-meta"><b id="mp3-title"></b><span id="mp3-time"></span></div>' +
+          '<button class="icon-btn sm" data-action="mp3Next" aria-label="Next">' + I.next + '</button>' +
+          '</div>';
+      }
+      updateMp3DockUI(st);
+      return;
+    }
+
+    if (src === 'youtube') {
+      const parsed = window.MUSIC ? window.MUSIC.parseUrl(S.settings.youtubeUrl || '') : { provider: 'none' };
+      if (parsed.provider !== 'youtube' || !parsed.embedUrl) {
+        dock.hidden = true;
+        dock.innerHTML = '';
+        dock.dataset.src = '';
+        dock.dataset.kind = '';
+        if (pl) pl.classList.remove('has-dock');
+        return;
+      }
+      dock.hidden = false;
+      if (pl) pl.classList.add('has-dock');
+      // Keep existing iframe untouched so playback never resets
+      if (dock.dataset.kind === 'youtube' && dock.dataset.src === parsed.embedUrl && dock.querySelector('iframe')) return;
+      dock.dataset.kind = 'youtube';
+      dock.dataset.src = parsed.embedUrl;
+      dock.innerHTML = '<iframe class="yt-embed" src="' + esc(parsed.embedUrl) + '" height="110" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager"></iframe>';
+      return;
+    }
+
+    if (src === 'spotify') {
+      const parsed = window.MUSIC ? window.MUSIC.parseUrl(S.settings.spotifyUrl || '') : { provider: 'none' };
+      if (parsed.provider !== 'spotify' || !parsed.embedUrl) {
+        dock.hidden = true;
+        dock.innerHTML = '';
+        dock.dataset.src = '';
+        dock.dataset.kind = '';
+        if (pl) pl.classList.remove('has-dock');
+        return;
+      }
+      dock.hidden = false;
+      if (pl) pl.classList.add('has-dock');
+      // Keep existing iframe untouched so playback never stops
+      if (dock.dataset.kind === 'spotify' && dock.dataset.src === parsed.embedUrl && dock.querySelector('iframe')) return;
+      dock.dataset.kind = 'spotify';
+      dock.dataset.src = parsed.embedUrl;
+      dock.innerHTML = '<iframe class="sp-embed compact" src="' + esc(parsed.embedUrl) + '" height="80" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="eager"></iframe>';
+      return;
+    }
+
+    dock.hidden = true;
+    dock.innerHTML = '';
+    dock.dataset.src = '';
+    dock.dataset.kind = '';
+    if (pl) pl.classList.remove('has-dock');
+  }
+
+  function openMusic(tabOverride) {
+    const valid = ['local', 'youtube', 'spotify'];
+    if (tabOverride && valid.indexOf(tabOverride) >= 0) musicTab = tabOverride;
+    if (!musicTab || valid.indexOf(musicTab) < 0) musicTab = valid.indexOf(S.settings.musicSource) >= 0 ? S.settings.musicSource : 'local';
+    const hasDock = !!$('#pl-music-dock');
+    const st = window.MUSIC ? window.MUSIC.getState() : { tracks: [], curIdx: -1, playing: false, externalWaves: false };
+    const wavesOn = S.settings.musicWaves !== false;
+
+    const tabs = '<div class="seg3 music-tabs">' +
+      '<button class="' + (musicTab === 'local' ? 'on' : '') + '" data-action="musicTab" data-v="local">🎵 MP3</button>' +
+      '<button class="' + (musicTab === 'youtube' ? 'on' : '') + '" data-action="musicTab" data-v="youtube">▶️ YouTube</button>' +
+      '<button class="' + (musicTab === 'spotify' ? 'on' : '') + '" data-action="musicTab" data-v="spotify">🟢 Spotify</button>' +
+      '</div>';
+
+    let body = tabs;
+
+    if (musicTab === 'local') {
+      body += '<div class="music-live-note"><span>✨</span><p>' +
+        L('Offline full tracks · real-time audio waves + auto-ducking for voice coach',
+          'Morceaux complets hors ligne · vagues en temps réel + baisse auto pendant le coach') +
+        '</p></div>' +
+        '<input type="file" id="music-files" accept="audio/*" multiple hidden>' +
+        '<button class="btn btn-accent wide" style="margin:10px 0 12px" data-action="pickMusicFiles">' + I.plus + 'Add tracks (MP3, M4A...)</button>';
+
+      if (st.tracks.length) {
+        body += '<div class="track-list">' + st.tracks.map((tr, idx) => {
+          const isCur = st.currentTrack && st.currentTrack.id === tr.id;
+          const isPlaying = isCur && st.playing;
+          return '<div class="track-row ' + (isCur ? 'on' : '') + '">' +
+            '<button class="track-main" data-action="playTrack" data-idx="' + idx + '">' +
+            '<span class="track-ic">' + (isPlaying ? '🔊' : '▶') + '</span>' +
+            '<span class="track-name">' + esc(tr.name) + '</span></button>' +
+            '<button class="icon-btn sm" data-action="delTrack" data-id="' + esc(tr.id) + '" aria-label="Delete">' + I.trash + '</button></div>';
+        }).join('') + '</div>';
+      } else {
+        body += '<p class="muted small" style="text-align:center;padding:12px 0">' +
+          L('No audio files saved yet. Add MP3 or M4A tracks from your phone.',
+            'Aucun fichier audio enregistré. Ajoute des titres MP3 ou M4A depuis ton téléphone.') +
+          '</p>';
+      }
+
+      const volPct = Math.round((S.settings.musicVol != null ? S.settings.musicVol : 0.8) * 100);
+      body += '<div style="margin:12px 0 8px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><b>Music volume</b><span id="mvol-val">' + volPct + '%</span></div>' +
+        '<input type="range" min="0" max="1" step="0.05" data-bind="settings.musicVol" value="' + (S.settings.musicVol != null ? S.settings.musicVol : 0.8) + '"></div>';
+
+      if (hasDock && st.tracks.length) {
+        body += '<button class="btn btn-soft wide" style="margin-bottom:8px" data-action="toggleMusicDock">' +
           (PL && PL.musicHidden ? L('Show mini-player', 'Afficher le mini-lecteur') : L('Hide mini-player', 'Masquer le mini-lecteur')) + '</button>';
       }
-    } else if (safeUrl) {
-      body += '<a class="btn btn-accent wide" href="' + esc(safeUrl) + '" target="_blank" rel="noopener" style="margin:10px 0 12px">' + I.music + 'Open playlist</a>';
-    } else {
-      body += '<p class="muted small" style="margin-bottom:12px">No playlist set yet. Paste your Spotify or music link below:</p>';
+    } else if (musicTab === 'youtube') {
+      const ytUrl = (S.settings.youtubeUrl || '').trim();
+      const parsed = window.MUSIC ? window.MUSIC.parseUrl(ytUrl) : { provider: 'none' };
+      body += '<div class="weight-log" style="margin:8px 0 10px"><input class="input" id="yt-in" type="url" placeholder="https://www.youtube.com/watch?v=... or playlist..." value="' + esc(ytUrl) + '"><button class="btn btn-soft" data-action="saveYt">Save link</button></div>' +
+        '<p class="muted small" style="margin-bottom:10px">' +
+        L('Full songs free, no 30s limit — plays right inside your workout dock.',
+          'Morceaux complets gratuits, sans limite de 30 s — joue directement dans ta séance.') +
+        '</p>';
+      if (parsed.provider === 'youtube' && parsed.openUrl) {
+        body += '<a class="btn btn-accent wide" href="' + esc(parsed.openUrl) + '" target="_blank" rel="noopener" style="margin-bottom:8px">' + I.music + 'Open on YouTube</a>';
+        if (hasDock) {
+          body += '<button class="btn btn-soft wide" style="margin-bottom:8px" data-action="toggleMusicDock">' +
+            (PL && PL.musicHidden ? L('Show mini-player', 'Afficher le mini-lecteur') : L('Hide mini-player', 'Masquer le mini-lecteur')) + '</button>';
+        }
+      }
+      body += '<button class="btn btn-soft wide" style="margin-bottom:8px" data-action="toggleWaves">' +
+        '🌊 ' + L('Audio waves', 'Vagues audio') + ': ' + (wavesOn ? 'ON' : 'OFF') + '</button>';
+    } else if (musicTab === 'spotify') {
+      const spUrl = (S.settings.spotifyUrl || '').trim();
+      const parsed = window.MUSIC ? window.MUSIC.parseUrl(spUrl) : { provider: 'none' };
+      const openHref = (parsed.provider === 'spotify' && parsed.openUrl) ? parsed.openUrl : 'https://open.spotify.com/';
+      body += '<div class="weight-log" style="margin:8px 0 10px"><input class="input" id="sp-in" type="url" placeholder="https://open.spotify.com/playlist/..." value="' + esc(spUrl) + '"><button class="btn btn-soft" data-action="saveSp">Save link</button></div>' +
+        '<a class="btn btn-accent wide" data-action="openSpotifyExt" href="' + esc(openHref) + '" target="_blank" rel="noopener" style="margin-bottom:8px">' + I.music + 'Open in Spotify</a>' +
+        '<button class="btn btn-soft wide" style="margin-bottom:8px" data-action="toggleExtWaves">' +
+        '🌊 ' + L('Background audio waves', 'Vagues audio (arrière-plan)') + ': ' + (st.externalWaves ? 'ON' : 'OFF') + '</button>';
+      if (hasDock && parsed.provider === 'spotify') {
+        body += '<button class="btn btn-soft wide" style="margin-bottom:8px" data-action="toggleMusicDock">' +
+          (PL && PL.musicHidden ? L('Show mini-player', 'Afficher le mini-lecteur') : L('Hide mini-player', 'Masquer le mini-lecteur')) + '</button>';
+      }
+      body += '<p class="muted small" style="margin-top:4px">' +
+        L('Spotify browser embeds may play 30s previews unless logged in. Tap Open in Spotify for full background tracks — or switch to MP3 / YouTube for full in-app audio.',
+          'Sur navigateur, le lecteur intégré Spotify peut jouer des extraits de 30 s sans connexion. Appuie sur Ouvrir dans Spotify pour les morceaux complets en arrière-plan — ou utilise MP3 / YouTube dans l\'app.') +
+        '</p>';
     }
-    body += '<div class="weight-log" style="margin-top:4px"><input class="input" id="music-in" type="url" placeholder="https://open.spotify.com/playlist/..." value="' + esc(url) + '"><button class="btn btn-soft" data-action="saveMusic">Save link</button></div>' +
-      '<p class="muted small" style="margin-top:10px">' +
-      L('Tip: in a browser, Spotify embeds may play 30s previews unless you are logged in. For full tracks in the background, tap Open in Spotify.',
-        'Astuce : sur navigateur, le lecteur intégré Spotify peut jouer des extraits de 30 s si tu n\'es pas connecté. Pour les morceaux complets en arrière-plan, appuie sur Ouvrir dans Spotify.') +
-      '</p><button class="btn btn-soft wide" style="margin-top:12px" data-action="closeMusic">Close</button>';
+
+    body += '<button class="btn btn-soft wide" style="margin-top:10px" data-action="closeMusic">Close</button>';
     openLayer('music', '<div class="panel"><div class="grabber"></div><p class="eyebrow">Workout music</p><h2 class="hero-title" style="margin:4px 0 12px">Music</h2>' + body + '</div>', true);
   }
 
@@ -1427,6 +1611,7 @@
   function closePlayer() {
     clearInterval(plTimer);
     if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (window.MUSIC) { window.MUSIC.stopViz(); window.MUSIC.stop(); }
     releaseWake();
     PL = null;
     closeLayer('player');
@@ -1574,16 +1759,63 @@
     plClose: () => closePlayer(),
     plMusic: () => openMusic(),
     closeMusic: () => closeLayer('music'),
+    musicTab: (el) => {
+      musicTab = el.dataset.v;
+      S.settings.musicSource = musicTab;
+      save();
+      syncMusicDock(false);
+      openMusic(musicTab);
+    },
+    pickMusicFiles: () => { const f = $('#music-files'); if (f) f.click(); },
+    playTrack: (el) => {
+      if (!window.MUSIC) return;
+      S.settings.musicSource = 'local';
+      if (PL) PL.musicHidden = false;
+      save();
+      window.MUSIC.play(+el.dataset.idx).then(() => { syncMusicDock(false); openMusic('local'); });
+    },
+    delTrack: (el) => {
+      if (!window.MUSIC) return;
+      window.MUSIC.removeTrack(el.dataset.id).then(() => { syncMusicDock(false); openMusic('local'); });
+    },
+    mp3Toggle: () => { if (window.MUSIC) window.MUSIC.togglePlay(); },
+    mp3Next: () => { if (window.MUSIC) window.MUSIC.next(); },
+    mp3Prev: () => { if (window.MUSIC) window.MUSIC.prev(); },
+    saveYt: () => {
+      const val = ($('#yt-in') ? $('#yt-in').value : '').trim();
+      S.settings.youtubeUrl = val;
+      S.settings.musicSource = 'youtube';
+      if (PL) PL.musicHidden = false;
+      save(); toast('Link saved ✓'); syncMusicDock(true); openMusic('youtube');
+    },
+    saveSp: () => {
+      const val = ($('#sp-in') ? $('#sp-in').value : '').trim();
+      S.settings.spotifyUrl = val;
+      S.settings.musicUrl = val;
+      S.settings.musicSource = 'spotify';
+      if (PL) PL.musicHidden = false;
+      save(); toast('Link saved ✓'); syncMusicDock(true); openMusic('spotify');
+    },
+    openSpotifyExt: () => {
+      if (window.MUSIC) window.MUSIC.setExternalWaves(true);
+    },
+    toggleExtWaves: () => {
+      if (!window.MUSIC) return;
+      window.MUSIC.setExternalWaves(!window.MUSIC.getState().externalWaves);
+      openMusic('spotify');
+    },
+    toggleWaves: () => {
+      S.settings.musicWaves = S.settings.musicWaves === false;
+      save();
+      const waveEl = $('#pl-wave');
+      if (waveEl) waveEl.hidden = S.settings.musicWaves === false;
+      openMusic(musicTab || 'youtube');
+    },
     toggleMusicDock: () => {
       if (!PL) return;
       PL.musicHidden = !PL.musicHidden;
       syncMusicDock(false);
       openMusic();
-    },
-    saveMusic: () => {
-      S.settings.musicUrl = ($('#music-in').value || '').trim();
-      if (PL) PL.musicHidden = false;
-      save(); toast('Link saved ✓'); syncMusicDock(true); openMusic();
     },
     plStretch: () => {
       const stW = S.workouts.find((x) => x.kind === 'stretch');
@@ -1703,9 +1935,27 @@
   document.addEventListener('input', (e) => {
     const el = e.target;
     if (el.dataset && el.dataset.bind === 'settings.rate') { $('#rate-val').textContent = (+el.value).toFixed(1) + '×'; }
+    if (el.dataset && el.dataset.bind === 'settings.musicVol') {
+      const v = parseFloat(el.value);
+      const lbl = $('#mvol-val'); if (lbl) lbl.textContent = Math.round(v * 100) + '%';
+      if (window.MUSIC) window.MUSIC.setVolume(v);
+    }
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.id === 'music-files' && el.files && el.files.length && window.MUSIC) {
+      window.MUSIC.addFiles(el.files).then((n) => {
+        S.settings.musicSource = 'local';
+        if (PL) PL.musicHidden = false;
+        save();
+        syncMusicDock(true);
+        openMusic('local');
+        if (n > 0) toast(L(n + (n === 1 ? ' track added ✓' : ' tracks added ✓'), n + (n === 1 ? ' titre ajouté ✓' : ' titres ajoutés ✓')));
+        else toast(L('No valid audio files found', 'Aucun fichier audio valide trouvé'));
+      });
+      el.value = '';
+      return;
+    }
     if (el.id === 'import-file' && el.files && el.files[0]) {
       const r = new FileReader();
       r.onload = () => {
@@ -1724,6 +1974,10 @@
     else if (el.type === 'number' || el.type === 'range') v = parseFloat(el.value) || 0;
     else v = el.value;
     if (el.dataset.bind === 'profile.weeklyGoal') v = clamp(Math.round(v) || 1, 1, 14);
+    if (el.dataset.bind === 'settings.musicVol' && window.MUSIC) window.MUSIC.setVolume(v);
+    if (el.dataset.bind === 'settings.musicWaves') {
+      const waveEl = $('#pl-wave'); if (waveEl) waveEl.hidden = !v;
+    }
     setPath(el.dataset.bind, v);
     save();
   });
@@ -1732,6 +1986,25 @@
   document.body.dataset.place = S.place;
   document.body.dataset.theme = S.settings.theme || 'default';
   window.I18N.start();
+  if (window.MUSIC) {
+    window.MUSIC.setVolume(S.settings.musicVol);
+    window.MUSIC.onChange((st) => {
+      updateMp3DockUI(st);
+      if ($('.layer-music') && musicTab === 'local') {
+        $$('.track-row').forEach((row, idx) => {
+          const tr = st.tracks[idx];
+          const isCur = tr && st.currentTrack && tr.id === st.currentTrack.id;
+          row.classList.toggle('on', !!isCur);
+          const ic = row.querySelector('.track-ic');
+          if (ic) ic.textContent = (isCur && st.playing) ? '🔊' : '▶';
+        });
+      }
+    });
+    window.MUSIC.ready().then(() => {
+      if (S.tab === 'settings' && !PL) render(true);
+      if (PL) syncMusicDock(false);
+    });
+  }
   checkAutoFreeze();
   checkReminder();
   render();
