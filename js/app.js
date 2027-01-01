@@ -8,6 +8,7 @@
   const COACH_LINES = window.COACH_LINES;
   const T = window.I18N.T, L = window.I18N.L, LANG = window.I18N.lang;
   const LOC = LANG === 'fr' ? 'fr-FR' : 'en-US';
+  const U = window.UNITS;
   window.I18N.localizeData(EX, RANKS);
 
   /* ================= helpers ================= */
@@ -41,8 +42,8 @@
       onboarded: false,
       tab: 'today',
       place: 'home',
-      profile: { name: 'Nathan', weight: 80, goalWeight: 72, weeklyGoal: 4, height: 175, age: 25, bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
-      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy' },
+      profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
+      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric' },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -87,6 +88,7 @@
         st.proMode = !!st.proMode;
         st.haptics = st.haptics !== false;
         if (st.figStyle !== 'classic' && st.figStyle !== 'anatomy') st.figStyle = 'anatomy';
+        if (st.units !== 'metric' && st.units !== 'imperial') st.units = U ? U.detect() : 'metric';
         if (st.theme === 'violet') st.theme = 'emerald';
         if (st.musicUrl) {
           if (!st.spotifyUrl && /spotify\.com/i.test(st.musicUrl)) st.spotifyUrl = st.musicUrl;
@@ -110,6 +112,7 @@
   }
   let S = load();
   S.settings.lang = LANG; S.settings.voiceLang = LANG;
+  if (U) U.set(S.settings.units);
   if (window.SFX) window.SFX.configure({ sounds: () => S.settings.sounds !== false, haptics: () => S.settings.haptics !== false });
   if (window.FIG && window.FIG.setStyle) window.FIG.setStyle(S.settings.figStyle);
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
@@ -571,9 +574,9 @@
     const q = todayQuests();
     const qDone = (q.workout ? 1 : 0) + (q.water ? 1 : 0) + (q.track ? 1 : 0);
     const wat = todayWater();
-    const watL = (wat * 0.25).toFixed(2).replace(/\.00$/, '');
+    const watVol = U ? U.fmtVol(wat * 0.25) : ((wat * 0.25).toFixed(2).replace(/\.00$/, '') + ' L');
 
-    let html = '<header class="top"><div><p class="eyebrow">' + greeting() + '</p><h1 class="title">' + esc(p.name || 'Champion') + '</h1></div>' +
+    let html = '<header class="top"><div><p class="eyebrow">' + greeting() + '</p><h1 class="title">' + esc(p.name || L('Athlete', 'Athlète')) + '</h1></div>' +
       '<div class="top-chips">' +
       modePill() +
       '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div>' +
@@ -684,7 +687,7 @@
       qRow(q.water, 'Drink ' + wg + ' glasses of water', 30) +
       qRow(q.track, 'Log your weight or measurements', 30) +
       '</div>' +
-      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">' + ic('droplet', 'ic-water ic-gap') + L('Hydration', 'Hydratation') + '</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' glasses (' + watL + ' L)</small></p></div>' +
+      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">' + ic('droplet', 'ic-water ic-gap') + L('Hydration', 'Hydratation') + '</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' ' + L('glasses', 'verres') + ' (' + watVol + ')</small></p></div>' +
       '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass">' + I.minus + '</button>' +
       '<button class="water-btn" data-action="water" data-d="1">' + I.plus + '1 glass</button></div></div>' +
       '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / wg) * 100)) + '%"></i></div></div></section>';
@@ -831,25 +834,27 @@
 
   function weightChart() {
     const pts = S.weights.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
-    if (pts.length < 2) return '<div class="chart-empty">Log your weight a few times to see your curve 📉</div>';
-    const W = 320, H = 150, pl = 30, pr = 12, pt = 14, pb = 18;
-    const goal = S.profile.goalWeight;
-    const vals = pts.map((p) => p.kg).concat(goal ? [goal] : []);
+    if (pts.length < 2) return '<div class="chart-empty">' + L('Log your weight a few times to see your curve', 'Note ton poids quelques fois pour voir la courbe') + '</div>';
+    const W = 320, H = 150, pl = 34, pr = 12, pt = 14, pb = 18;
+    const toW = (kg) => U ? U.toWeight(kg, 1) : kg;
+    const goalKg = S.profile.goalWeight;
+    const goal = goalKg ? toW(goalKg) : 0;
+    const vals = pts.map((p) => toW(p.kg)).concat(goal ? [goal] : []);
     const min = Math.min.apply(null, vals) - 1, max = Math.max.apply(null, vals) + 1;
     const x = (i) => pl + (i * (W - pl - pr)) / (pts.length - 1);
     const y = (v) => pt + ((max - v) * (H - pt - pb)) / (max - min);
-    const line = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p.kg).toFixed(1)).join('');
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(toW(p.kg)).toFixed(1)).join('');
     const area = line + 'L' + x(pts.length - 1).toFixed(1) + ',' + (H - pb) + 'L' + pl + ',' + (H - pb) + 'Z';
     let g = '';
-    if (goal) {
+    if (goalKg) {
       const gy = y(goal).toFixed(1);
-      g = '<line class="chart-goal" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + gy + '" y2="' + gy + '"/><text class="chart-label" x="' + (W - pr) + '" y="' + (gy - 5) + '" text-anchor="end">Goal ' + goal + ' kg</text>';
+      g = '<line class="chart-goal" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + gy + '" y2="' + gy + '"/><text class="chart-label" x="' + (W - pr) + '" y="' + (gy - 5) + '" text-anchor="end">' + L('Goal ', 'Obj. ') + (U ? U.fmtWeight(goalKg, 1) : goalKg + ' kg') + '</text>';
     }
     const last = pts[pts.length - 1];
     return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '"><defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>' +
       '<text class="chart-label" x="0" y="' + (pt + 4) + '">' + max.toFixed(0) + '</text><text class="chart-label" x="0" y="' + (H - pb) + '">' + min.toFixed(0) + '</text>' +
       g + '<path d="' + area + '" fill="url(#wg)"/><path class="chart-line" d="' + line + '"/>' +
-      '<circle class="chart-dot" r="4.5" cx="' + x(pts.length - 1).toFixed(1) + '" cy="' + y(last.kg).toFixed(1) + '"/>' +
+      '<circle class="chart-dot" r="4.5" cx="' + x(pts.length - 1).toFixed(1) + '" cy="' + y(toW(last.kg)).toFixed(1) + '"/>' +
       '<text class="chart-label" x="' + pl + '" y="' + H + '">' + pts[0].date.slice(5) + '</text><text class="chart-label" x="' + (W - pr) + '" y="' + H + '" text-anchor="end">' + last.date.slice(5) + '</text></svg>';
   }
 
@@ -886,7 +891,7 @@
       '<div class="mom-grid">' +
       '<div><span class="muted small">Workouts</span><b>' + curM.n + ' ' + diffBadge(curM.n, prevM.n) + '</b><small class="muted">' + prevM.n + ' last</small></div>' +
       '<div><span class="muted small">Minutes</span><b>' + Math.round(curM.min) + ' ' + diffBadge(curM.min, prevM.min) + '</b><small class="muted">' + Math.round(prevM.min) + ' last</small></div>' +
-      '<div><span class="muted small">Volume</span><b>' + (totalVol >= 1000 ? (totalVol / 1000).toFixed(1) + ' t' : fmtNum(totalVol) + ' kg') + '</b><small class="muted">Total lifted</small></div>' +
+      '<div><span class="muted small">Volume</span><b>' + (U ? U.fmtTotalVol(totalVol, LOC) : (totalVol >= 1000 ? (totalVol / 1000).toFixed(1) + ' t' : fmtNum(totalVol) + ' kg')) + '</b><small class="muted">Total lifted</small></div>' +
       '</div>';
 
     // Muscle balance
@@ -909,7 +914,7 @@
     } else {
       html += '<div class="pr-grid">' + prKeys.slice(0, 6).map((id) => {
         const pr = S.prs[id], ex = EX[id];
-        const val = pr.kg ? pr.kg + ' kg' : pr.sec ? pr.sec + 's' : pr.reps + ' reps';
+        const val = pr.kg ? (U ? U.fmtWeight(pr.kg, 1) : pr.kg + ' kg') : pr.sec ? pr.sec + 's' : pr.reps + ' reps';
         return '<div class="pr-item"><span>' + esc(ex.name) + '</span><b>' + val + '</b></div>';
       }).join('') + '</div>';
     }
@@ -934,10 +939,12 @@
     const mBox = (label, key, preferDown) => {
       const v = latestM && latestM[key] ? latestM[key] : null;
       const f = firstM && firstM[key] ? firstM[key] : v;
-      const d = v != null && f != null ? v - f : 0;
+      const d = v != null && f != null ? (U ? U.toLen(v - f, 1) : (v - f)) : 0;
+      const vDisp = v != null ? (U ? U.toLen(v, 1) : v) : null;
+      const lu = U ? U.lenUnit() : 'cm';
       const good = preferDown ? d <= 0 : d >= 0;
-      const dTxt = v == null ? 'Not logged' : d === 0 ? 'Baseline' : (d > 0 ? '+' : '') + d.toFixed(1) + ' cm';
-      return '<div class="meas-box"><p class="eyebrow">' + label + '</p><b>' + (v != null ? v.toFixed(1) : '—') + '<small>' + (v != null ? ' cm' : '') + '</small></b>' +
+      const dTxt = v == null ? L('Not logged', 'Non saisi') : d === 0 ? L('Baseline', 'Référence') : (d > 0 ? '+' : '') + d.toFixed(1) + ' ' + lu;
+      return '<div class="meas-box"><p class="eyebrow">' + label + '</p><b>' + (vDisp != null ? vDisp.toFixed(1) : '—') + '<small>' + (vDisp != null ? ' ' + lu : '') + '</small></b>' +
         '<p class="meas-delta" style="color:' + (v == null || d === 0 ? 'var(--muted)' : good ? 'var(--gym)' : 'var(--home)') + '">' + dTxt + '</p></div>';
     };
 
@@ -1005,10 +1012,15 @@
             : '') +
           '</section>';
       }
-      html += '<section class="card stat" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><p class="eyebrow">Weight</p><p class="big">' + (+cur).toFixed(1) + '<small> kg</small></p></div>' +
-        '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + (diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg</p><p class="muted small">' + (S.profile.goalWeight ? (toGoal > 0 ? toGoal.toFixed(1) + ' kg to goal' : L('Goal reached', 'Objectif atteint')) : '') + '</p></div></div>' +
+      const wu = U ? U.wUnit() : 'kg';
+      const curDisp = U ? U.toWeight(cur, 1) : (+cur);
+      const diffTxt = U ? U.fmtWeightDelta(diff, 1) : ((diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg');
+      const goalTxt = S.profile.goalWeight ? (toGoal > 0 ? (U ? U.fmtWeight(toGoal, 1) : toGoal.toFixed(1) + ' kg') + L(' to goal', ' de l\'objectif') : L('Goal reached', 'Objectif atteint')) : '';
+      const minW = U && U.isImp() ? 66 : 30, maxW = U && U.isImp() ? 550 : 250;
+      html += '<section class="card stat" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><p class="eyebrow">Weight</p><p class="big">' + curDisp.toFixed(1) + '<small> ' + wu + '</small></p></div>' +
+        '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + diffTxt + '</p><p class="muted small">' + goalTxt + '</p></div></div>' +
         weightChart() +
-        '<div class="weight-log"><input class="input" id="wt-input" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="Today\'s weight (kg)" value=""><button class="btn btn-accent" data-action="logWeight">Log</button></div></section>';
+        '<div class="weight-log"><input class="input" id="wt-input" type="number" inputmode="decimal" step="0.1" min="' + minW + '" max="' + maxW + '" placeholder="' + L('Today\'s weight (', 'Poids du jour (') + wu + ')" value=""><button class="btn btn-accent" data-action="logWeight">Log</button></div></section>';
 
       html += '<section class="card stat"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><p class="eyebrow">Body measurements</p><p class="muted small">' + (latestM ? 'Last: ' + latestM.date : 'Track fat loss & muscle gain') + '</p></div>' +
         '<button class="btn btn-soft btn-sm" data-action="openMeas">' + I.plus + 'Log</button></div>' +
@@ -1031,6 +1043,12 @@
   function langSeg(action) {
     action = action || 'setLang';
     return '<div class="seg small ' + (LANG === 'fr' ? '' : 'is-right') + '"><button class="' + (LANG === 'fr' ? 'on' : '') + '" data-action="' + action + '" data-v="fr">🇫🇷 Français</button><button class="' + (LANG === 'en' ? 'on' : '') + '" data-action="' + action + '" data-v="en">🇬🇧 English</button><i class="seg-thumb"></i></div>';
+  }
+
+  function unitsSeg(action) {
+    action = action || 'setUnits';
+    const imp = U && U.isImp();
+    return '<div class="seg small ' + (imp ? 'is-right' : '') + '"><button type="button" class="' + (!imp ? 'on' : '') + '" data-action="' + action + '" data-v="metric">' + L('Metric · kg/cm/L', 'Métrique · kg/cm/L') + '</button><button type="button" class="' + (imp ? 'on' : '') + '" data-action="' + action + '" data-v="imperial">' + L('Imperial · lbs/in/oz', 'Impérial · lbs/in/oz') + '</button><i class="seg-thumb"></i></div>';
   }
 
   function voicePicker() {
@@ -1066,7 +1084,7 @@
       const ht = p.height || 175;
       const bmi = ht > 80 ? curW / Math.pow(ht / 100, 2) : 0;
       const bmiLabel = !bmi ? '—' : bmi < 18.5 ? L('Underweight', 'Léger') : bmi < 25 ? L('Optimal', 'Optimal') : bmi < 30 ? L('Overweight', 'Élevé') : L('High', 'Haut');
-      const initials = (p.name || 'N').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'N';
+      const initials = (p.name || L('Athlete', 'Athlète')).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'A';
       const avShow = p.avatar || initials;
       const lvlMap = { beginner: L('Beginner', 'Débutant'), intermediate: L('Intermediate', 'Intermédiaire'), advanced: L('Advanced', 'Avancé') };
       const goalMeta = {
@@ -1090,7 +1108,7 @@
         '<div class="me-id-row">' +
           '<div class="me-avatar' + (p.avatar ? ' is-em' : '') + '">' + avHtml + '</div>' +
           '<div class="me-id-meta">' +
-            '<h2 class="me-name">' + esc(p.name || 'Nathan') + '</h2>' +
+            '<h2 class="me-name">' + esc(p.name || L('Athlete', 'Athlète')) + '</h2>' +
             '<p class="me-sub">' + esc(lvlMap[curLvl] || lvlMap.intermediate) + ' · ' + ic(gCur.ic, 'ic-accent ic-gap') + esc(gCur.label) + '</p>' +
             (p.bio ? '<p class="me-bio">“' + esc(p.bio) + '”</p>' : '') +
           '</div>' +
@@ -1124,11 +1142,11 @@
         '<label class="field"><span>' + L('Personal motto', 'Devise / Bio') + '</span><input class="input" maxlength="60" placeholder="' + L('e.g. Discipline > Motivation', 'ex. Discipline > Motivation') + '" data-bind="profile.bio" value="' + esc(p.bio || '') + '"></label>' +
         '<div class="row2">' +
           '<label class="field"><span>' + L('Age', 'Âge') + '</span><input class="input" type="number" min="10" max="100" inputmode="numeric" data-bind="profile.age" value="' + (p.age || 25) + '"></label>' +
-          '<label class="field"><span>' + L('Height (cm)', 'Taille (cm)') + '</span><input class="input" type="number" min="100" max="250" inputmode="numeric" data-bind="profile.height" value="' + ht + '"></label>' +
+          '<label class="field"><span>' + L('Height', 'Taille') + ' (' + (U ? U.lenUnit() : 'cm') + (U && U.isImp() ? ' · ' + U.fmtHeight(ht) : '') + ')</span><input class="input" type="number" step="' + (U && U.isImp() ? '0.1' : '1') + '" min="' + (U && U.isImp() ? '39' : '100') + '" max="' + (U && U.isImp() ? '98' : '250') + '" inputmode="decimal" data-bind="profile.height" value="' + (U ? U.toLen(ht, U.isImp() ? 1 : 0) : ht) + '"></label>' +
         '</div>' +
         '<div class="row2">' +
-          '<label class="field" style="margin:0"><span>Weight (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.weight" value="' + p.weight + '"></label>' +
-          '<label class="field" style="margin:0"><span>Goal (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.goalWeight" value="' + p.goalWeight + '"></label>' +
+          '<label class="field" style="margin:0"><span>' + L('Weight', 'Poids') + ' (' + (U ? U.wUnit() : 'kg') + ')</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.weight" value="' + (U ? U.toWeight(p.weight, 1) : p.weight) + '"></label>' +
+          '<label class="field" style="margin:0"><span>' + L('Goal', 'Objectif') + ' (' + (U ? U.wUnit() : 'kg') + ')</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.goalWeight" value="' + (U ? U.toWeight(p.goalWeight, 1) : p.goalWeight) + '"></label>' +
         '</div></section>';
 
       // Fitness Goals & Level
@@ -1194,9 +1212,10 @@
         '<div class="toggle-row" style="display:block"><p class="muted small" style="margin-bottom:10px">' + esc(mSummary) + '</p>' +
         '<button class="btn btn-soft wide" data-action="plMusic">' + I.music + 'Configure music</button></div></section>';
 
-      // Language & Reminders
-      html += '<h2 class="section-title">' + L('Language & Reminders', 'Langue & Rappels') + '</h2><section class="card settings-card">' +
+      // Language, Units & Reminders
+      html += '<h2 class="section-title">' + L('Language, Units & Reminders', 'Langue, Unités & Rappels') + '</h2><section class="card settings-card">' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div>' +
+        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Units', 'Unités') + '</b><span>' + L('Stored in metric internally, displayed in your system', 'Stockées en métrique, affichées selon ton choix') + '</span></div>' + unitsSeg() + '</div>' +
         '<div class="toggle-row" style="display:grid;gap:10px"><label class="field" style="margin:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
         '<button class="btn btn-soft" data-action="enableNotif">' + I.bell + L('Enable notifications', 'Activer les notifications') + '</button></div></section>';
     } else {
@@ -1230,8 +1249,8 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.16 · ' + L('built for Nathan · 2027', 'conçu pour Nathan · 2027') + '</p>' +
-        '<p class="muted small" style="margin-top:4px">' + L('100% offline-first PWA · Local-only private data · 40 exercises.', 'PWA 100% hors-ligne · Données privées locales · 40 exercices.') + '</p></section>';
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.17 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Private local data · 40 exercises.', 'PWA hors-ligne · Données privées locales · 40 exercices.') + '</p></section>';
     }
 
     return html;
@@ -1389,7 +1408,7 @@
       stepper('Sets', it.sets, '', i, 'sets') +
       stepper(it.type === 'time' ? 'Time' : 'Reps', it.value, it.type === 'time' ? 's' : '', i, 'value', typeToggle) +
       stepper('Rest', it.rest, 's', i, 'rest') +
-      (e.equip ? stepper('Weight', it.kg, 'kg', i, 'kg') : '<div></div>') +
+      (e.equip ? stepper('Weight', U ? U.toWeight(it.kg, 1) : it.kg, U ? U.wUnit() : 'kg', i, 'kg') : '<div></div>') +
       '</div>' + proHtml + '</div>';
   }
 
@@ -1427,12 +1446,25 @@
       btn.parentElement.querySelector('output').innerHTML = E.rounds + '<small>×</small>';
     } else {
       const it = E.items[idx];
-      const steps = { sets: [1, 1, 10], rest: [5, 0, 300], kg: [2.5, 0, 300] };
-      let cfg = steps[field];
-      if (field === 'value') cfg = it.type === 'time' ? [5, 5, 600] : [1, 1, 100];
-      it[field] = clamp(Math.round((it[field] + d * cfg[0]) * 10) / 10, cfg[1], cfg[2]);
-      const unit = field === 'rest' ? 's' : field === 'kg' ? 'kg' : field === 'value' && it.type === 'time' ? 's' : '';
-      btn.parentElement.querySelector('output').innerHTML = it[field] + '<small>' + unit + '</small>';
+      if (field === 'kg') {
+        const imp = U && U.isImp();
+        if (imp) {
+          const curLb = U.toWeight(it.kg, 1);
+          const nextLb = clamp(Math.round((curLb + d * 5) * 10) / 10, 0, 660);
+          it.kg = U.fromWeight(nextLb);
+          btn.parentElement.querySelector('output').innerHTML = nextLb + '<small>lbs</small>';
+        } else {
+          it.kg = clamp(Math.round((it.kg + d * 2.5) * 10) / 10, 0, 300);
+          btn.parentElement.querySelector('output').innerHTML = it.kg + '<small>kg</small>';
+        }
+      } else {
+        const steps = { sets: [1, 1, 10], rest: [5, 0, 300] };
+        let cfg = steps[field];
+        if (field === 'value') cfg = it.type === 'time' ? [5, 5, 600] : [1, 1, 100];
+        it[field] = clamp(Math.round((it[field] + d * cfg[0]) * 10) / 10, cfg[1], cfg[2]);
+        const unit = field === 'rest' ? 's' : field === 'value' && it.type === 'time' ? 's' : '';
+        btn.parentElement.querySelector('output').innerHTML = it[field] + '<small>' + unit + '</small>';
+      }
     }
     const est = $('#ed-est'); if (est) est.textContent = editorEstimate();
   }
@@ -1723,7 +1755,7 @@
       const act = stepActual(PL.i);
       phaseLbl = L('WORK', 'EFFORT') + (st.superset ? ' · SUPERSET' : '');
       name = ex.name;
-      sub = 'Set ' + st.set + ' of ' + st.it.sets + (R > 1 ? ' · Round ' + st.round + '/' + R : '') + ((ex.equip || act.kg > 0) && act.kg ? ' · ' + act.kg + ' kg' : '');
+      sub = 'Set ' + st.set + ' of ' + st.it.sets + (R > 1 ? ' · Round ' + st.round + '/' + R : '') + ((ex.equip || act.kg > 0) && act.kg ? ' · ' + (U ? U.fmtWeight(act.kg, 1) : act.kg + ' kg') : '');
       figAnim = ex.anim; figGroup = ex.group || '';
       unit = st.it.type === 'time' ? 'sec' : 'reps';
       const nParts = [];
@@ -1731,7 +1763,7 @@
       if (st.it.tempo) nParts.push('Tempo ' + st.it.tempo);
       const lp = S.lastPerf && S.lastPerf[st.it.ex];
       if (lp) {
-        nParts.push(L('Last: ', 'Dernière : ') + (lp.kg > 0 ? lp.value + ' × ' + lp.kg + ' kg' : lp.type === 'time' ? lp.value + ' s' : lp.value + ' reps'));
+        nParts.push(L('Last: ', 'Dernière : ') + (lp.kg > 0 ? lp.value + ' × ' + (U ? U.fmtWeight(lp.kg, 1) : lp.kg + ' kg') : lp.type === 'time' ? lp.value + ' s' : lp.value + ' reps'));
       }
       noteTxt = nParts.join(' · ');
     } else {
@@ -1739,7 +1771,7 @@
       const ex = EX[nx.it.ex];
       phaseLbl = 'REST';
       name = 'Next: ' + ex.name;
-      sub = 'Set ' + nx.set + ' of ' + nx.it.sets + ' · ' + valueLabel(nx.it) + (ex.equip && nx.it.kg ? ' · ' + nx.it.kg + ' kg' : '');
+      sub = 'Set ' + nx.set + ' of ' + nx.it.sets + ' · ' + valueLabel(nx.it) + (ex.equip && nx.it.kg ? ' · ' + (U ? U.fmtWeight(nx.it.kg, 1) : nx.it.kg + ' kg') : '');
       figAnim = ex.anim; figGroup = ex.group || '';
     }
     $('#pl-phase').textContent = PL.paused ? L('PAUSED', 'PAUSE') : phaseLbl;
@@ -1801,11 +1833,13 @@
       if (isPro) {
         const act = stepActual(PL.i);
         const lp = S.lastPerf && S.lastPerf[st.it.ex];
-        const lpTxt = lp ? L('Last: ', 'Dernière : ') + (lp.kg > 0 ? lp.kg + ' kg × ' : '') + lp.value + (lp.type === 'time' ? 's' : ' reps') : '';
+        const lpTxt = lp ? L('Last: ', 'Dernière : ') + (lp.kg > 0 ? (U ? U.fmtWeight(lp.kg, 1) : lp.kg + ' kg') + ' × ' : '') + lp.value + (lp.type === 'time' ? 's' : ' reps') : '';
+        const imp = U && U.isImp();
+        const wStep = imp ? 5 : 2.5;
         extra.innerHTML = (lpTxt ? '<div class="pl-lastperf">' + esc(lpTxt) + '</div>' : '') +
           '<div class="pl-live">' +
           '<span class="live-chip"><button type="button" data-action="plLive" data-f="value" data-d="-1" aria-label="Decrease">−</button><b id="lv-val">' + act.value + ' reps</b><button type="button" data-action="plLive" data-f="value" data-d="1" aria-label="Increase">+</button></span>' +
-          ((ex.equip || st.it.kg > 0) ? '<span class="live-chip"><button type="button" data-action="plLive" data-f="kg" data-d="-2.5" aria-label="Decrease">−</button><b id="lv-kg">' + act.kg + ' kg</b><button type="button" data-action="plLive" data-f="kg" data-d="2.5" aria-label="Increase">+</button></span>' : '') +
+          ((ex.equip || st.it.kg > 0) ? '<span class="live-chip"><button type="button" data-action="plLive" data-f="kg" data-d="-' + wStep + '" aria-label="Decrease">−</button><b id="lv-kg">' + (U ? U.fmtWeight(act.kg, 1) : act.kg + ' kg') + '</b><button type="button" data-action="plLive" data-f="kg" data-d="' + wStep + '" aria-label="Increase">+</button></span>' : '') +
           '</div>';
       } else {
         extra.innerHTML = '<button class="btn btn-soft btn-sm" data-action="plMain2">' + (PL.paused ? I.play + 'Resume' : I.pause + 'Pause') + '</button>';
@@ -1947,12 +1981,15 @@
   function openMeasurements() {
     const ms = S.measurements.slice().sort((a, b) => a.date.localeCompare(b.date));
     const last = ms.length ? ms[ms.length - 1] : {};
+    const lu = U ? U.lenUnit() : 'cm';
+    const show = (v) => v ? (U ? U.toLen(v, 1) : v) : '';
+    const ph = (cm) => U && U.isImp() ? U.toLen(cm, 1).toFixed(1) : String(cm);
     openLayer('meas', '<div class="panel"><div class="grabber"></div>' +
-      '<p class="eyebrow">Body measurements</p><h2 class="hero-title" style="margin:4px 0 14px">Log today (cm)</h2>' +
-      '<div class="row2"><label class="field"><span>Waist (cm)</span><input class="input" id="m-waist" type="number" step="0.1" inputmode="decimal" placeholder="88" value="' + (last.waist || '') + '"></label>' +
-      '<label class="field"><span>Chest (cm)</span><input class="input" id="m-chest" type="number" step="0.1" inputmode="decimal" placeholder="98" value="' + (last.chest || '') + '"></label></div>' +
-      '<div class="row2"><label class="field"><span>Arms (cm)</span><input class="input" id="m-arms" type="number" step="0.1" inputmode="decimal" placeholder="34" value="' + (last.arms || '') + '"></label>' +
-      '<label class="field"><span>Thighs (cm)</span><input class="input" id="m-thighs" type="number" step="0.1" inputmode="decimal" placeholder="56" value="' + (last.thighs || '') + '"></label></div>' +
+      '<p class="eyebrow">Body measurements</p><h2 class="hero-title" style="margin:4px 0 14px">' + L('Log today', 'Mesures du jour') + ' (' + lu + ')</h2>' +
+      '<div class="row2"><label class="field"><span>' + L('Waist', 'Taille') + ' (' + lu + ')</span><input class="input" id="m-waist" type="number" step="0.1" inputmode="decimal" placeholder="' + ph(88) + '" value="' + show(last.waist) + '"></label>' +
+      '<label class="field"><span>' + L('Chest', 'Poitrine') + ' (' + lu + ')</span><input class="input" id="m-chest" type="number" step="0.1" inputmode="decimal" placeholder="' + ph(98) + '" value="' + show(last.chest) + '"></label></div>' +
+      '<div class="row2"><label class="field"><span>' + L('Arms', 'Bras') + ' (' + lu + ')</span><input class="input" id="m-arms" type="number" step="0.1" inputmode="decimal" placeholder="' + ph(34) + '" value="' + show(last.arms) + '"></label>' +
+      '<label class="field"><span>' + L('Thighs', 'Cuisses') + ' (' + lu + ')</span><input class="input" id="m-thighs" type="number" step="0.1" inputmode="decimal" placeholder="' + ph(56) + '" value="' + show(last.thighs) + '"></label></div>' +
       '<div class="row2" style="margin-top:8px"><button class="btn btn-soft" data-action="closeMeas">Cancel</button><button class="btn btn-accent" data-action="saveMeas">Save (+15 XP)</button></div></div>', true);
   }
 
@@ -2808,8 +2845,8 @@
       '<label class="field" style="margin:0"><span>Type</span><select class="input" id="ce-type"><option value="reps">Reps</option><option value="time">Time</option></select></label>' +
       '<label class="field" style="margin:0"><span>Default value</span><input class="input" id="ce-val" type="number" min="1" max="600" inputmode="numeric" value="10"></label>' +
       '</div><div class="row2" style="align-items:center">' +
-      '<label class="ce-chk"><input type="checkbox" id="ce-equip"><span>Uses weight (kg)</span></label>' +
-      '<label class="field" style="margin:0"><span>Default weight (kg)</span><input class="input" id="ce-kg" type="number" step="0.5" min="0" max="300" inputmode="decimal" value="10"></label>' +
+      '<label class="ce-chk"><input type="checkbox" id="ce-equip"><span>' + L('Uses weight', 'Avec charge') + ' (' + (U ? U.wUnit() : 'kg') + ')</span></label>' +
+      '<label class="field" style="margin:0"><span>' + L('Default weight', 'Charge par défaut') + ' (' + (U ? U.wUnit() : 'kg') + ')</span><input class="input" id="ce-kg" type="number" step="0.5" min="0" max="' + (U && U.isImp() ? '660' : '300') + '" inputmode="decimal" value="' + (U ? U.toWeight(10, 0) : 10) + '"></label>' +
       '</div><label class="field" style="margin:0"><span>Animation style</span><select class="input" id="ce-anim">' +
       animOpts.map(([k, lbl]) => '<option value="' + k + '">' + esc(lbl) + '</option>').join('') + '</select></label>' +
       '<label class="field" style="margin:0"><span>Form cue (optional)</span><input class="input" id="ce-cue" placeholder="' + L('e.g. Control the lowering', 'ex. Contrôle la descente') + '"></label>' +
@@ -2871,15 +2908,19 @@
 
   /* ================= onboarding ================= */
   function openOnboarding() {
+    const wu = U ? U.wUnit() : 'kg';
+    const phW = U && U.isImp() ? '165' : '75';
+    const phG = U && U.isImp() ? '155' : '70';
     openLayer('onb', '<div class="layer-inner"><div class="onb-hero"><div class="onb-fig">' + slot('jack') + '</div>' +
-      '<p class="eyebrow">My Health Sport</p><h1>New year.<br><em>New you.</em></h1><p>Burn fat, build muscle, feel great.<br>Let\'s set up your coach.</p>' + langSeg() + '</div>' +
+      '<p class="eyebrow">My Health Sport</p><h1>' + L('Train smarter.<br><em>Stay consistent.</em>', 'Entraîne-toi mieux.<br><em>Reste constant.</em>') + '</h1><p>' + L('Guided sessions, smart recovery & clear stats.<br>Set up your profile.', 'Séances guidées, récupération intelligente & stats claires.<br>Configure ton profil.') + '</p>' + langSeg() + '</div>' +
       '<div class="card settings-card pad" style="margin-top:14px">' +
-      '<label class="field"><span>Your name</span><input class="input" id="onb-name" value="' + esc(S.profile.name) + '"></label>' +
-      '<div class="row2"><label class="field"><span>Weight (kg)</span><input class="input" id="onb-w" type="number" step="0.1" inputmode="decimal" placeholder="80"></label>' +
-      '<label class="field"><span>Goal (kg)</span><input class="input" id="onb-g" type="number" step="0.1" inputmode="decimal" placeholder="72"></label></div>' +
-      '<label class="field"><span>Workouts per week</span><input class="input" id="onb-f" type="number" min="1" max="14" inputmode="numeric" value="4"></label>' +
-      '<div class="field" style="margin:0"><span>Where do you train right now?</span>' + placeSwitch(S.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div></div>' +
-      '<button class="btn btn-accent btn-lg wide" style="margin-top:14px" data-action="finishOnb">Let\'s go ' + I.next + '</button></div>');
+      '<div class="field"><span>' + L('Units', 'Unités') + '</span>' + unitsSeg('onbUnits') + '</div>' +
+      '<label class="field"><span>' + L('Your name', 'Ton prénom') + '</span><input class="input" id="onb-name" placeholder="' + L('e.g. Alex', 'ex. Alex') + '" value="' + esc(S.profile.name) + '"></label>' +
+      '<div class="row2"><label class="field"><span id="onb-w-lbl">' + L('Weight', 'Poids') + ' (' + wu + ')</span><input class="input" id="onb-w" type="number" step="0.1" inputmode="decimal" placeholder="' + phW + '"></label>' +
+      '<label class="field"><span id="onb-g-lbl">' + L('Goal', 'Objectif') + ' (' + wu + ')</span><input class="input" id="onb-g" type="number" step="0.1" inputmode="decimal" placeholder="' + phG + '"></label></div>' +
+      '<label class="field"><span>' + L('Workouts per week', 'Séances par semaine') + '</span><input class="input" id="onb-f" type="number" min="1" max="14" inputmode="numeric" value="4"></label>' +
+      '<div class="field" style="margin:0"><span>' + L('Where do you train right now?', 'Où t\'entraînes-tu actuellement ?') + '</span>' + placeSwitch(S.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div></div>' +
+      '<button class="btn btn-accent btn-lg wide" style="margin-top:14px" data-action="finishOnb">' + L('Get started ', 'Commencer ') + I.next + '</button></div>');
   }
 
   /* ================= actions ================= */
@@ -3057,7 +3098,12 @@
     openMeas: () => openMeasurements(),
     closeMeas: () => closeLayer('meas'),
     saveMeas: () => {
-      const val = (id) => { const v = parseFloat($(id).value); return v > 10 && v < 250 ? Math.round(v * 10) / 10 : null; };
+      const val = (id) => {
+        const raw = parseFloat($(id).value);
+        if (!raw) return null;
+        const cm = U ? U.fromLen(raw) : Math.round(raw * 10) / 10;
+        return cm > 10 && cm < 250 ? Math.round(cm * 10) / 10 : null;
+      };
       const entry = { date: dk(), waist: val('#m-waist'), chest: val('#m-chest'), arms: val('#m-arms'), thighs: val('#m-thighs') };
       if (!entry.waist && !entry.chest && !entry.arms && !entry.thighs) { toast('Enter at least one value'); return; }
       S.measurements = S.measurements.filter((m) => m.date !== entry.date);
@@ -3193,7 +3239,7 @@
         type: $('#ce-type') ? $('#ce-type').value : 'reps',
         value: clamp(parseInt($('#ce-val') ? $('#ce-val').value : '10', 10) || 10, 1, 600),
         equip,
-        kg: equip ? clamp(parseFloat($('#ce-kg') ? $('#ce-kg').value : '0') || 0, 0, 300) : 0,
+        kg: equip ? clamp(U ? U.fromWeight(parseFloat($('#ce-kg') ? $('#ce-kg').value : '0') || 0) : (parseFloat($('#ce-kg') ? $('#ce-kg').value : '0') || 0), 0, 300) : 0,
         anim: $('#ce-anim') ? $('#ce-anim').value : 'squat',
         cue: ($('#ce-cue') ? $('#ce-cue').value : '').trim()
       };
@@ -3227,12 +3273,18 @@
         const lv = $('#lv-val'); if (lv) lv.textContent = act.value + ' reps';
         const num = $('#pl-num'); if (num) num.textContent = act.value;
       } else if (f === 'kg') {
-        act.kg = clamp(Math.round((act.kg + d) * 10) / 10, 0, 300);
-        const lk = $('#lv-kg'); if (lk) lk.textContent = act.kg + ' kg';
+        if (U && U.isImp()) {
+          const nextLb = clamp(Math.round((U.toWeight(act.kg, 1) + d) * 10) / 10, 0, 660);
+          act.kg = U.fromWeight(nextLb);
+        } else {
+          act.kg = clamp(Math.round((act.kg + d) * 10) / 10, 0, 300);
+        }
+        const kgTxt = U ? U.fmtWeight(act.kg, 1) : act.kg + ' kg';
+        const lk = $('#lv-kg'); if (lk) lk.textContent = kgTxt;
         const st = curStep();
         if (st.kind === 'work') {
           const R = PL.w.rounds || 1;
-          $('#pl-sub').textContent = 'Set ' + st.set + ' of ' + st.it.sets + (R > 1 ? ' · Round ' + st.round + '/' + R : '') + (act.kg ? ' · ' + act.kg + ' kg' : '');
+          $('#pl-sub').textContent = 'Set ' + st.set + ' of ' + st.it.sets + (R > 1 ? ' · Round ' + st.round + '/' + R : '') + (act.kg ? ' · ' + kgTxt : '');
         }
       }
     },
@@ -3440,15 +3492,17 @@
       save(); render();
     },
     logWeight: () => {
-      const v = parseFloat($('#wt-input').value);
-      if (!v || v < 30 || v > 250) { toast('Enter a valid weight'); return; }
+      const raw = parseFloat($('#wt-input').value);
+      const kg = U ? U.fromWeight(raw) : Math.round(raw * 10) / 10;
+      if (!raw || kg < 30 || kg > 250) { toast(L('Enter a valid weight', 'Entre un poids valide')); return; }
       const day = dk();
+      const vKg = Math.round(kg * 10) / 10;
       S.weights = S.weights.filter((w) => w.date !== day);
-      S.weights.push({ date: day, kg: Math.round(v * 10) / 10 });
-      S.profile.weight = Math.round(v * 10) / 10;
+      S.weights.push({ date: day, kg: vKg });
+      S.profile.weight = vKg;
       completeQuest('track');
       const lv = addXP(15, false);
-      save(); render(true); if (!lv) { if (window.SFX) window.SFX.success(); toast('Weight logged! +15 XP ✓'); }
+      save(); render(true); if (!lv) { if (window.SFX) window.SFX.success(); toast(L('Weight logged! +15 XP ✓', 'Poids enregistré ! +15 XP ✓')); }
     },
     delHist: (el) => {
       if (!confirm(L('Delete this workout from history?', 'Supprimer cette séance de l\'historique ?'))) return;
@@ -3457,7 +3511,16 @@
 
     // settings
     setLang: (el) => { if (el.dataset.v !== LANG) window.I18N.setLang(el.dataset.v); },
-    testVoice: () => { initAudio(); speak(VOICE[LANG].test.replace('{user}', S.profile.name), LANG, true); },
+    setUnits: (el) => {
+      const v = el.dataset.v === 'imperial' ? 'imperial' : 'metric';
+      if (S.settings.units === v) return;
+      if (window.SFX) window.SFX.tap();
+      S.settings.units = v;
+      if (U) U.set(v);
+      save();
+      render(true);
+    },
+    testVoice: () => { initAudio(); speak(VOICE[LANG].test.replace('{user}', S.profile.name || L('Athlete', 'Athlète')), LANG, true); },
     export: () => {
       const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -3475,10 +3538,26 @@
     },
     eraseAll: () => {
       if (!confirm(L('Erase ALL data (history, weights, workouts)? This cannot be undone.', 'Effacer TOUTES les données (historique, poids, séances) ? Action irréversible.'))) return;
-      localStorage.removeItem(KEY); S = defaults(); syncCustomExercises(); render(); openOnboarding();
+      localStorage.removeItem(KEY); S = defaults(); if (U) U.set(S.settings.units); syncCustomExercises(); render(); openOnboarding();
     },
 
     // onboarding
+    onbUnits: (el) => {
+      const v = el.dataset.v === 'imperial' ? 'imperial' : 'metric';
+      if (window.SFX) window.SFX.tap();
+      S.settings.units = v;
+      if (U) U.set(v);
+      const seg = el.parentElement;
+      seg.className = 'seg small ' + (v === 'imperial' ? 'is-right' : '');
+      $$('button', seg).forEach((b) => b.classList.toggle('on', b === el));
+      const wu = U ? U.wUnit() : 'kg';
+      const wLbl = $('#onb-w-lbl'), gLbl = $('#onb-g-lbl');
+      const wInp = $('#onb-w'), gInp = $('#onb-g');
+      if (wLbl) wLbl.textContent = L('Weight', 'Poids') + ' (' + wu + ')';
+      if (gLbl) gLbl.textContent = L('Goal', 'Objectif') + ' (' + wu + ')';
+      if (wInp) wInp.placeholder = v === 'imperial' ? '165' : '75';
+      if (gInp) gInp.placeholder = v === 'imperial' ? '155' : '70';
+    },
     onbPlace: (el) => {
       if (window.SFX) window.SFX.tap();
       S.place = el.dataset.v;
@@ -3488,7 +3567,9 @@
       $$('button', seg).forEach((b) => b.classList.toggle('on', b === el));
     },
     finishOnb: () => {
-      const n = $('#onb-name').value.trim(), w = parseFloat($('#onb-w').value), g = parseFloat($('#onb-g').value), f = parseInt($('#onb-f').value, 10);
+      const n = $('#onb-name').value.trim(), rawW = parseFloat($('#onb-w').value), rawG = parseFloat($('#onb-g').value), f = parseInt($('#onb-f').value, 10);
+      const w = rawW ? (U ? Math.round(U.fromWeight(rawW) * 10) / 10 : Math.round(rawW * 10) / 10) : 0;
+      const g = rawG ? (U ? Math.round(U.fromWeight(rawG) * 10) / 10 : Math.round(rawG * 10) / 10) : 0;
       if (n) S.profile.name = n;
       if (w) { S.profile.weight = w; S.weights = [{ date: dk(), kg: w }]; }
       if (g) S.profile.goalWeight = g;
@@ -3499,7 +3580,8 @@
       closeLayer('onb');
       armExitGuard();
       render();
-      setTimeout(() => speak(L('Welcome, ' + S.profile.name + '! Let\'s get to work.', 'Bienvenue ' + S.profile.name + ' ! On y va.'), LANG, false), 300);
+      const greetName = S.profile.name ? ', ' + S.profile.name : '';
+      setTimeout(() => speak(L('Welcome' + greetName + '! Let\'s get to work.', 'Bienvenue' + greetName + ' ! On y va.'), LANG, false), 300);
     }
   };
 
@@ -3564,7 +3646,9 @@
     else v = el.value;
     if (el.dataset.bind === 'profile.weeklyGoal') v = clamp(Math.round(v) || 1, 1, 14);
     if (el.dataset.bind === 'profile.waterGoal') v = clamp(Math.round(v) || 8, 4, 20);
-    if (el.dataset.bind === 'profile.height') v = clamp(Math.round(v) || 175, 100, 250);
+    if (el.dataset.bind === 'profile.height') v = clamp(Math.round(U ? U.fromLen(v) : v) || 175, 100, 250);
+    if (el.dataset.bind === 'profile.weight') v = clamp(Math.round((U ? U.fromWeight(v) : v) * 10) / 10 || 75, 30, 250);
+    if (el.dataset.bind === 'profile.goalWeight') v = clamp(Math.round((U ? U.fromWeight(v) : v) * 10) / 10 || 70, 30, 250);
     if (el.dataset.bind === 'profile.age') v = clamp(Math.round(v) || 25, 10, 100);
     if (el.dataset.bind === 'settings.musicVol' && window.MUSIC) window.MUSIC.setVolume(v);
     if (el.dataset.bind === 'settings.musicWaves') {
