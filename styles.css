@@ -2500,3 +2500,9 @@ button.mascot-wrap:active { transform: scale(0.92); }
   border-radius: 999px;
   border: 1px solid var(--border);
 }
+
+/* ================= V3.19: Custom Program Builder ================= */
+.cp-days { display: grid; gap: 7px; margin-top: 4px; max-height: 250px; overflow-y: auto; padding-right: 2px; }
+.cp-day { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 8px; }
+.cp-day span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.cp-day .input { padding: 8px 10px; font-size: 13px; }
