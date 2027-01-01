@@ -1,4 +1,4 @@
-/* My Health Sport — data: exercises, presets, English words */
+/* My Health Sport — data: exercises, presets, ranks, coach lines */
 (function () {
   'use strict';
 
@@ -152,38 +152,6 @@
     }
   ];
 
-  // English word of the day (with French translation) — to learn English while training
-  const WORDS = [
-    { en: 'Sweat', fr: 'Transpirer · la sueur', ex: 'No sweat, no progress.' },
-    { en: 'Strength', fr: 'La force', ex: 'Strength grows one rep at a time.' },
-    { en: 'To burn', fr: 'Brûler', ex: 'HIIT helps you burn fat faster.' },
-    { en: 'Rest', fr: 'Le repos · se reposer', ex: 'Rest is part of the training.' },
-    { en: 'Goal', fr: 'Un objectif', ex: 'My goal is to lose fat this year.' },
-    { en: 'Lean', fr: 'Sec · mince et musclé', ex: 'I want a lean and strong body.' },
-    { en: 'Stamina', fr: "L'endurance", ex: 'Running builds your stamina.' },
-    { en: 'Core', fr: 'La sangle abdominale', ex: 'Keep your core tight.' },
-    { en: 'Warm-up', fr: "L'échauffement", ex: 'Never skip your warm-up.' },
-    { en: 'Cool-down', fr: 'Le retour au calme', ex: 'Stretch during your cool-down.' },
-    { en: 'To stretch', fr: "S'étirer", ex: 'Stretch your legs after a run.' },
-    { en: 'To breathe', fr: 'Respirer', ex: 'Breathe out when you push.' },
-    { en: 'Consistency', fr: 'La régularité', ex: 'Consistency beats motivation.' },
-    { en: 'Sore', fr: 'Courbaturé · avoir des courbatures', ex: 'My legs are sore today.' },
-    { en: 'Bodyweight', fr: 'Le poids du corps', ex: 'You can train with just your bodyweight.' },
-    { en: 'Dumbbell', fr: 'Un haltère', ex: 'Grab a pair of dumbbells.' },
-    { en: 'To push', fr: 'Pousser', ex: 'Push through the last rep.' },
-    { en: 'To pull', fr: 'Tirer', ex: 'Pull the bar to your chest.' },
-    { en: 'Keep going', fr: 'Continue · ne lâche rien', ex: "Keep going, you're almost there!" },
-    { en: 'Fat loss', fr: 'La perte de graisse', ex: 'Fat loss starts in the kitchen.' },
-    { en: 'Set', fr: 'Une série', ex: 'Do three sets of ten.' },
-    { en: 'Rep', fr: 'Une répétition', ex: 'Count every rep.' },
-    { en: 'Progress', fr: 'Le progrès', ex: 'Small progress is still progress.' },
-    { en: 'To get fit', fr: 'Se mettre en forme', ex: 'This year I will get fit.' },
-    { en: 'Tough', fr: 'Dur · difficile', ex: 'That workout was tough!' },
-    { en: 'Shredded', fr: 'Très sec, muscles dessinés', ex: 'One day I will be shredded.' },
-    { en: 'Heart rate', fr: 'La fréquence cardiaque', ex: 'Get your heart rate up.' },
-    { en: 'Hydrated', fr: 'Hydraté', ex: 'Stay hydrated, drink water.' }
-  ];
-
   const RANKS = [
     { name: 'Rookie', min: 0, icon: '🌱' },
     { name: 'Challenger', min: 300, icon: '🔥' },
@@ -251,7 +219,6 @@
 
   window.EXERCISES = EXERCISES;
   window.PRESETS = PRESETS;
-  window.WORDS = WORDS;
   window.RANKS = RANKS;
   window.COACH_LINES = COACH_LINES;
 })();
