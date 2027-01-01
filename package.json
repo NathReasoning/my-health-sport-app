@@ -1,0 +1,12 @@
+{
+  "name": "my-health-sport-app",
+  "version": "4.0.0",
+  "private": true,
+  "description": "My Health Sport — Offline-first fitness PWA & Android Capacitor app",
+  "scripts": {
+    "sync:web": "node scripts/sync-web.mjs",
+    "cap:sync": "npm run sync:web && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug"
+  }
+}
