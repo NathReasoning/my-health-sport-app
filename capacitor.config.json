@@ -1,0 +1,27 @@
+{
+  "appId": "com.nathreasoning.myhealthsport",
+  "appName": "My Health Sport",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#06080c",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "backgroundColor": "#06080c"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#06080c",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#06080c",
+      "overlaysWebView": false
+    }
+  }
+}
