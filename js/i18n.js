@@ -190,7 +190,9 @@
     // V3.12: Pillar 4 screen refinement
     'Your workouts': 'Tes séances',
     'Overview': 'Bilan',
-    'Body': 'Corps'
+    'Body': 'Corps',
+    // V3.13: Me Hub
+    'My Health Sport v3.13 · built for Nathan · 2027': 'My Health Sport v3.13 · conçu pour Nathan · 2027'
   };
 
   /* ---------- pattern rules (applied to each " · " piece) ---------- */
@@ -198,7 +200,8 @@
     [/^Today's pick$/, function () { return 'Séance du jour'; }],
     [/^Daily quests$/, function () { return 'Quêtes du jour'; }],
     [/^(\d)\/3$/, function (m) { return m[0]; }],
-    [/^\/ 8 glasses \((.+) L\)$/, function (m) { return '/ 8 verres (' + m[1].replace('.', ',') + ' L)'; }],
+    [/^Drink (\d+) glasses of water$/, function (m) { return 'Boire ' + m[1] + ' verres d\'eau'; }],
+    [/^\/ (\d+) glasses \((.+) L\)$/, function (m) { return '/ ' + m[1] + ' verres (' + m[2].replace('.', ',') + ' L)'; }],
     [/^(\d+) moves$/, function (m) { return m[1] + (+m[1] === 1 ? ' exercice' : ' exercices'); }],
     [/^(\d+) moves × (\d+)$/, function (m) { return m[1] + ' exercices × ' + m[2]; }],
     [/^No (home|gym) workout yet\.$/, function (m) { return m[1] === 'home' ? "Pas encore de séance à la maison." : "Pas encore de séance à la salle."; }],
