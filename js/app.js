@@ -489,8 +489,26 @@
     return list.slice().sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang))[0];
   }
 
+  function cancelSpeech() {
+    try {
+      if (window.NATIVE && typeof window.NATIVE.stopSpeak === 'function' && window.NATIVE.stopSpeak()) return;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+    } catch (e) { /* ignore */ }
+  }
+
   function speak(text, lang, force) {
-    if ((!S.settings.voice && !force) || !('speechSynthesis' in window)) return;
+    if (!S.settings.voice && !force) return;
+    if (window.NATIVE && typeof window.NATIVE.hasTTS === 'function' && window.NATIVE.hasTTS()) {
+      window.NATIVE.speak(
+        text,
+        lang,
+        S.settings.rate || 1,
+        () => { if (window.MUSIC) window.MUSIC.duck(true); },
+        () => { if (window.MUSIC) window.MUSIC.duck(false); }
+      );
+      return;
+    }
+    if (!('speechSynthesis' in window)) return;
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
@@ -1378,7 +1396,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.0 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.0.1 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p></section>';
     }
 
@@ -2028,7 +2046,7 @@
   function togglePause() {
     if (!PL || PL.done) return;
     PL.paused = !PL.paused;
-    if (PL.paused && 'speechSynthesis' in window) speechSynthesis.cancel();
+    if (PL.paused) cancelSpeech();
     renderPlayerStep();
   }
 
@@ -3488,7 +3506,7 @@
 
   function closePlayer(fromPop) {
     clearInterval(plTimer);
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    cancelSpeech();
     if (window.MUSIC) { window.MUSIC.stopViz(); window.MUSIC.stop(); }
     releaseWake();
     PL = null;
@@ -4153,7 +4171,7 @@
       if (window.SFX) window.SFX.tap();
       S.settings.voice = !S.settings.voice; save();
       el.innerHTML = S.settings.voice ? I.sound : I.mute;
-      if (!S.settings.voice && 'speechSynthesis' in window) speechSynthesis.cancel();
+      if (!S.settings.voice) cancelSpeech();
       toast(S.settings.voice ? 'Coach voice on' : 'Coach voice off');
     },
     plQuit: () => {
