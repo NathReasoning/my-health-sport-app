@@ -1,0 +1,78 @@
+name: Build Android APK (Capacitor)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'styles.css'
+      - 'privacy.html'
+      - 'manifest.webmanifest'
+      - 'js/**'
+      - 'icons/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'scripts/**'
+      - '.github/workflows/android-build.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Python & Pillow
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: python -m pip install --upgrade Pillow
+
+      - name: Install Capacitor 7 & plugins
+        run: |
+          npm install --no-audit --no-fund \
+            @capacitor/core@^7 \
+            @capacitor/android@^7 \
+            @capacitor/app@^7 \
+            @capacitor/status-bar@^7 \
+            @capacitor/splash-screen@^7 \
+            @capacitor/haptics@^7
+          npm install --no-audit --no-fund -D @capacitor/cli@^7
+
+      - name: Sync web assets to www/
+        run: npm run sync:web
+
+      - name: Initialize & sync Capacitor Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Generate Android icons & obsidian splash screens
+        run: python scripts/generate-android-assets.py
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyHealthSport-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
