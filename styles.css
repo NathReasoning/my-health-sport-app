@@ -2506,3 +2506,78 @@ button.mascot-wrap:active { transform: scale(0.92); }
 .cp-day { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 8px; }
 .cp-day span { font-size: 12px; font-weight: 700; color: var(--muted); }
 .cp-day .input { padding: 8px 10px; font-size: 13px; }
+
+/* ================= V3.20: Badges 2.0 (Bronze / Silver / Gold / Titanium) ================= */
+.tier-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 10px;
+}
+.tier-pill {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+}
+.tier-pill.is-bronze { color: #e2a46b; border-color: rgba(205, 127, 50, 0.4); }
+.tier-pill.is-silver { color: #dbe4ee; border-color: rgba(203, 213, 225, 0.4); }
+.tier-pill.is-gold { color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+.tier-pill.is-titanium { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+
+.badges-v2 { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+.badges-v2 .badge {
+  position: relative;
+  padding: 12px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  min-width: 0;
+}
+.badges-v2 .badge .b-tier {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.badges-v2 .badge.got.is-bronze { border-color: rgba(205, 127, 50, 0.55); }
+.badges-v2 .badge.got.is-bronze .b-tier, .badges-v2 .badge.got.is-bronze .badge-icon .i { color: #e2a46b; border-color: rgba(205, 127, 50, 0.45); }
+.badges-v2 .badge.got.is-silver { border-color: rgba(203, 213, 225, 0.55); }
+.badges-v2 .badge.got.is-silver .b-tier, .badges-v2 .badge.got.is-silver .badge-icon .i { color: #e2e8f0; border-color: rgba(203, 213, 225, 0.45); }
+.badges-v2 .badge.got.is-gold { border-color: rgba(245, 158, 11, 0.6); }
+.badges-v2 .badge.got.is-gold .b-tier, .badges-v2 .badge.got.is-gold .badge-icon .i { color: #fbbf24; border-color: rgba(245, 158, 11, 0.5); }
+.badges-v2 .badge.got.is-titanium { border-color: rgba(56, 189, 248, 0.65); }
+.badges-v2 .badge.got.is-titanium .b-tier, .badges-v2 .badge.got.is-titanium .badge-icon .i { color: #38bdf8; border-color: rgba(56, 189, 248, 0.55); }
+.badges-v2 .badge b { font-size: 12.5px; margin-top: 4px; line-height: 1.2; }
+.badges-v2 .badge > span:not(.b-tier) { font-size: 10.5px; color: var(--muted); line-height: 1.25; }
+.b-prog {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.b-prog i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.badge.got.is-bronze .b-prog i { background: #cd7f32; }
+.badge.got.is-silver .b-prog i { background: #cbd5e1; }
+.badge.got.is-gold .b-prog i { background: #f59e0b; }
+.badge.got.is-titanium .b-prog i { background: #38bdf8; }
+.b-meta {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+}
