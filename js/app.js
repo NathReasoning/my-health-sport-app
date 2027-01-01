@@ -1945,7 +1945,7 @@
     const name = LANG === 'fr' ? ch.name.fr : ch.name.en;
     const desc = LANG === 'fr' ? ch.desc.fr : ch.desc.en;
     const C = 2 * Math.PI * 58;
-    const pct = ch.target > 0 ? clamp(CH.val / ch.target, 0, 1) : 0;
+    const pct = CH.target > 0 ? clamp(CH.val / CH.target, 0, 1) : 0;
     const rec = getRecovery();
     const pz = window.BONUS ? window.BONUS.primaryZoneOf(ch) : null;
     const zr = (rec && pz && rec.zones[pz]) ? rec.zones[pz].readiness : 100;
@@ -2007,7 +2007,7 @@
     const ringEl = $('#ch-ring');
     if (ringEl) {
       const C = 2 * Math.PI * 58;
-      const pct = ch.target > 0 ? clamp(CH.val / ch.target, 0, 1) : 0;
+      const pct = CH.target > 0 ? clamp(CH.val / CH.target, 0, 1) : 0;
       ringEl.setAttribute('stroke-dashoffset', (C * (1 - pct)).toFixed(1));
     }
     const rb = $('#ch-rest-btn');
@@ -2018,6 +2018,8 @@
     if (rl && ch.type === 'time' && !CH.running && CH.val > 0) {
       rl.textContent = L('Rest: ', 'Repos : ') + mmss(CH.restElapsed);
     }
+    const finBtn = $('[data-action="chFinish"]');
+    if (finBtn) finBtn.disabled = CH.val <= 0;
     const root = $('.ch-pl');
     if (root) root.dataset.phase = CH.running ? 'work' : (CH.resting ? 'rest' : 'ready');
   }
