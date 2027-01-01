@@ -45,7 +45,7 @@
       tab: 'today',
       place: 'home',
       profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
-      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null },
+      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '' },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -1358,7 +1358,14 @@
         '<div class="toggle-row"><div><b>Haptic feedback</b><span>Subtle vibration on actions & timers</span></div>' + sw('settings.haptics', s.haptics !== false) + '</div>' +
         '<div class="toggle-row"><div><b>' + L('Floating Spark IA button', 'Bouton flottant Spark IA') + '</b><span>' + L('Drag to move, drop on × to hide', 'Glisse pour déplacer, × pour masquer') + '</span></div>' + sw('settings.sparkFab', s.sparkFab !== false) + '</div>' +
         (s.sparkFab !== false && s.sparkFabPos ? '<div class="toggle-row"><button class="btn btn-soft wide" data-action="resetSparkFab">' + I.undo + L('Reset button position', 'Réinitialiser la position') + '</button></div>' : '') +
-        '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>';
+        '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>' +
+        '<h2 class="section-title">' + L('Spark IA Cloud (Gemini)', 'Spark IA Cloud (Gemini)') + '</h2><section class="card settings-card">' +
+        '<div class="toggle-row" style="display:grid;gap:10px">' +
+          '<p class="muted small">' + L('Optional: connect your own Supabase Edge Function (Gemini Flash) for open-ended coaching. Leave blank for 100% offline local mode.', 'Optionnel : connecte ta fonction Supabase (Gemini Flash) pour le chat libre illimité. Laisse vide pour le mode local hors-ligne.') + '</p>' +
+          '<label class="field" style="margin:0"><span>' + L('Edge Function URL', 'URL de la fonction Supabase') + '</span><input class="input" type="url" autocomplete="off" placeholder="https://xxx.supabase.co/functions/v1/spark-ai" data-bind="settings.sparkAiUrl" value="' + esc(s.sparkAiUrl || '') + '"></label>' +
+          '<label class="field" style="margin:0"><span>' + L('Public Anon Key / Token (optional)', 'Clé publique anon / Token (optionnel)') + '</span><input class="input" type="password" autocomplete="off" placeholder="eyJ..." data-bind="settings.sparkAiKey" value="' + esc(s.sparkAiKey || '') + '"></label>' +
+          '<button type="button" class="btn btn-soft wide" data-action="saiTestCloud">' + I.sparkles + L('Test Cloud connection', 'Tester la connexion Cloud') + '</button>' +
+        '</div></section>';
 
       // Workout Music
       html += '<h2 class="section-title">Workout music</h2><section class="card settings-card">' +
@@ -1404,7 +1411,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.1.1 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.2 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p></section>';
     }
 
@@ -3920,11 +3927,16 @@
         }).join('')
       : '';
 
+    const isCloud = !!(window.SPARK_AI && window.SPARK_AI.isCloudReady());
+    const modeBadge = isCloud
+      ? '<span class="sai-beta is-cloud">Cloud</span>'
+      : '<span class="sai-beta">' + L('Local', 'Local') + '</span>';
+
     const html = '<div class="sai-shell">' +
       '<header class="sai-head">' +
         '<button type="button" class="icon-btn" data-action="closeSparkAI" aria-label="' + L('Back', 'Retour') + '">' + I.back + '</button>' +
         '<div class="sai-head-id"><div class="sai-head-av">' + mascotSVG(mood) + '</div>' +
-          '<div class="sai-head-txt"><b>Spark IA <span class="sai-beta">' + L('Local', 'Local') + '</span></b><small>' + esc(subTxt) + '</small></div></div>' +
+          '<div class="sai-head-txt"><b>Spark IA ' + modeBadge + '</b><small>' + esc(saiListening ? L('Listening… speak now', 'Écoute en cours… parle maintenant') : subTxt) + '</small></div></div>' +
         '<div class="sai-head-acts">' +
           '<button type="button" class="sai-act-toggle' + (saiDrawerOpen ? ' on' : '') + '" data-action="saiToggleActions">' + I.boltDt + '<span>' + L('Actions', 'Actions') + '</span></button>' +
           (S.sparkChat.length ? '<button type="button" class="icon-btn sm" data-action="saiClearChat" aria-label="' + L('Clear chat', 'Vider le chat') + '">' + I.trash + '</button>' : '') +
@@ -3943,6 +3955,7 @@
       '<div class="sai-composer">' +
         '<button type="button" class="sai-comp-bolt' + (saiDrawerOpen ? ' on' : '') + '" data-action="saiToggleActions" aria-label="' + L('Prebuilt actions', 'Actions préfaites') + '">' + I.boltDt + '</button>' +
         '<input id="sai-input" type="text" autocomplete="off" value="' + esc(prevVal) + '" placeholder="' + L('Ask Spark or type an action…', 'Parle à Spark ou tape une action…') + '" />' +
+        '<button type="button" id="sai-mic-btn" class="sai-mic' + (saiListening ? ' is-live' : '') + '" data-action="saiMic" aria-label="' + L('Voice input', 'Dictée vocale') + '">' + I.mic + '</button>' +
         '<button type="button" id="sai-send-btn" class="sai-send' + (prevVal.trim() ? ' ready' : '') + '" data-action="saiSend" aria-label="' + L('Send', 'Envoyer') + '">' + I.send + '</button>' +
       '</div>' +
     '</div>';
@@ -3960,7 +3973,17 @@
     }
   }
 
+  let saiListening = false;
+  let saiRec = null;
+
+  function syncSparkAICloud() {
+    if (!window.SPARK_AI) return;
+    window.SPARK_AI.setEndpoint(S.settings.sparkAiUrl || '');
+    window.SPARK_AI.setToken(S.settings.sparkAiKey || '');
+  }
+
   function openSparkAI() {
+    syncSparkAICloud();
     saiOpen = true;
     saiDrawerOpen = false;
     saiQuery = '';
@@ -3972,8 +3995,10 @@
     if (!window.SPARK_AI || saiTyping) return;
     const text = String(rawText || '').trim();
     if (!text) return;
+    if (saiRec && typeof saiRec.stop === 'function') { try { saiRec.stop(); } catch (e) { /* ignore */ } saiRec = null; saiListening = false; }
     saiQuery = '';
     saiDrawerOpen = false;
+    const histSnapshot = S.sparkChat.slice(-8).map((m) => ({ role: m.role, text: m.text }));
     const userMsg = { id: 'm-' + uid(), role: 'user', text, ts: Date.now() };
     S.sparkChat.push(userMsg);
     if (S.sparkChat.length > 40) S.sparkChat = S.sparkChat.slice(-40);
@@ -3982,15 +4007,16 @@
     renderSparkAI(false);
     if (window.SFX) window.SFX.tap();
 
-    clearTimeout(saiTimer);
-    saiTimer = setTimeout(() => {
+    syncSparkAICloud();
+    const useCloud = !presetId && window.SPARK_AI.isCloudReady();
+    const finish = (res) => {
       saiTyping = false;
-      const res = window.SPARK_AI.ask(text, sparkAICtx(), presetId);
       const botMsg = {
         id: 'm-' + uid(),
         role: 'spark',
         text: res.reply,
         mood: res.mood || 'happy',
+        source: res.source || 'local',
         suggestions: res.suggestions || null,
         action: res.action ? Object.assign({}, res.action, { status: 'pending' }) : null,
         ts: Date.now()
@@ -3999,8 +4025,18 @@
       if (S.sparkChat.length > 40) S.sparkChat = S.sparkChat.slice(-40);
       save();
       if (window.SFX) window.SFX.poke();
+      if (res.cloudFallback) toast(L('Cloud unreachable — answered offline', 'Cloud indisponible — réponse locale'));
       if (saiOpen) renderSparkAI(false);
-    }, 340);
+    };
+
+    clearTimeout(saiTimer);
+    if (useCloud && typeof window.SPARK_AI.askAsync === 'function') {
+      window.SPARK_AI.askAsync(text, sparkAICtx(), presetId, histSnapshot).then(finish);
+    } else {
+      saiTimer = setTimeout(() => {
+        finish(Object.assign({ source: 'local' }, window.SPARK_AI.ask(text, sparkAICtx(), presetId)));
+      }, 320);
+    }
   }
 
   function snapshotForSpark() {
@@ -4536,7 +4572,11 @@
       render(true);
       toast(L('Button position reset', 'Position réinitialisée'));
     },
-    closeSparkAI: () => { saiOpen = false; closeLayer('sparkai'); },
+    closeSparkAI: () => {
+      if (saiRec && typeof saiRec.stop === 'function') { try { saiRec.stop(); } catch (e) { /* ignore */ } }
+      saiRec = null; saiListening = false; saiOpen = false;
+      closeLayer('sparkai');
+    },
     saiToggleActions: () => {
       if (window.SFX) window.SFX.tap();
       saiDrawerOpen = !saiDrawerOpen;
@@ -4622,6 +4662,60 @@
       const clean = String(msg.text).replace(/\*\*/g, '').replace(/[📊🔬•]/g, ' ');
       initAudio();
       speak(clean, LANG, true);
+    },
+    saiMic: () => {
+      if (saiListening && saiRec) {
+        try { saiRec.stop(); } catch (e) { /* ignore */ }
+        saiRec = null;
+        saiListening = false;
+        renderSparkAI(true);
+        return;
+      }
+      if (!window.NATIVE || !window.NATIVE.hasSTT()) {
+        toast(L('Voice input unavailable here — use your keyboard mic.', 'Dictée indisponible ici — utilise le micro de ton clavier.'));
+        return;
+      }
+      if (window.SFX) window.SFX.tap();
+      saiListening = true;
+      renderSparkAI(true);
+      saiRec = window.NATIVE.listen(
+        LANG,
+        (txt) => {
+          saiQuery = txt || '';
+          const inp = $('#sai-input');
+          if (inp) inp.value = saiQuery;
+          renderSparkSuggestions(saiQuery);
+        },
+        (finalTxt, hadErr) => {
+          saiListening = false;
+          saiRec = null;
+          if (finalTxt) {
+            saiQuery = finalTxt;
+            const inp = $('#sai-input');
+            if (inp) inp.value = saiQuery;
+          }
+          if (hadErr && !finalTxt) {
+            toast(L('Could not capture voice — check mic permission.', 'Micro inaccessible — vérifie l’autorisation.'));
+          }
+          if (saiOpen) renderSparkAI(true);
+        }
+      );
+    },
+    saiTestCloud: () => {
+      syncSparkAICloud();
+      if (!window.SPARK_AI || !window.SPARK_AI.isCloudReady()) {
+        toast(L('Enter a valid https:// Edge Function URL first.', 'Entre d’abord une URL https:// valide.'));
+        return;
+      }
+      toast(L('Testing Spark IA Cloud…', 'Test de Spark IA Cloud…'));
+      window.SPARK_AI.askAsync(L('Say hello in one short sentence.', 'Dis bonjour en une courte phrase.'), sparkAICtx(), null, []).then((res) => {
+        if (res && res.source === 'cloud') {
+          if (window.SFX) window.SFX.success();
+          toast(L('Spark IA Cloud connected ✓', 'Spark IA Cloud connecté ✓'));
+        } else {
+          toast(L('Could not reach Cloud endpoint — check URL/key.', 'Impossible de joindre le Cloud — vérifie l’URL/clé.'));
+        }
+      });
     },
     closePrivacy: () => closeLayer('privacy'),
     shareHist: (el) => {
@@ -5207,6 +5301,7 @@
     setPath(el.dataset.bind, v);
     save();
     if (el.dataset.bind === 'settings.sparkFab') { syncSparkFab(); render(true); }
+    if (el.dataset.bind === 'settings.sparkAiUrl' || el.dataset.bind === 'settings.sparkAiKey') syncSparkAICloud();
     if (S.tab === 'settings' && meTab === 'profile' && el.dataset.bind.indexOf('profile.') === 0) render(true);
   });
 
