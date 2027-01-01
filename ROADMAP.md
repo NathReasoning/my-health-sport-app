@@ -27,8 +27,10 @@
 - **Weekly Planner & Reminders**: assign workouts or rest days to each weekday + optional daily reminder notifications
 - **Advanced Stats**: total volume lifted (kg/t), muscle-group balance bars, personal records (PRs), month-over-month comparison
 - **Unlockable Themes & Spark Outfits**: 5 app color themes & 5 Spark mascot outfits unlocked automatically with XP
+- **Spark 2.0**: living animated mascot (breathing, blinking, 7 moods incl. evening streak-danger rescue, rank visual evolution, tap-to-react, contextual daily insights & post-workout feeling reactions)
 
 ## V4 — Play Store & Cloud (Planned)
+- **AI Spark Coach (API)**: conversational assistant that adapts workouts, loads & weekly plans via secure server-side AI API (Freemium/Pro)
 - Cloud sync & user accounts (Firebase)
 - Android Play Store packaging (`.aab` via Capacitor / TWA)
 - Freemium / Pro unlock & friend challenges / leaderboards
