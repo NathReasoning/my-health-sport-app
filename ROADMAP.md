@@ -28,6 +28,7 @@
 - **Advanced Stats**: total volume lifted (kg/t), muscle-group balance bars, personal records (PRs), month-over-month comparison
 - **Unlockable Themes & Spark Outfits**: 5 app color themes & 5 Spark mascot outfits unlocked automatically with XP
 - **Spark 2.0**: living animated mascot (breathing, blinking, 7 moods incl. evening streak-danger rescue, rank visual evolution, tap-to-react, contextual daily insights & post-workout feeling reactions)
+- **Programs, Auto-Progression & Pro Control (V3.8)**: 4 multi-week guided programs with auto-filled schedule & XP completion bonus; feeling-based auto-progression (+2.5 kg / +2 reps / +5s or +10s rest); Pro mode with custom exercises, notes, tempo, supersets & live kg/reps logging in workouts
 
 ## V4 — Play Store & Cloud (Planned)
 - **AI Spark Coach (API)**: conversational assistant that adapts workouts, loads & weekly plans via secure server-side AI API (Freemium/Pro)
