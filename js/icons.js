@@ -80,7 +80,9 @@
     info: ui('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4.5M12 8.2h.01"/>'),
     gauge: dt('<path class="dt-fill" d="M4.5 17a8.5 8.5 0 1 1 15 0z"/><path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l4-4M12 14a1.5 1.5 0 1 0 0 .01"/>'),
     share: ui('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.6M8.3 13.2l7.4 4.6"/>'),
-    search: ui('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>')
+    search: ui('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>'),
+    send: ui('<path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/>'),
+    undo: ui('<path d="M3 10h10a5 5 0 1 1 0 10H9"/><path d="M7 6 3 10l4 4"/>')
   };
 
   window.ICONS = ICONS;
