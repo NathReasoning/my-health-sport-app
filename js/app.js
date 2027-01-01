@@ -21,36 +21,8 @@
   const mmss = (s) => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   const fmtNum = (n) => Math.round(n).toLocaleString(LOC);
 
-  const svgI = (inner) => '<svg class="i" viewBox="0 0 24 24">' + inner + '</svg>';
-  const I = {
-    home: svgI('<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>'),
-    dumbbell: svgI('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
-    today: svgI('<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'),
-    list: svgI('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
-    chart: svgI('<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>'),
-    gear: svgI('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
-    play: svgI('<path class="fill" d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12-7.4a1 1 0 0 0 0-1.72l-12-7.4a1 1 0 0 0-1.5.86z"/>'),
-    pause: svgI('<rect class="fill" x="6" y="4" width="4.2" height="16" rx="1.2"/><rect class="fill" x="13.8" y="4" width="4.2" height="16" rx="1.2"/>'),
-    next: svgI('<path d="M5 5.5 15 12 5 18.5zM19 5v14"/>'),
-    prev: svgI('<path d="M19 5.5 9 12l10 6.5zM5 5v14"/>'),
-    close: svgI('<path d="M6 6l12 12M18 6 6 18"/>'),
-    back: svgI('<path d="M15 5l-7 7 7 7"/>'),
-    plus: svgI('<path d="M12 5v14M5 12h14"/>'),
-    minus: svgI('<path d="M5 12h14"/>'),
-    edit: svgI('<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>'),
-    trash: svgI('<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13"/>'),
-    up: svgI('<path d="M6 15l6-6 6 6"/>'),
-    down: svgI('<path d="M6 9l6 6 6-6"/>'),
-    sound: svgI('<path d="M4 9.5v5h4l5 4v-13l-5 4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
-    mute: svgI('<path d="M4 9.5v5h4l5 4v-13l-5 4zM17 9.5l5 5M22 9.5l-5 5"/>'),
-    check: svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
-    flame: svgI('<path d="M12 2.8c1 4.2 5.5 5.6 5.5 10.7a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.4.3 2.1 1.2 3.1 2.2 3.5-.6-3-.4-5.9.7-8.8z"/>'),
-    clock: svgI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
-    copy: svgI('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
-    layers: svgI('<path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/>'),
-    music: svgI('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
-    calendar: svgI('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>')
-  };
+  const I = window.ICONS || {};
+  const ic = (k, cls) => '<span class="ic' + (cls ? ' ' + cls : '') + '">' + (I[k] || '') + '</span>';
 
   /* ================= state ================= */
   const KEY = 'mhs.v1';
@@ -358,11 +330,11 @@
     { id: 'crimson', name: 'Infrared', xp: 2800, sw: ['#fb4764', '#38bdf8'] }
   ];
   const OUTFITS = [
-    { id: 'none', name: 'Classic', xp: 0, icon: '🔥' },
-    { id: 'headband', name: 'Headband', xp: 300, icon: '🥋' },
-    { id: 'shades', name: 'Shades', xp: 800, icon: '🕶️' },
-    { id: 'cape', name: 'Hero Cape', xp: 1600, icon: '🦸' },
-    { id: 'crown', name: 'Crown', xp: 2800, icon: '👑' }
+    { id: 'none', name: 'Classic', xp: 0, icon: I.flameDt },
+    { id: 'headband', name: 'Headband', xp: 300, icon: I.band },
+    { id: 'shades', name: 'Shades', xp: 800, icon: I.glasses },
+    { id: 'cape', name: 'Hero Cape', xp: 1600, icon: I.shield },
+    { id: 'crown', name: 'Crown', xp: 2800, icon: I.crown }
   ];
 
   function mascotSVG(mood) {
@@ -509,7 +481,7 @@
   function figStylePill(exId) {
     const isAnat = S.settings.figStyle !== 'classic';
     return '<button type="button" class="fig-style-pill" data-action="toggleFigStyle"' + (exId ? ' data-ex="' + esc(exId) + '"' : '') + '>' +
-      (isAnat ? L('🧬 Anatomy', '🧬 Anatomie') : L('🏃 Minimal', '🏃 Épuré')) + '</button>';
+      (isAnat ? I.dna + L('Anatomy', 'Anatomie') : I.runner + L('Minimal', 'Épuré')) + '</button>';
   }
 
   function mountFigures(root) {
@@ -565,7 +537,7 @@
 
     let html = '<header class="top"><div><p class="eyebrow">' + greeting() + '</p><h1 class="title">' + esc(p.name || 'Champion') + '</h1></div>' +
       '<div class="top-chips">' +
-      '<div class="freeze-chip" title="Streak Freezes">❄️ ' + (S.freezes || 0) + '</div>' +
+      '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div>' +
       '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>day' + (st === 1 ? '' : 's') + '</span></div></div></header>';
     html += placeSwitch();
 
@@ -587,7 +559,7 @@
       if (pr) {
         const pName = LANG === 'fr' ? pr.prog.name.fr : pr.prog.name.en;
         const pSub = pr.finished
-          ? L('Completed! Pick a new challenge 🏆', 'Terminé ! Choisis un nouveau défi 🏆')
+          ? L('Completed! Pick a new challenge', 'Terminé ! Choisis un nouveau défi')
           : L('Week ' + pr.week + '/' + pr.prog.weeks + ' · Session ' + pr.completed + '/' + pr.total, 'Semaine ' + pr.week + '/' + pr.prog.weeks + ' · Séance ' + pr.completed + '/' + pr.total);
         html += '<button class="card prog-banner" data-action="openProg" data-id="' + esc(pr.prog.id) + '">' +
           '<span class="prog-ic">' + pr.prog.icon + '</span>' +
@@ -612,8 +584,8 @@
       const stW = S.workouts.find((x) => x.kind === 'stretch');
       if (wu || stW) {
         html += '<div class="mob-bar">' +
-          (wu ? '<button class="mob-chip" data-action="start" data-id="' + wu.id + '"><span>🔥</span><b>Warm-up 3 min</b></button>' : '') +
-          (stW ? '<button class="mob-chip" data-action="start" data-id="' + stW.id + '"><span>🧘</span><b>Stretch 3 min</b></button>' : '') +
+          (wu ? '<button class="mob-chip" data-action="start" data-id="' + wu.id + '">' + I.flameDt + '<b>' + L('Warm-up 3 min', 'Échauffement 3 min') + '</b></button>' : '') +
+          (stW ? '<button class="mob-chip" data-action="start" data-id="' + stW.id + '">' + I.stretch + '<b>' + L('Stretch 3 min', 'Étirements 3 min') + '</b></button>' : '') +
           '</div>';
       }
     } else {
@@ -629,7 +601,7 @@
       qRow(q.water, 'Drink ' + wg + ' glasses of water', 30) +
       qRow(q.track, 'Log your weight or measurements', 30) +
       '</div>' +
-      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">Hydration 💧</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' glasses (' + watL + ' L)</small></p></div>' +
+      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">' + ic('droplet', 'ic-water ic-gap') + L('Hydration', 'Hydratation') + '</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' glasses (' + watL + ' L)</small></p></div>' +
       '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass">' + I.minus + '</button>' +
       '<button class="water-btn" data-action="water" data-d="1">' + I.plus + '1 glass</button></div></div>' +
       '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / wg) * 100)) + '%"></i></div></div></section>';
@@ -731,12 +703,12 @@
 
   const FEEL = [{ e: '😮‍💨', l: 'Brutal' }, { e: '😅', l: 'Hard' }, { e: '🙂', l: 'Good' }, { e: '😎', l: 'Easy' }, { e: '🔥', l: 'On fire' }];
   const BADGES = [
-    { icon: '🌱', name: 'First step', desc: '1 workout', test: (t) => t.total >= 1 },
-    { icon: '🔥', name: 'On fire', desc: '3-day streak', test: (t) => t.best >= 3 },
-    { icon: '⚡', name: 'Unstoppable', desc: '7-day streak', test: (t) => t.best >= 7 },
-    { icon: '💪', name: 'Committed', desc: '10 workouts', test: (t) => t.total >= 10 },
-    { icon: '🍩', name: 'Donut melter', desc: '2,000 kcal', test: (t) => t.kcal >= 2000 },
-    { icon: '🏆', name: 'Beast mode', desc: '30 workouts', test: (t) => t.total >= 30 }
+    { icon: I.sprout, name: 'First step', desc: '1 workout', test: (t) => t.total >= 1 },
+    { icon: I.flameDt, name: 'On fire', desc: '3-day streak', test: (t) => t.best >= 3 },
+    { icon: I.boltDt, name: 'Unstoppable', desc: '7-day streak', test: (t) => t.best >= 7 },
+    { icon: I.muscle, name: 'Committed', desc: '10 workouts', test: (t) => t.total >= 10 },
+    { icon: I.target, name: 'Donut melter', desc: '2,000 kcal', test: (t) => t.kcal >= 2000 },
+    { icon: I.trophy, name: 'Beast mode', desc: '30 workouts', test: (t) => t.total >= 30 }
   ];
 
   function heatmap() {
@@ -867,7 +839,7 @@
     };
 
     let html = '<header class="top"><div><p class="eyebrow">Keep the fire burning</p><h1 class="title">Progress</h1></div>' +
-      '<div class="freeze-chip" title="Streak Freezes">❄️ ' + (S.freezes || 0) + '</div></header>';
+      '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div></header>';
 
     html += '<div class="seg3 prog-tabs">' +
       '<button class="' + (progTab === 'overview' ? 'on' : '') + '" data-action="progTab" data-v="overview">' + L('Overview', 'Bilan') + '</button>' +
@@ -891,10 +863,10 @@
       html += '<h2 class="section-title">Advanced stats</h2>' + advancedStats();
 
       html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
-        BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : '') + '"><div class="em">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
+        BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : 'locked') + '"><div class="em badge-icon">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
     } else if (progTab === 'body') {
       html += '<section class="card stat" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><p class="eyebrow">Weight</p><p class="big">' + (+cur).toFixed(1) + '<small> kg</small></p></div>' +
-        '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + (diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg</p><p class="muted small">' + (S.profile.goalWeight ? (toGoal > 0 ? toGoal.toFixed(1) + ' kg to goal' : 'Goal reached 🎉') : '') + '</p></div></div>' +
+        '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + (diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg</p><p class="muted small">' + (S.profile.goalWeight ? (toGoal > 0 ? toGoal.toFixed(1) + ' kg to goal' : L('Goal reached', 'Objectif atteint')) : '') + '</p></div></div>' +
         weightChart() +
         '<div class="weight-log"><input class="input" id="wt-input" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="Today\'s weight (kg)" value=""><button class="btn btn-accent" data-action="logWeight">Log</button></div></section>';
 
@@ -903,11 +875,11 @@
         '<div class="meas-grid">' + mBox('Waist', 'waist', true) + mBox('Chest', 'chest', false) + mBox('Arms', 'arms', false) + mBox('Thighs', 'thighs', false) + '</div></section>';
     } else {
       if (!S.history.length) {
-        html += '<div class="card empty">Your finished workouts will show up here.<br>Go crush your first one 💪</div>';
+        html += '<div class="card empty">Your finished workouts will show up here.<br>' + L('Go crush your first one', 'Va écraser ta première') + '</div>';
       } else {
         html += '<div class="hist">' + S.history.slice(0, 30).map((h) => {
           const d = new Date(h.date);
-          return '<div class="card hist-item"><div class="hist-em">' + (h.feeling != null ? FEEL[h.feeling].e : '✅') + '</div><div class="hist-body"><b><i class="place-dot" style="background:var(--' + h.place + ')"></i>' + esc(h.name) + '</b>' +
+          return '<div class="card hist-item"><div class="hist-em">' + (h.feeling != null ? FEEL[h.feeling].e : I.checkCircle) + '</div><div class="hist-body"><b><i class="place-dot" style="background:var(--' + h.place + ')"></i>' + esc(h.name) + '</b>' +
             '<span>' + d.toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + mmss(h.duration) + ' · ' + h.kcal + ' kcal</span></div>' +
             '<button class="icon-btn sm" data-action="delHist" data-id="' + h.id + '" aria-label="Delete">' + I.trash + '</button></div>';
         }).join('') + '</div>';
@@ -957,25 +929,29 @@
       const initials = (p.name || 'N').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'N';
       const avShow = p.avatar || initials;
       const lvlMap = { beginner: L('Beginner', 'Débutant'), intermediate: L('Intermediate', 'Intermédiaire'), advanced: L('Advanced', 'Avancé') };
-      const goalMap = {
-        cut: L('🔥 Lose fat', '🔥 Sèche'),
-        muscle: L('💪 Build muscle', '💪 Muscle'),
-        fit: L('⚡ Fitness', '⚡ Forme'),
-        strength: L('🏋️ Strength', '🏋️ Force')
+      const goalMeta = {
+        cut: { ic: 'flameDt', label: L('Lose fat', 'Sèche') },
+        muscle: { ic: 'muscle', label: L('Build muscle', 'Muscle') },
+        fit: { ic: 'boltDt', label: L('Fitness', 'Forme') },
+        strength: { ic: 'barbell', label: L('Strength', 'Force') }
       };
       const curLvl = p.level || 'intermediate';
       const curGoal = p.goalType || 'fit';
+      const gCur = goalMeta[curGoal] || goalMeta.fit;
       const badgeCount = BADGES.filter((b) => b.test(t)).length;
       const prCount = Object.keys(S.prs || {}).length;
       const wg = clamp(Math.round(p.waterGoal) || 8, 4, 20);
+      const avMap = { bolt: 'boltDt', flame: 'flameDt', target: 'target', rocket: 'rocket', trophy: 'trophy', crown: 'crown' };
+      const avKey = avMap[p.avatar] ? avMap[p.avatar] : null;
+      const avHtml = avKey ? I[avKey] : (p.avatar ? esc(p.avatar) : esc(initials));
 
       // Athlete ID Hero Card
       html += '<section class="card me-hero">' +
         '<div class="me-id-row">' +
-          '<div class="me-avatar' + (p.avatar ? ' is-em' : '') + '">' + esc(avShow) + '</div>' +
+          '<div class="me-avatar' + (p.avatar ? ' is-em' : '') + '">' + avHtml + '</div>' +
           '<div class="me-id-meta">' +
             '<h2 class="me-name">' + esc(p.name || 'Nathan') + '</h2>' +
-            '<p class="me-sub">' + esc(lvlMap[curLvl] || lvlMap.intermediate) + ' · ' + esc(goalMap[curGoal] || goalMap.fit) + '</p>' +
+            '<p class="me-sub">' + esc(lvlMap[curLvl] || lvlMap.intermediate) + ' · ' + ic(gCur.ic, 'ic-accent ic-gap') + esc(gCur.label) + '</p>' +
             (p.bio ? '<p class="me-bio">“' + esc(p.bio) + '”</p>' : '') +
           '</div>' +
           '<div class="me-spark" title="Spark">' + mascotSVG('happy') + '</div>' +
@@ -992,17 +968,17 @@
 
       // Identity & Biometrics
       const avatars = [
-        { id: '', label: initials },
-        { id: '⚡', label: '⚡' },
-        { id: '🔥', label: '🔥' },
-        { id: '🦁', label: '🦁' },
-        { id: '🚀', label: '🚀' },
-        { id: '🏆', label: '🏆' }
+        { id: '', label: esc(initials), title: initials },
+        { id: 'bolt', label: I.boltDt, title: 'Bolt' },
+        { id: 'flame', label: I.flameDt, title: 'Flame' },
+        { id: 'target', label: I.target, title: 'Target' },
+        { id: 'rocket', label: I.rocket, title: 'Rocket' },
+        { id: 'trophy', label: I.trophy, title: 'Trophy' }
       ];
       html += '<h2 class="section-title">' + L('Identity & Biometrics', 'Identité & Biométrie') + '</h2>' +
         '<section class="card settings-card pad">' +
         '<div class="field"><span>' + L('Avatar', 'Avatar') + '</span><div class="me-av-row">' +
-        avatars.map((a) => '<button type="button" class="me-av-opt' + ((p.avatar || '') === a.id ? ' on' : '') + '" data-action="setAvatar" data-v="' + esc(a.id) + '">' + esc(a.label) + '</button>').join('') +
+        avatars.map((a) => '<button type="button" class="me-av-opt' + ((p.avatar || '') === a.id ? ' on' : '') + '" data-action="setAvatar" data-v="' + esc(a.id) + '" aria-label="' + esc(a.title) + '">' + a.label + '</button>').join('') +
         '</div></div>' +
         '<label class="field"><span>' + L('Name', 'Prénom') + '</span><input class="input" data-bind="profile.name" value="' + esc(p.name) + '"></label>' +
         '<label class="field"><span>' + L('Personal motto', 'Devise / Bio') + '</span><input class="input" maxlength="60" placeholder="' + L('e.g. Discipline > Motivation', 'ex. Discipline > Motivation') + '" data-bind="profile.bio" value="' + esc(p.bio || '') + '"></label>' +
@@ -1019,7 +995,7 @@
       html += '<h2 class="section-title">' + L('Goals & Level', 'Objectifs & Niveau') + '</h2>' +
         '<section class="card settings-card pad">' +
         '<div class="field"><span>' + L('Primary goal', 'Objectif principal') + '</span><div class="me-goal-grid">' +
-        Object.keys(goalMap).map((k) => '<button type="button" class="me-goal-btn' + (curGoal === k ? ' on' : '') + '" data-action="setGoalType" data-v="' + k + '">' + goalMap[k] + '</button>').join('') +
+        Object.keys(goalMeta).map((k) => '<button type="button" class="me-goal-btn' + (curGoal === k ? ' on' : '') + '" data-action="setGoalType" data-v="' + k + '">' + I[goalMeta[k].ic] + '<span>' + goalMeta[k].label + '</span></button>').join('') +
         '</div></div>' +
         '<div class="field"><span>' + L('Fitness level', 'Niveau sportif') + '</span><div class="seg3">' +
         Object.keys(lvlMap).map((k) => '<button type="button" class="' + (curLvl === k ? 'on' : '') + '" data-action="setLevel" data-v="' + k + '">' + lvlMap[k] + '</button>').join('') +
@@ -1035,7 +1011,7 @@
         '<div class="me-mile-grid">' +
           '<div><span class="eyebrow">Badges</span><b>' + badgeCount + '<small>/' + BADGES.length + '</small></b></div>' +
           '<div><span class="eyebrow">' + L('Records', 'Records') + '</span><b>' + prCount + '</b></div>' +
-          '<div><span class="eyebrow">' + L('Freezes', 'Gels') + '</span><b>❄️ ' + (S.freezes || 0) + '</b></div>' +
+          '<div><span class="eyebrow">' + L('Freezes', 'Gels') + '</span><b>' + I.snowflake + (S.freezes || 0) + '</b></div>' +
         '</div>' +
         '<button class="btn btn-soft wide" data-action="goProgress">' + L('Open full Progress →', 'Voir tous mes Progrès →') + '</button></section>';
     } else if (meTab === 'settings') {
@@ -1053,18 +1029,18 @@
       html += '<h2 class="section-title">' + L('Training & Visuals', 'Entraînement & Visuels') + '</h2><section class="card settings-card">' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Guided vs Pro Control', 'Mode Guidé vs Contrôle Pro') + '</b><span>' +
         L('Pro unlocks custom exercises, notes, tempo, supersets & live kg/reps logging.', 'Pro débloque les exos perso, notes, tempo, supersets et saisie kg/reps en séance.') + '</span></div>' +
-        '<div class="seg small ' + (isPro ? 'is-right' : '') + '"><button class="' + (!isPro ? 'on' : '') + '" data-action="proMode" data-v="0">🧭 Guided</button><button class="' + (isPro ? 'on' : '') + '" data-action="proMode" data-v="1">🎛️ Pro</button><i class="seg-thumb"></i></div></div>' +
+        '<div class="seg small ' + (isPro ? 'is-right' : '') + '"><button class="' + (!isPro ? 'on' : '') + '" data-action="proMode" data-v="0">' + I.compass + L('Guided', 'Guidé') + '</button><button class="' + (isPro ? 'on' : '') + '" data-action="proMode" data-v="1">' + I.sliders + L('Pro', 'Pro') + '</button><i class="seg-thumb"></i></div></div>' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Exercise visuals</b><span>Switch between clean minimal figures and sculpted anatomy with active muscles.</span></div>' +
-        '<div class="seg small ' + (isAnat ? 'is-right' : '') + '"><button class="' + (!isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="classic">🏃 Minimal</button><button class="' + (isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="anatomy">🧬 Anatomy</button><i class="seg-thumb"></i></div></div>' +
+        '<div class="seg small ' + (isAnat ? 'is-right' : '') + '"><button class="' + (!isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="classic">' + I.runner + L('Minimal', 'Épuré') + '</button><button class="' + (isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="anatomy">' + I.dna + L('Anatomy', 'Anatomie') + '</button><i class="seg-thumb"></i></div></div>' +
         '<div class="toggle-row" style="display:block"><label class="field" style="margin:0"><span>Default rest for new exercises (sec)</span><input class="input" type="number" min="0" max="300" step="5" inputmode="numeric" data-bind="settings.defaultRest" value="' + s.defaultRest + '"></label></div></section>';
 
       // Coach & Audio
       html += '<h2 class="section-title">' + L('Coach & Audio', 'Coach & Audio') + '</h2><section class="card settings-card">' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Spark\'s personality</b><span>How your mini coach talks to you</span></div>' +
         '<div class="seg3">' +
-        '<button class="' + (cStyle === 'friendly' ? 'on' : '') + '" data-action="coachStyle" data-v="friendly">😊 Friendly</button>' +
-        '<button class="' + (cStyle === 'strict' ? 'on' : '') + '" data-action="coachStyle" data-v="strict">🫡 Strict</button>' +
-        '<button class="' + (cStyle === 'funny' ? 'on' : '') + '" data-action="coachStyle" data-v="funny">😂 Funny</button></div></div>' +
+        '<button class="' + (cStyle === 'friendly' ? 'on' : '') + '" data-action="coachStyle" data-v="friendly">' + I.smile + L('Friendly', 'Sympa') + '</button>' +
+        '<button class="' + (cStyle === 'strict' ? 'on' : '') + '" data-action="coachStyle" data-v="strict">' + I.strict + L('Strict', 'Strict') + '</button>' +
+        '<button class="' + (cStyle === 'funny' ? 'on' : '') + '" data-action="coachStyle" data-v="funny">' + I.funny + L('Funny', 'Drôle') + '</button></div></div>' +
         '<div class="toggle-row"><div><b>Voice coach</b><span>Announces exercises, sets and rest</span></div>' + sw('settings.voice', s.voice) + '</div>' +
         voicePicker() +
         '<div class="toggle-row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Speech speed</b><span id="rate-val">' + (+s.rate).toFixed(1) + '×</span></div><input type="range" min="0.6" max="1.4" step="0.1" data-bind="settings.rate" value="' + s.rate + '"></div>' +
@@ -1082,7 +1058,7 @@
       html += '<h2 class="section-title">' + L('Language & Reminders', 'Langue & Rappels') + '</h2><section class="card settings-card">' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div>' +
         '<div class="toggle-row" style="display:grid;gap:10px"><label class="field" style="margin:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
-        '<button class="btn btn-soft" data-action="enableNotif">🔔 Enable notifications</button></div></section>';
+        '<button class="btn btn-soft" data-action="enableNotif">' + I.bell + L('Enable notifications', 'Activer les notifications') + '</button></div></section>';
     } else {
       // Other: Appearance & Spark, Data & Backup, Install, About
       html += '<h2 class="section-title">Themes & Spark</h2><section class="card settings-card">' +
@@ -1092,14 +1068,14 @@
           const on = (s.theme || 'default') === th.id;
           return '<button class="swatch ' + (on ? 'on ' : '') + (unlocked ? '' : 'locked') + '" data-action="setTheme" data-v="' + th.id + '">' +
             '<span class="sw-dot" style="background:linear-gradient(135deg,' + th.sw[0] + ',' + th.sw[1] + ')"></span>' +
-            '<b>' + th.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + th.xp + ' XP') + '</small></button>';
+            '<b>' + th.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : I.lock + th.xp + ' XP') + '</small></button>';
         }).join('') + '</div></div>' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Spark outfit</b><span>Unlock with XP as you level up</span></div>' +
         '<div class="swatch-row">' + OUTFITS.map((of) => {
           const unlocked = (S.xp || 0) >= of.xp;
           const on = (s.outfit || 'none') === of.id;
           return '<button class="swatch ' + (on ? 'on ' : '') + (unlocked ? '' : 'locked') + '" data-action="setOutfit" data-v="' + of.id + '">' +
-            '<span class="sw-em">' + of.icon + '</span><b>' + of.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + of.xp + ' XP') + '</small></button>';
+            '<span class="sw-em">' + of.icon + '</span><b>' + of.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : I.lock + of.xp + ' XP') + '</small></button>';
         }).join('') + '</div></div></section>';
 
       html += '<h2 class="section-title">' + L('Data & Backup', 'Données & Sauvegarde') + '</h2><section class="card settings-card pad" style="display:grid;gap:10px">' +
@@ -1114,7 +1090,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.13 · built for Nathan · 2027</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.14 · ' + L('built for Nathan · 2027', 'conçu pour Nathan · 2027') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('100% offline-first PWA · Local-only private data · 40 exercises.', 'PWA 100% hors-ligne · Données privées locales · 40 exercices.') + '</p></section>';
     }
 
