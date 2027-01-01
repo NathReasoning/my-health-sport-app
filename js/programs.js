@@ -34,22 +34,51 @@
       desc: { en: 'Quick daily core blasts to strengthen abs & back.', fr: 'Séances gainage rapides pour bétonner abdos et dos.' },
       schedule: { 0: 'home-core', 1: 'home-core', 2: 'rest', 3: 'home-core', 4: 'home-core', 5: 'home-core', 6: 'rest' },
       seq: ['home-core']
+    },
+    {
+      id: 'upper-lower-6w', icon: '💪', place: 'gym', weeks: 6, perWeek: 4,
+      level: { en: 'Intermediate', fr: 'Intermédiaire' },
+      name: { en: 'Upper / Lower Hypertrophy', fr: 'Hypertrophie Upper / Lower' },
+      desc: { en: 'Classic gym strength split balancing upper push/pull & lower volume.', fr: 'Split salle classique équilibrant volume haut du corps et jambes.' },
+      schedule: { 0: 'gym-push', 1: 'gym-legs', 2: 'rest', 3: 'gym-pull', 4: 'rest', 5: 'gym-full', 6: 'rest' },
+      seq: ['gym-push', 'gym-legs', 'gym-pull', 'gym-full']
+    },
+    {
+      id: 'hybrid-cut-4w', icon: '🔥', place: 'gym', weeks: 4, perWeek: 4,
+      level: { en: 'Intermediate', fr: 'Intermédiaire' },
+      name: { en: 'Gym Hybrid Cut', fr: 'Sèche Hybride Salle' },
+      desc: { en: 'Dumbbells & cables paired with calibrated treadmill & rower cardio.', fr: 'Musculation salle combinée au tapis incliné et rameur calibrés.' },
+      schedule: { 0: 'gym-full', 1: 'machine:treadmill', 2: 'rest', 3: 'gym-legs', 4: 'rest', 5: 'machine:rower', 6: 'rest' },
+      seq: ['gym-full', 'machine:treadmill', 'gym-legs', 'machine:rower']
+    },
+    {
+      id: 'cardio-engine-4w', icon: '🫀', place: 'gym', weeks: 4, perWeek: 3,
+      level: { en: 'All levels', fr: 'Tous niveaux' },
+      name: { en: 'Cardio Engine (Machines)', fr: 'Moteur Cardio Machines' },
+      desc: { en: 'Structured aerobic progression on treadmill, bike & stair climber.', fr: 'Progression aérobie structurée sur tapis, vélo et escalier.' },
+      schedule: { 0: 'machine:treadmill', 1: 'rest', 2: 'machine:bike', 3: 'rest', 4: 'machine:stair', 5: 'rest', 6: 'rest' },
+      seq: ['machine:treadmill', 'machine:bike', 'machine:stair']
     }
   ];
 
-  function get(id) {
-    return LIST.find(function (p) { return p.id === id; }) || null;
+  function all(customList) {
+    return LIST.concat(Array.isArray(customList) ? customList : []);
   }
 
-  function progress(progState) {
+  function get(id, customList) {
+    return all(customList).find(function (p) { return p.id === id; }) || null;
+  }
+
+  function progress(progState, customList) {
     if (!progState || !progState.id) return null;
-    var prog = get(progState.id);
+    var prog = get(progState.id, customList);
     if (!prog) return null;
     var completed = Math.max(0, progState.completed || 0);
     var total = prog.weeks * prog.perWeek;
     var week = Math.min(prog.weeks, Math.floor(completed / prog.perWeek) + 1);
     var pct = Math.min(100, Math.round((completed / total) * 100));
-    var nextWorkoutId = prog.seq[completed % prog.seq.length];
+    var seq = Array.isArray(prog.seq) && prog.seq.length ? prog.seq : ['rest'];
+    var nextWorkoutId = seq[completed % seq.length];
     var finished = completed >= total;
     return { prog: prog, completed: completed, total: total, week: week, pct: pct, nextWorkoutId: nextWorkoutId, finished: finished };
   }
@@ -107,6 +136,7 @@
 
   window.PROGRAMS = {
     LIST: LIST,
+    all: all,
     get: get,
     progress: progress,
     suggestProgression: suggestProgression,
