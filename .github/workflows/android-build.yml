@@ -50,7 +50,8 @@ jobs:
             @capacitor/app@^7 \
             @capacitor/status-bar@^7 \
             @capacitor/splash-screen@^7 \
-            @capacitor/haptics@^7
+            @capacitor/haptics@^7 \
+            @capacitor-community/text-to-speech@^6
           npm install --no-audit --no-fund -D @capacitor/cli@^7
 
       - name: Sync web assets to www/
