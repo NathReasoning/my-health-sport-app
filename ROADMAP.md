@@ -17,16 +17,16 @@
 - **Body Measurements**: waist, chest, arms & thighs tracking with deltas
 - **Post-Workout English Mini-Quiz**: 3 quick questions to lock in vocabulary (+25 XP)
 
-## V3 — Pro Workout Experience (Planned)
-- **100% Sport & Santé Focus**: remove English-learning modules (Word of the Day & English Quiz) and replace the 3rd daily quest with a pure sport/health habit
-- **Full Bilingual App (FR / EN)**: switch the entire app interface and coach between Français and English
-- **Natural Voice Coach**: replace robotic browser TTS with high-quality natural voice audio (FR & EN)
-- **Spotify / Music integration**: quick playlist launcher & audio-friendly coach ducking
-- **Guided Warm-up & Stretching**: 3-min pre-workout & post-workout routines
-- **Expanded Library (~40 exercises)**: low-impact / no-jump home cardio, more dumbbell & core moves
-- **Weekly Planner & Reminders**: assign workouts to weekdays
-- **Advanced Stats**: total volume lifted (kg/reps), muscle-group balance, per-exercise PR charts, month-over-month comparison
-- **Unlockable Themes & Coach Outfits** using earned XP
+## V3 — Pro Workout Experience ✅
+- **100% Sport & Santé Focus**: removed English-learning modules (Word of the Day & English Quiz) and replaced the 3rd daily quest with logging weight/measurements
+- **Full Bilingual App (FR / EN)**: switch the entire app interface, exercises, and coach between Français and English
+- **Improved Voice Coach**: smart natural-voice ranking (Neural/Enhanced/Premium/Google voices) + in-app voice selector per language
+- **Spotify / Music Launcher**: paste your Spotify/YouTube Music/Apple Music playlist link and open the compact player right from a workout
+- **Guided Warm-up & Stretching**: 3-min pre-workout warm-up & post-workout stretch routines (with 1-tap launch on Today & post-workout screen)
+- **Expanded Library (40 exercises, 11 presets)**: low-impact / no-jump home cardio, more dumbbell, core & mobility moves with animated SVG figures
+- **Weekly Planner & Reminders**: assign workouts or rest days to each weekday + optional daily reminder notifications
+- **Advanced Stats**: total volume lifted (kg/t), muscle-group balance bars, personal records (PRs), month-over-month comparison
+- **Unlockable Themes & Spark Outfits**: 5 app color themes & 5 Spark mascot outfits unlocked automatically with XP
 
 ## V4 — Play Store & Cloud (Planned)
 - Cloud sync & user accounts (Firebase)
