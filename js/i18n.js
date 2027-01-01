@@ -65,7 +65,7 @@
     'Install on your phone': 'Installer sur ton téléphone', 'iPhone: Safari → Share →': 'iPhone : Safari → Partager →',
     'Add to Home Screen': "Sur l'écran d'accueil", 'Android: Chrome → ⋮ →': 'Android : Chrome → ⋮ →', 'Install app': "Installer l'application",
     'It works offline once installed.': 'Fonctionne hors ligne une fois installée.',
-    'My Health Sport v3.7 · built for Nathan · 2027': 'My Health Sport v3.7 · fait pour Nathan · 2027',
+    'My Health Sport v3.8 · built for Nathan · 2027': 'My Health Sport v3.8 · fait pour Nathan · 2027',
     // info sheet / editor
     'Listen (EN)': 'Écouter', 'Listen': 'Écouter', 'Got it': 'Compris',
     'Edit workout': 'Modifier la séance', 'Save': 'Enregistrer', 'e.g. Morning Shred': 'ex. Brûle-graisse du matin',
@@ -142,7 +142,34 @@
     'Music volume': 'Volume musique',
     'Open on YouTube': 'Ouvrir sur YouTube',
     'Background audio waves': 'Vagues audio (arrière-plan)',
-    'Press back again to exit': 'Appuie encore pour quitter'
+    'Press back again to exit': 'Appuie encore pour quitter',
+    // V3.8: programs, auto-progression & Pro Control
+    'Training mode': "Mode d'entraînement",
+    'Guided': 'Guidé',
+    '🧭 Guided': '🧭 Guidé',
+    'Pro': 'Pro',
+    '🎛️ Pro': '🎛️ Pro',
+    'Programs': 'Programmes',
+    'Guided programs': 'Programmes guidés',
+    'Active program': 'Programme actif',
+    'Start program': 'Démarrer ce programme',
+    'Leave program': 'Quitter le programme',
+    'Create custom exercise': 'Créer un exercice',
+    'Custom exercise': 'Exercice personnalisé',
+    'Uses weight (kg)': 'Utilise une charge (kg)',
+    'Animation style': "Style d'animation",
+    'Personal note': 'Note perso',
+    'Superset with next': 'Superset avec le suivant',
+    'Apply': 'Appliquer',
+    'Both': 'Les deux',
+    'Form cue (optional)': 'Consigne (optionnel)',
+    'Default value': 'Valeur par défaut',
+    'Default weight (kg)': 'Charge par défaut (kg)',
+    'Group': 'Groupe',
+    'Type': 'Type',
+    'Custom': 'Perso',
+    '🧘 Stretch 3 min': '🧘 Étirements 3 min',
+    '🔥 Warm-up 3 min': '🔥 Échauffement 3 min'
   };
 
   /* ---------- pattern rules (applied to each " · " piece) ---------- */
