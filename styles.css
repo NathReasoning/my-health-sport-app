@@ -2653,3 +2653,656 @@ button.mascot-wrap:active { transform: scale(0.92); }
 }
 .prog-slot-btn:active { transform: scale(0.95); }
 
+/* ================= Spark IA (V4.1 Apple × SpaceX Hybrid Chat) ================= */
+.coach-acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.spark-ai-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), rgba(255, 255, 255, 0.04));
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.2s var(--ease-spring), border-color 0.2s var(--ease);
+}
+.spark-ai-pill .i { width: 13px; height: 13px; color: var(--accent); }
+.spark-ai-pill:active { transform: scale(0.94); }
+
+/* Floating Spark IA Button */
+.spark-fab {
+  position: fixed;
+  right: max(16px, calc(50% - 224px));
+  bottom: calc(90px + var(--safe-b));
+  z-index: 32;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, rgba(24, 31, 44, 0.92), rgba(10, 14, 21, 0.94));
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 14px 32px -10px rgba(0, 0, 0, 0.85),
+    0 0 24px -6px color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: transform 0.3s var(--ease-pop), opacity 0.24s var(--ease);
+  animation: saiFloat 4.2s ease-in-out infinite;
+}
+.spark-fab:active { transform: scale(0.91); }
+.spark-fab-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 24px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: saiHalo 3.2s var(--ease) infinite;
+}
+.spark-fab-ico { width: 38px; height: 38px; display: block; }
+.spark-fab-ico svg { width: 100%; height: 100%; }
+.spark-fab-tag {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 22px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--accent) 80%, transparent);
+  border: 1.5px solid var(--bg);
+}
+body.has-layer .spark-fab {
+  opacity: 0;
+  transform: translateY(18px) scale(0.76);
+  pointer-events: none;
+  animation: none;
+}
+@keyframes saiFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes saiHalo {
+  0% { transform: scale(0.92); opacity: 0.65; }
+  70%, 100% { transform: scale(1.18); opacity: 0; }
+}
+
+/* Full-screen Spark IA Chat Layer */
+.layer-sparkai {
+  overflow: hidden;
+  background:
+    radial-gradient(95% 42% at 50% -10%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 65%),
+    var(--bg);
+}
+.sai-shell {
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.sai-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(12px + var(--safe-t)) 14px 12px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  border-bottom: 1px solid var(--line);
+  z-index: 5;
+}
+.sai-head-id { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
+.sai-head-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--line-2));
+  box-shadow: 0 0 18px -6px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.sai-head-av svg { width: 28px; height: 28px; }
+.sai-head-txt { display: grid; min-width: 0; line-height: 1.18; }
+.sai-head-txt b {
+  font-family: var(--display);
+  font-size: 15.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.sai-beta {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.sai-head-txt small {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sai-head-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+.sai-act-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line-2);
+  background: var(--card);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.16s var(--ease-spring);
+}
+.sai-act-toggle .i { width: 14px; height: 14px; color: var(--accent); }
+.sai-act-toggle.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+.sai-act-toggle.on .i { color: var(--accent-ink); }
+.sai-act-toggle:active { transform: scale(0.94); }
+
+/* Prebuilt Actions Drawer */
+.sai-drawer {
+  display: none;
+  flex: none;
+  max-height: 52dvh;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--line-2);
+  z-index: 4;
+}
+.sai-drawer.open { display: block; animation: saiDrawerIn 0.28s var(--ease-spring); }
+@keyframes saiDrawerIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+.sai-drawer-in { padding: 12px 14px 14px; }
+.sai-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.sai-drawer-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+}
+.sai-drawer-close .i { width: 14px; height: 14px; }
+.sai-cat-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  scrollbar-width: none;
+}
+.sai-cat-row::-webkit-scrollbar { display: none; }
+.sai-cat {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  transition: all 0.2s var(--ease);
+}
+.sai-cat.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+.sai-preset-grid { display: grid; gap: 7px; }
+.sai-preset {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--rim);
+  transition: transform 0.16s var(--ease-spring), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.sai-preset:active { transform: scale(0.975); background: var(--card-hi); border-color: var(--line-hi); }
+.sai-preset-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sai-preset-ic .i { width: 17px; height: 17px; }
+.sai-preset-body { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.sai-preset-body b { font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
+.sai-preset-body small { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+.sai-preset-tag {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 999px;
+}
+.sai-preset-tag.is-act { background: var(--accent-soft); color: var(--accent); }
+.sai-preset-tag.is-adv { background: rgba(92, 200, 255, 0.14); color: #7dd3fc; }
+
+/* Message Feed */
+.sai-feed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overscroll-behavior: contain;
+}
+.sai-welcome {
+  margin: auto 0;
+  text-align: center;
+  padding: 16px 8px 10px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  animation: saiMsgIn 0.42s var(--ease-spring);
+}
+.sai-welcome-fig {
+  width: 82px;
+  height: 82px;
+  border-radius: 26px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%), var(--card);
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line-2));
+  box-shadow: var(--rim), 0 18px 40px -14px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.sai-welcome-fig svg { width: 60px; height: 60px; }
+.sai-welcome h3 { font-family: var(--display); font-size: 22px; font-weight: 800; letter-spacing: -0.025em; }
+.sai-welcome p { max-width: 320px; line-height: 1.45; }
+.sai-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 2px 0 4px;
+}
+.sai-trust-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-2);
+}
+.sai-trust-row .i { width: 13px; height: 13px; color: var(--accent); }
+.sai-quick-starts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+.sai-qcard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 12px;
+  min-width: 0;
+  text-align: left;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--rim);
+  transition: transform 0.16s var(--ease-spring), border-color 0.2s var(--ease);
+}
+.sai-qcard:active { transform: scale(0.96); border-color: var(--accent); }
+.sai-qcard-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sai-qcard-ic .i { width: 16px; height: 16px; }
+.sai-qcard b { font-size: 12.5px; font-weight: 700; line-height: 1.28; color: var(--text); }
+
+/* Chat Bubbles */
+.sai-msg {
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  animation: saiMsgIn 0.28s var(--ease-spring);
+}
+@keyframes saiMsgIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.sai-msg.is-user { justify-content: flex-end; }
+.sai-msg.is-user .sai-bubble {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 18px 18px 5px 18px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent));
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.sai-av {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-top: 2px;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+}
+.sai-av svg { width: 22px; height: 22px; }
+.sai-col { display: grid; gap: 7px; flex: 1; min-width: 0; max-width: calc(100% - 38px); }
+.sai-msg.is-spark .sai-bubble {
+  position: relative;
+  padding: 11px 36px 11px 14px;
+  border-radius: 6px 18px 18px 18px;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--rim);
+  font-size: 13.8px;
+  line-height: 1.48;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.sai-speak-btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+.sai-speak-btn .i { width: 13px; height: 13px; }
+.sai-speak-btn:active { color: var(--accent); transform: scale(0.9); }
+
+/* Typing Wave */
+.sai-msg.is-spark .sai-bubble.sai-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 13px 16px;
+  width: fit-content;
+}
+.sai-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--accent);
+  animation: saiWave 1.1s ease-in-out infinite;
+}
+.sai-typing i:nth-child(2) { animation-delay: 0.16s; opacity: 0.75; }
+.sai-typing i:nth-child(3) { animation-delay: 0.32s; opacity: 0.5; }
+@keyframes saiWave {
+  0%, 100% { transform: translateY(0); opacity: 0.4; }
+  50% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* 2-Step Action Confirmation Card */
+.sai-act {
+  border-radius: 16px;
+  padding: 12px 13px;
+  background: color-mix(in srgb, var(--surface) 92%, #fff 4%);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--rim);
+  display: grid;
+  gap: 7px;
+}
+.sai-act.is-pending { border-color: color-mix(in srgb, var(--accent) 44%, transparent); }
+.sai-act.is-awaiting { border-color: rgba(245, 158, 11, 0.55); background: color-mix(in srgb, #f59e0b 8%, var(--surface)); }
+.sai-act.is-confirmed { border-color: rgba(52, 211, 153, 0.45); background: color-mix(in srgb, #34d399 9%, var(--surface)); }
+.sai-act.is-reverted, .sai-act.is-cancelled { opacity: 0.78; }
+.sai-act-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sai-act-badge {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sai-act.is-awaiting .sai-act-badge { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.sai-act.is-confirmed .sai-act-badge { background: rgba(52, 211, 153, 0.2); color: #34d399; }
+.sai-act.is-reverted .sai-act-badge, .sai-act.is-cancelled .sai-act-badge { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+.sai-act-title { font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.25; }
+.sai-act-list {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 12.2px;
+  color: var(--muted);
+}
+.sai-act-list li { position: relative; padding-left: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.sai-act-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--accent);
+}
+.sai-act-note { font-size: 11.5px; color: #fcd34d; line-height: 1.35; font-weight: 600; }
+.sai-act-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+.sai-act-btns .btn { height: 38px; font-size: 12.5px; padding: 0 10px; justify-content: center; gap: 5px; }
+.sai-act-btns .btn .i { width: 14px; height: 14px; }
+
+/* Follow-up & Quick Chips */
+.sai-followups { display: flex; flex-wrap: wrap; gap: 6px; }
+.sai-chips {
+  flex: none;
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 6px 14px 8px;
+  scrollbar-width: none;
+}
+.sai-chips::-webkit-scrollbar { display: none; }
+.sai-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.15s var(--ease-spring), border-color 0.2s var(--ease);
+}
+.sai-chip .i { width: 13px; height: 13px; color: var(--accent); }
+.sai-chip:active { transform: scale(0.95); border-color: var(--accent); }
+
+/* Live Autocomplete Tray */
+.sai-suggest {
+  flex: none;
+  margin: 0 12px 8px;
+  padding: 6px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line-2));
+  box-shadow: var(--rim), 0 -8px 28px rgba(0, 0, 0, 0.45);
+  display: grid;
+  gap: 4px;
+  animation: saiSugUp 0.18s var(--ease-spring);
+}
+@keyframes saiSugUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.sai-sug-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 11px;
+  min-width: 0;
+  transition: background 0.15s var(--ease);
+}
+.sai-sug-row:active { background: rgba(255, 255, 255, 0.08); }
+.sai-sug-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sai-sug-ic .i { width: 15px; height: 15px; }
+.sai-sug-txt { display: grid; flex: 1; min-width: 0; }
+.sai-sug-txt b { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sai-sug-txt small { font-size: 10.5px; color: var(--muted); }
+.sai-sug-arr { color: var(--muted); font-size: 13px; flex: none; }
+
+/* Frosted Bottom Composer */
+.sai-composer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px calc(12px + var(--safe-b));
+  padding: 7px 7px 7px 7px;
+  border-radius: 22px;
+  background: rgba(16, 21, 30, 0.88);
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--rim), 0 12px 32px -12px rgba(0, 0, 0, 0.85);
+}
+.sai-comp-bolt {
+  width: 38px;
+  height: 38px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--accent);
+  transition: transform 0.16s var(--ease-spring), background 0.2s var(--ease);
+}
+.sai-comp-bolt.on { background: var(--accent); color: var(--accent-ink); }
+.sai-comp-bolt:active { transform: scale(0.92); }
+.sai-composer input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font-size: 14.5px;
+  padding: 0 4px;
+}
+.sai-composer input::placeholder { color: var(--dim); }
+.sai-send {
+  width: 40px;
+  height: 38px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  transition: transform 0.18s var(--ease-pop), background 0.22s var(--ease), color 0.22s var(--ease);
+}
+.sai-send .i { width: 17px; height: 17px; }
+.sai-send.ready {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.sai-send:active { transform: scale(0.91); }
+
+
