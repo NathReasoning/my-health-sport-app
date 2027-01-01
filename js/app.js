@@ -23,6 +23,16 @@
 
   const I = window.ICONS || {};
   const ic = (k, cls) => '<span class="ic' + (cls ? ' ' + cls : '') + '">' + (I[k] || '') + '</span>';
+  const rankIcon = (idx) => ic(['sprout', 'flameDt', 'boltDt', 'shield', 'award', 'crown'][idx] || 'sprout', 'ic-accent ic-gap');
+  const PROG_IC_MAP = { 'fit-4w': 'sprout', 'burn-4w': 'flameDt', 'muscle-6w': 'barbell', 'core-3w': 'boltDt' };
+  const progIcon = (id) => I[PROG_IC_MAP[id] || 'boltDt'] || I.boltDt;
+  function recSummary(rec) {
+    const hasFat = rec.zoneList.some((z) => z.status === 'fatigued');
+    if (rec.overall < 50) return { cls: 'is-fat', lbl: L('Fatigued', 'Fatigué') };
+    if (hasFat) return { cls: 'is-rec', lbl: L('Partial', 'Partiel') };
+    if (rec.overall < 75) return { cls: 'is-rec', lbl: L('Recovering', 'Récup.') };
+    return { cls: 'is-fresh', lbl: L('Ready', 'Prêt') };
+  }
 
   /* ================= state ================= */
   const KEY = 'mhs.v1';
@@ -579,13 +589,13 @@
       '<p class="coach-msg" id="spark-msg">“' + esc(cs.text) + '”</p>' +
       (cs.cta ? '<button class="btn btn-accent btn-sm spark-cta" data-action="' + esc(cs.cta.action) + '">' + esc(cs.cta.label) + '</button>' : '') +
       '</div></div>' +
-      '<div class="xp-strip"><div class="xp-head"><span class="xp-rank">' + rk.cur.icon + ' <b>' + rk.cur.name + '</b></span>' +
+      '<div class="xp-strip"><div class="xp-head"><span class="xp-rank">' + rankIcon(rk.idx) + '<b>' + rk.cur.name + '</b></span>' +
       '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
       '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div></div></section>';
 
     // Recovery Readiness Strip: simple in Guided, detailed zone/ETA telemetry in Pro
     if (rec && window.RECOVERY) {
-      const rCls = rec.overall >= 75 ? 'is-fresh' : rec.overall >= 50 ? 'is-rec' : 'is-fat';
+      const rs = recSummary(rec);
       const fatTop = rec.fatiguedZones[0];
       const rSub = isPro
         ? (fatTop
@@ -595,9 +605,9 @@
             : L('All muscles fresh', 'Tous les muscles prêts')))
         : (fatTop ? L('Take it easy today', 'Journée adaptée en douceur') : L('Ready to train', 'Prêt pour ta séance'));
       html += '<button type="button" class="card rec-strip" data-action="openRecovery">' +
-        '<span class="rec-strip-ic ' + rCls + '">' + I.heartPulse + '</span>' +
+        '<span class="rec-strip-ic ' + rs.cls + '">' + I.heartPulse + '</span>' +
         '<span class="rec-strip-body"><b>' + L('Recovery', 'Récupération') + '</b><small>' + esc(rSub) + '</small></span>' +
-        '<span class="rec-pill ' + rCls + '">' + rec.overall + '%</span>' +
+        '<span class="rec-pill ' + rs.cls + '">' + rec.overall + '%</span>' +
         '<span class="rec-chev">›</span></button>';
     }
 
@@ -609,7 +619,7 @@
           ? L('Completed! Pick a new challenge', 'Terminé ! Choisis un nouveau défi')
           : L('Week ' + pr.week + '/' + pr.prog.weeks + ' · Session ' + pr.completed + '/' + pr.total, 'Semaine ' + pr.week + '/' + pr.prog.weeks + ' · Séance ' + pr.completed + '/' + pr.total);
         html += '<button class="card prog-banner" data-action="openProg" data-id="' + esc(pr.prog.id) + '">' +
-          '<span class="prog-ic">' + pr.prog.icon + '</span>' +
+          '<span class="prog-ic">' + progIcon(pr.prog.id) + '</span>' +
           '<div class="prog-bbody"><div class="prog-btop"><b>' + esc(pName) + '</b><small>' + pr.pct + '%</small></div>' +
           '<p class="muted small">' + esc(pSub) + '</p>' +
           '<div class="prog-bar"><i style="width:' + pr.pct + '%"></i></div></div></button>';
@@ -721,68 +731,39 @@
   function viewWorkouts() {
     const isPro = !!S.settings.proMode;
     const list = placeWorkouts();
-    let html = '<header class="top"><div><p class="eyebrow">' + (isPro ? L('Pro training console', 'Console d\'entraînement Pro') : L('Your guided training', 'Ton entraînement guidé')) + '</p><h1 class="title">Workouts</h1></div>' +
+    const rec = getRecovery();
+    let html = '<header class="top"><div><p class="eyebrow">' + (isPro ? L('Pro space', 'Espace Pro') : L('Training', 'Entraînement')) + '</p><h1 class="title">Workouts</h1></div>' +
       '<div class="top-chips">' + modePill() +
       '<button class="icon-btn accent" data-action="newWorkout" aria-label="New workout">' + I.plus + '</button></div></header>';
     html += placeSwitch();
-    // Weekly planner strip
+    // Compact weekly planner strip
     const td = todayDow();
     html += '<section class="card plan-card"><div class="plan-head"><div><p class="eyebrow">Weekly planner</p><p class="muted small">' + (S.plan[td] === 'rest' ? 'Rest day' : S.plan[td] && S.workouts.find((x) => x.id === S.plan[td]) ? esc(S.workouts.find((x) => x.id === S.plan[td]).name) : 'Plan your week') + '</p></div>' +
       '<button class="btn btn-soft btn-sm" data-action="openPlan">' + I.calendar + 'Edit plan</button></div>' +
       '<div class="plan-strip">' + SHORT_DAYS.map((d, idx) => {
         const v = S.plan[idx];
         const hasW = v && v !== 'rest' && S.workouts.some((x) => x.id === v);
-        return '<button class="plan-day ' + (idx === td ? 'today ' : '') + (hasW ? 'has' : v === 'rest' ? 'rest' : '') + '" data-action="openPlan"><span>' + d + '</span><i>' + (hasW ? '●' : v === 'rest' ? '💤' : '·') + '</i></button>';
+        return '<button class="plan-day ' + (idx === td ? 'today ' : '') + (hasW ? 'has' : v === 'rest' ? 'rest' : '') + '" data-action="openPlan"><span>' + d + '</span><i>' + (hasW ? '●' : v === 'rest' ? I.moon : '—') + '</i></button>';
       }).join('') + '</div></section>';
-    // Guided multi-week programs strip
-    const rec = getRecovery();
-    if (window.PROGRAMS) {
-      const actId = S.program ? S.program.id : '';
-      html += '<h2 class="section-title">Guided programs</h2><div class="hscroll prog-scroll">' +
-        window.PROGRAMS.LIST.map((pg) => {
-          const isAct = pg.id === actId;
-          const nm = LANG === 'fr' ? pg.name.fr : pg.name.en;
-          const lvl = LANG === 'fr' ? pg.level.fr : pg.level.en;
-          const meta = pg.weeks + ' ' + L('wk', 'sem.') + ' · ' + pg.perWeek + '×/' + L('wk', 'sem.');
-          return '<button class="card prog-card ' + (isAct ? 'on' : '') + '" data-action="openProg" data-id="' + esc(pg.id) + '">' +
-            '<div class="prog-ctop"><span>' + pg.icon + '</span><small class="prog-lvl">' + esc(isAct ? L('Active ✓', 'Actif ✓') : lvl) + '</small></div>' +
-            '<b>' + esc(nm) + '</b><span class="prog-meta">' + esc(meta) + '</span></button>';
-        }).join('') + '</div>';
-    }
-    // Bonus: Flash Challenges (both modes) + Pro Timers (Pro mode)
-    if (window.BONUS) {
-      html += '<h2 class="section-title">' + (isPro ? L('Challenges & Pro Timers', 'Défis & Chronos Pro') : L('Flash challenges', 'Défis flash')) + '</h2>';
-      if (isPro) {
-        html += '<div class="pt-grid">' +
-          window.BONUS.TIMERS.map((tm) => {
-            const nm = LANG === 'fr' ? tm.name.fr : tm.name.en;
-            const sub = LANG === 'fr' ? tm.sub.fr : tm.sub.en;
-            return '<button type="button" class="card pt-card" data-action="openProTimer" data-mode="' + esc(tm.id) + '">' +
-              '<span class="pt-ic">' + (I[tm.icon] || I.timer) + '</span>' +
-              '<b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></button>';
-          }).join('') +
-          '</div>';
-      }
-      html += '<div class="hscroll ch-scroll">' +
-        window.BONUS.CHALLENGES.map((ch) => {
-          const nm = LANG === 'fr' ? ch.short.fr : ch.short.en;
-          const best = S.challenges && S.challenges[ch.id];
-          const pz = window.BONUS.primaryZoneOf(ch);
-          const zr = (rec && pz && rec.zones[pz]) ? rec.zones[pz].readiness : 100;
-          const zCls = zr >= 75 ? 'is-fresh' : zr >= 45 ? 'is-rec' : 'is-fat';
-          return '<button type="button" class="card ch-card" data-action="openChallenge" data-id="' + esc(ch.id) + '">' +
-            '<div class="ch-ctop"><span class="ch-ic">' + (I[ch.icon] || I.flameDt) + '</span><span class="ch-xp">+' + ch.xp + ' XP</span></div>' +
-            '<b>' + esc(nm) + '</b>' +
-            '<div class="ch-cfoot"><span class="rec-dot ' + zCls + '"></span><small>' + (best ? L('Best ', 'Record ') + (ch.type === 'time' ? mmss(best.best) : best.best) : L('Target ', 'Cible ') + (ch.type === 'time' ? mmss(ch.defaultTier) : ch.defaultTier)) + '</small></div></button>';
-        }).join('') +
-        '</div>';
-      if (!isPro) {
-        html += '<button type="button" class="card pro-upsell" data-action="proMode" data-v="1">' +
-          '<span class="pro-upsell-ic">' + I.sliders + '</span>' +
-          '<span class="pro-upsell-body"><b>' + L('Unlock Pro Tools', 'Débloquer les outils Pro') + '</b><small>' + L('Tabata / EMOM / AMRAP timers, custom exercises, tempo & live kg/reps.', 'Chronos Tabata / EMOM / AMRAP, exos perso, tempo & suivi kg/reps.') + '</small></span>' +
-          '<span class="pro-upsell-tag">PRO</span></button>';
-      }
-    }
+
+    // Square Hub Tiles -> dedicated full-screen pages (2 in Guided, 3 in Pro)
+    const pr = (S.program && window.PROGRAMS) ? window.PROGRAMS.progress(S.program) : null;
+    const progSub = pr ? (pr.pct + '% · ' + L('Wk ', 'Sem. ') + pr.week) : ((window.PROGRAMS ? window.PROGRAMS.LIST.length : 0) + ' ' + L('plans', 'plans'));
+    const totalCh = window.BONUS ? window.BONUS.CHALLENGES.length : 0;
+    const doneCh = window.BONUS ? window.BONUS.CHALLENGES.filter((ch) => S.challenges && S.challenges[ch.id]).length : 0;
+    const chSub = doneCh > 0 ? (doneCh + '/' + totalCh + ' ' + L('done', 'faits')) : (totalCh + ' ' + L('flash', 'flash'));
+    html += '<div class="hub-grid ' + (isPro ? 'is-3' : 'is-2') + '">' +
+      '<button type="button" class="card hub-tile" data-action="openProgramsPage">' +
+        '<span class="hub-ic">' + I.award + '</span>' +
+        '<div class="hub-txt"><b>' + L('Programs', 'Programmes') + '</b><small>' + esc(progSub) + '</small></div></button>' +
+      '<button type="button" class="card hub-tile" data-action="openChallengesPage">' +
+        '<span class="hub-ic">' + I.trophy + '</span>' +
+        '<div class="hub-txt"><b>' + L('Challenges', 'Défis') + '</b><small>' + esc(chSub) + '</small></div></button>' +
+      (isPro ? '<button type="button" class="card hub-tile" data-action="openTimersPage">' +
+        '<span class="hub-ic">' + I.timer + '</span>' +
+        '<div class="hub-txt"><b>' + L('Timers', 'Chronos') + '</b><small>Tabata · EMOM</small></div></button>' : '') +
+      '</div>';
+
     html += '<h2 class="section-title">Your workouts <small>' + (S.place === 'home' ? 'Home' : 'Gym') + '</small></h2>';
     html += '<div class="wlist">' + list.map((w) => {
       const e = estimate(w);
@@ -798,6 +779,13 @@
         '<div class="wcard-actions"><button class="icon-btn sm" data-action="edit" data-id="' + w.id + '" aria-label="Edit">' + I.edit + '</button>' +
         '<button class="icon-btn sm accent" data-action="start" data-id="' + w.id + '" aria-label="Start">' + I.play + '</button></div></div></div></article>';
     }).join('') + '<button class="btn btn-ghost wide create-card" data-action="newWorkout">' + I.plus + 'Create a custom workout</button></div>';
+
+    if (!isPro) {
+      html += '<button type="button" class="card pro-upsell" style="margin-top:12px" data-action="proMode" data-v="1">' +
+        '<span class="pro-upsell-ic">' + I.sliders + '</span>' +
+        '<span class="pro-upsell-body"><b>' + L('Unlock Pro Tools', 'Débloquer les outils Pro') + '</b><small>' + L('Tabata / EMOM / AMRAP timers, custom exercises, tempo & live kg/reps.', 'Chronos Tabata / EMOM / AMRAP, exos perso, tempo & suivi kg/reps.') + '</small></span>' +
+        '<span class="pro-upsell-tag">PRO</span></button>';
+    }
 
     const mobs = mobilityWorkouts();
     if (mobs.length) {
@@ -954,7 +942,7 @@
     };
 
     const isPro = !!S.settings.proMode;
-    let html = '<header class="top"><div><p class="eyebrow">' + (isPro ? L('Pro telemetry & analytics', 'Télémétrie & analyses Pro') : L('Keep the fire burning', 'Garde la flamme allumée')) + '</p><h1 class="title">Progress</h1></div>' +
+    let html = '<header class="top"><div><p class="eyebrow">' + (isPro ? L('Analytics', 'Analyses') : L('Your journey', 'Ta progression')) + '</p><h1 class="title">Progress</h1></div>' +
       '<div class="top-chips">' + modePill() +
       '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div></div></header>';
 
@@ -966,7 +954,7 @@
 
     if (progTab === 'overview') {
       // Unified Rank + Telemetry KPI Hero Card
-      html += '<section class="card stat prog-hero"><div class="xp-head" style="margin-bottom:8px"><span class="xp-rank">' + rk.cur.icon + ' <b>' + rk.cur.name + '</b></span>' +
+      html += '<section class="card stat prog-hero"><div class="xp-head" style="margin-bottom:8px"><span class="xp-rank">' + rankIcon(rk.idx) + '<b>' + rk.cur.name + '</b></span>' +
         '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
         '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div>' +
         '<div class="prog-kpis">' +
@@ -991,15 +979,14 @@
     } else if (progTab === 'body') {
       const rec = getRecovery();
       if (rec && window.RECOVERY) {
-        const rCls = rec.overall >= 75 ? 'is-fresh' : rec.overall >= 50 ? 'is-rec' : 'is-fat';
-        const rTxt = rec.overall >= 75 ? L('Ready', 'Prêt') : rec.overall >= 50 ? L('Recovering', 'Récup.') : L('Fatigued', 'Fatigué');
+        const rs = recSummary(rec);
         const boosts = [];
         if (rec.hydrationBoost) boosts.push('<span class="rec-boost">' + I.droplet + L('Hydration +6%', 'Hydratation +6%') + '</span>');
         if (rec.stretchBoost) boosts.push('<span class="rec-boost">' + I.stretch + L('Stretch +12%', 'Étirement +12%') + '</span>');
         html += '<section class="card stat rec-card">' +
           '<div class="rec-head"><div><p class="eyebrow">' + L('Muscle recovery', 'Récupération musculaire') + '</p>' +
           '<p class="big">' + rec.overall + '<small>%</small></p></div>' +
-          '<span class="rec-pill ' + rCls + '">' + esc(rTxt) + '</span></div>' +
+          '<span class="rec-pill ' + rs.cls + '">' + esc(rs.lbl) + '</span></div>' +
           (boosts.length ? '<div class="rec-boosts">' + boosts.join('') + '</div>' : '') +
           window.RECOVERY.bodySvg(rec, LANG) +
           (rec.recentTrigger ? '<p class="muted small rec-trigger">' + L('Last heavy effort: ', 'Dernier effort intense : ') + '<b>' + esc(rec.recentTrigger.name) + '</b></p>' : '') +
@@ -1110,7 +1097,7 @@
           '<div class="me-spark" title="Spark">' + mascotSVG('happy') + '</div>' +
         '</div>' +
         '<div class="me-rank">' +
-          '<div class="me-rank-top"><span>' + rk.cur.icon + ' Lv ' + (rk.idx + 1) + ' · ' + rk.cur.name + '</span><span class="muted small">' + fmtNum(S.xp) + ' XP' + (rk.next ? ' / ' + fmtNum(rk.next.min) : ' · MAX') + '</span></div>' +
+          '<div class="me-rank-top"><span>' + rankIcon(rk.idx) + 'Lv ' + (rk.idx + 1) + ' · ' + rk.cur.name + '</span><span class="muted small">' + fmtNum(S.xp) + ' XP' + (rk.next ? ' / ' + fmtNum(rk.next.min) : ' · MAX') + '</span></div>' +
           '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div>' +
         '</div>' +
         '<div class="prog-kpis">' +
@@ -1243,7 +1230,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.15.1 · ' + L('built for Nathan · 2027', 'conçu pour Nathan · 2027') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.16 · ' + L('built for Nathan · 2027', 'conçu pour Nathan · 2027') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('100% offline-first PWA · Local-only private data · 40 exercises.', 'PWA 100% hors-ligne · Données privées locales · 40 exercices.') + '</p></section>';
     }
 
@@ -1593,7 +1580,7 @@
     const isAnat = S.settings.figStyle !== 'classic';
     return '<div class="pl" data-phase="ready" data-paused="0">' +
       '<div class="pl-top"><button class="icon-btn" data-action="plQuit" aria-label="Quit">' + I.close + '</button>' +
-      '<div class="pl-title"><b>' + esc(w.name) + (isAdapted ? ' <span class="pl-adapt-tag">' + L('Adapted', 'Adapté') + '</span>' : '') + '</b><div class="pl-tele"><span id="pl-elapsed">00:00</span><i class="pl-sep">·</i><span id="pl-kcal">0 kcal</span><i class="pl-sep">·</i><span id="pl-step-cnt">1/' + totalW + '</span></div></div>' +
+      '<div class="pl-title"><b>' + esc(w.name) + '</b><div class="pl-tele"><span id="pl-elapsed">00:00</span><i class="pl-sep">·</i><span id="pl-kcal">0 kcal</span><i class="pl-sep">·</i><span id="pl-step-cnt">1/' + totalW + '</span>' + (isAdapted ? '<i class="pl-sep">·</i><span class="pl-adapt-tag">' + L('Adapted', 'Adapté') + '</span>' : '') + '</div></div>' +
       '<div style="display:flex;gap:8px"><button class="icon-btn" id="pl-music-btn" data-action="plMusic" aria-label="Music">' + I.music + '<span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
       '<button class="icon-btn" data-action="plVoice" id="pl-voice" aria-label="Voice">' + (S.settings.voice ? I.sound : I.mute) + '</button></div></div>' +
       '<div class="pl-segs' + (totalW > 16 ? ' is-dense' : '') + '" id="pl-segs">' + segs + '</div>' +
@@ -2689,8 +2676,8 @@
     const sched = FULL_DAYS.map((dn, idx) => {
       const wid = pg.schedule[idx];
       const w = wid && wid !== 'rest' ? S.workouts.find((x) => x.id === wid) : null;
-      const lbl = wid === 'rest' || !w ? ('💤 ' + L('Rest day', 'Jour de repos')) : ((w.place === 'gym' ? '🏋️ ' : '🏠 ') + T(w.name));
-      return '<div class="prog-srow"><span>' + dn + '</span><b>' + esc(lbl) + '</b></div>';
+      const lbl = wid === 'rest' || !w ? (ic('moon', 'ic-gap') + L('Rest day', 'Jour de repos')) : (ic(w.place === 'gym' ? 'dumbbell' : 'home', 'ic-gap') + esc(T(w.name)));
+      return '<div class="prog-srow"><span>' + dn + '</span><b>' + lbl + '</b></div>';
     }).join('');
     let progBar = '';
     if (pr) {
@@ -2704,9 +2691,103 @@
       : '<div class="row2" style="margin-top:14px"><button class="btn btn-soft" data-action="closeProg">' + L('Cancel', 'Annuler') + '</button><button class="btn btn-accent" data-action="activateProg" data-id="' + esc(pg.id) + '">' + L('Start program', 'Démarrer ce programme') + '</button></div>';
     openLayer('prog', '<div class="panel"><div class="grabber"></div>' +
       '<p class="eyebrow">' + esc(lvl) + ' · ' + pg.weeks + ' ' + L('wk', 'sem.') + ' · ' + pg.perWeek + '×/' + L('wk', 'sem.') + '</p>' +
-      '<h2 class="hero-title" style="margin:4px 0 6px">' + pg.icon + ' ' + esc(nm) + '</h2>' +
+      '<h2 class="hero-title" style="margin:4px 0 6px">' + ic(PROG_IC_MAP[pg.id] || 'boltDt', 'ic-accent ic-gap') + esc(nm) + '</h2>' +
       '<p class="muted small" style="margin-bottom:12px">' + esc(desc) + '</p>' +
       progBar + '<div class="prog-sched">' + sched + '</div>' + btns + '</div>', true);
+  }
+
+  /* ================= V3.16: Dedicated Hub Pages ================= */
+  function openProgramsPage() {
+    if (!window.PROGRAMS) return;
+    const actId = S.program ? S.program.id : '';
+    const actPr = S.program ? window.PROGRAMS.progress(S.program) : null;
+    let topBanner = '';
+    if (actPr) {
+      const pName = LANG === 'fr' ? actPr.prog.name.fr : actPr.prog.name.en;
+      topBanner = '<section class="card pad" style="margin-bottom:14px">' +
+        '<div class="prog-btop"><span>' + L('Active program', 'Programme actif') + '</span><b>' + actPr.pct + '%</b></div>' +
+        '<p style="font-weight:800;font-size:15px;margin:4px 0 6px">' + esc(pName) + '</p>' +
+        '<p class="muted small" style="margin-bottom:8px">' + L('Week ' + actPr.week + '/' + actPr.prog.weeks + ' · Session ' + actPr.completed + '/' + actPr.total, 'Semaine ' + actPr.week + '/' + actPr.prog.weeks + ' · Séance ' + actPr.completed + '/' + actPr.total) + '</p>' +
+        '<div class="prog-bar"><i style="width:' + actPr.pct + '%"></i></div></section>';
+    }
+    const listHtml = window.PROGRAMS.LIST.map((pg) => {
+      const isAct = pg.id === actId;
+      const nm = LANG === 'fr' ? pg.name.fr : pg.name.en;
+      const lvl = LANG === 'fr' ? pg.level.fr : pg.level.en;
+      const desc = LANG === 'fr' ? pg.desc.fr : pg.desc.en;
+      const meta = pg.weeks + ' ' + L('wk', 'sem.') + ' · ' + pg.perWeek + '×/' + L('wk', 'sem.') + ' · ' + (pg.place === 'gym' ? L('Gym', 'Salle') : pg.place === 'home' ? L('Home', 'Maison') : L('Home & Gym', 'Maison & Salle'));
+      return '<button type="button" class="card hub-row' + (isAct ? ' is-on' : '') + '" data-action="openProg" data-id="' + esc(pg.id) + '">' +
+        '<span class="hub-row-ic">' + progIcon(pg.id) + '</span>' +
+        '<span class="hub-row-body">' +
+          '<span class="hub-row-top"><b>' + esc(nm) + '</b><small class="prog-lvl">' + esc(isAct ? L('Active', 'Actif') : lvl) + '</small></span>' +
+          '<span class="hub-row-desc">' + esc(desc) + '</span>' +
+          '<span class="hub-row-meta">' + esc(meta) + '</span>' +
+        '</span>' +
+        '<span class="hub-row-chev">›</span></button>';
+    }).join('');
+    openLayer('progpage', '<div class="layer-head"><div class="layer-head-inner">' +
+      '<button class="icon-btn" data-action="closeProgPage" aria-label="Back">' + I.back + '</button>' +
+      '<h2>' + L('Guided programs', 'Programmes guidés') + '</h2><span style="width:40px"></span></div></div>' +
+      '<div class="layer-inner">' + topBanner + '<div class="hub-list">' + listHtml + '</div></div>');
+  }
+
+  function openChallengesPage() {
+    if (!window.BONUS) return;
+    const rec = getRecovery();
+    let tipHtml = '';
+    if (rec && rec.fatiguedZones.length && window.RECOVERY) {
+      const fz = rec.fatiguedZones[0];
+      tipHtml = '<div class="adapt-banner" style="margin:0 0 14px"><p>' + esc(L(
+        'Recovery note: ' + window.RECOVERY.zoneLabel(fz.id, LANG) + ' at ' + fz.readiness + '%. Consider a fresh-zone challenge.',
+        'Info récup. : ' + window.RECOVERY.zoneLabel(fz.id, LANG) + ' à ' + fz.readiness + '%. Privilégie un défi sur zone fraîche.'
+      )) + '</p></div>';
+    }
+    const listHtml = window.BONUS.CHALLENGES.map((ch) => {
+      const nm = LANG === 'fr' ? ch.name.fr : ch.name.en;
+      const desc = LANG === 'fr' ? ch.desc.fr : ch.desc.en;
+      const best = S.challenges && S.challenges[ch.id];
+      const pz = window.BONUS.primaryZoneOf(ch);
+      const zr = (rec && pz && rec.zones[pz]) ? rec.zones[pz].readiness : 100;
+      const zCls = zr >= 75 ? 'is-fresh' : zr >= 45 ? 'is-rec' : 'is-fat';
+      const zLbl = (pz && window.RECOVERY) ? window.RECOVERY.zoneLabel(pz, LANG) + ' ' + zr + '%' : '';
+      const targetTxt = best ? L('Best: ', 'Record : ') + (ch.type === 'time' ? mmss(best.best) : best.best) : L('Target: ', 'Cible : ') + (ch.type === 'time' ? mmss(ch.defaultTier) : ch.defaultTier);
+      return '<button type="button" class="card hub-row" data-action="openChallenge" data-id="' + esc(ch.id) + '">' +
+        '<span class="hub-row-ic">' + (I[ch.icon] || I.flameDt) + '</span>' +
+        '<span class="hub-row-body">' +
+          '<span class="hub-row-top"><b>' + esc(nm) + '</b><small class="ch-xp">+' + ch.xp + ' XP</small></span>' +
+          '<span class="hub-row-desc">' + esc(desc) + '</span>' +
+          '<span class="hub-row-meta"><span class="rec-dot ' + zCls + '"></span>' + esc(zLbl ? (zLbl + ' · ' + targetTxt) : targetTxt) + '</span>' +
+        '</span>' +
+        '<span class="hub-row-chev">›</span></button>';
+    }).join('');
+    openLayer('chpage', '<div class="layer-head"><div class="layer-head-inner">' +
+      '<button class="icon-btn" data-action="closeChPage" aria-label="Back">' + I.back + '</button>' +
+      '<h2>' + L('Flash challenges', 'Défis flash') + '</h2><span style="width:40px"></span></div></div>' +
+      '<div class="layer-inner">' + tipHtml + '<div class="hub-list">' + listHtml + '</div></div>');
+  }
+
+  function openTimersPage() {
+    if (!window.BONUS) return;
+    const descs = {
+      tabata: L('High-intensity work/rest intervals with audio cues & countdown.', 'Intervalles effort/repos intenses avec signaux sonores et compte à rebours.'),
+      emom: L('Every Minute On the Minute — pace your reps cleanly each round.', 'Every Minute On the Minute — cadence tes reps à chaque minute.'),
+      amrap: L('As Many Rounds As Possible with live +1 round tracking.', 'As Many Rounds As Possible avec compteur de tours en direct.')
+    };
+    const listHtml = window.BONUS.TIMERS.map((tm) => {
+      const nm = LANG === 'fr' ? tm.name.fr : tm.name.en;
+      const sub = LANG === 'fr' ? tm.sub.fr : tm.sub.en;
+      return '<button type="button" class="card hub-row" data-action="openProTimer" data-mode="' + esc(tm.id) + '">' +
+        '<span class="hub-row-ic">' + (I[tm.icon] || I.timer) + '</span>' +
+        '<span class="hub-row-body">' +
+          '<span class="hub-row-top"><b>' + esc(nm) + '</b><small class="prog-lvl">' + esc(sub) + '</small></span>' +
+          '<span class="hub-row-desc">' + esc(descs[tm.id] || '') + '</span>' +
+        '</span>' +
+        '<span class="hub-row-chev">›</span></button>';
+    }).join('');
+    openLayer('ptpage', '<div class="layer-head"><div class="layer-head-inner">' +
+      '<button class="icon-btn" data-action="closePtPage" aria-label="Back">' + I.back + '</button>' +
+      '<h2>' + L('Pro timers', 'Chronos Pro') + '</h2><span style="width:40px"></span></div></div>' +
+      '<div class="layer-inner"><div class="hub-list">' + listHtml + '</div></div>');
   }
 
   function openCustomEx() {
@@ -3068,6 +3149,12 @@
       if (el.dataset.ex && $('.layer-info')) openExInfo(el.dataset.ex);
       toast(next === 'anatomy' ? L('Anatomical Pro visuals 🧬', 'Visuels Anatomie Pro 🧬') : L('Minimal visuals 🏃', 'Visuels Épuré 🏃'));
     },
+    openProgramsPage: () => { if (window.SFX) window.SFX.tap(); openProgramsPage(); },
+    closeProgPage: () => closeLayer('progpage'),
+    openChallengesPage: () => { if (window.SFX) window.SFX.tap(); openChallengesPage(); },
+    closeChPage: () => closeLayer('chpage'),
+    openTimersPage: () => { if (window.SFX) window.SFX.tap(); openTimersPage(); },
+    closePtPage: () => closeLayer('ptpage'),
     openProg: (el) => openProg(el.dataset.id),
     closeProg: () => closeLayer('prog'),
     activateProg: (el) => {
@@ -3079,6 +3166,7 @@
       if (pg.place === 'home' || pg.place === 'gym') S.place = pg.place;
       save();
       closeLayer('prog');
+      if ($('.layer-progpage')) openProgramsPage();
       render(true);
       if (window.SFX) window.SFX.success();
       toast(L('Program started! Schedule updated ✓', 'Programme démarré ! Planning mis à jour ✓'));
@@ -3087,6 +3175,7 @@
       S.program = null;
       save();
       closeLayer('prog');
+      if ($('.layer-progpage')) openProgramsPage();
       render(true);
       toast(L('Program left', 'Programme quitté'));
     },
