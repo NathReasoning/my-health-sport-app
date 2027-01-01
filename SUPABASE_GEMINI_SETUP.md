@@ -1,0 +1,36 @@
+# Guide rapide — Activer Spark IA Cloud (Supabase + Gemini Flash)
+
+Ce guide te permet de connecter **Spark IA** à la vraie API **Google Gemini Flash** en **0 €** pour démarrer, sans jamais mettre ta clé API dans l’app Android.
+
+## 1. Créer ta clé Gemini (gratuit)
+1. Va sur **Google AI Studio** : https://aistudio.google.com/apikey
+2. Clique sur **Create API key** et copie la clé (`AIza...`).
+
+## 2. Créer ton projet Supabase (gratuit)
+1. Va sur https://supabase.com/dashboard → **New project**.
+2. Choisis un nom (`my-health-sport`), un mot de passe fort et la région la plus proche (ex: `eu-west-1`).
+3. Dans **SQL Editor**, colle et exécute le contenu de [`supabase/schema.sql`](supabase/schema.sql) *(crée les tables de quota IA et de sauvegarde cloud sécurisées par RLS)*.
+
+## 3. Déployer la fonction serveur `spark-ai`
+Dans ton terminal (une fois `supabase` CLI installé et connecté) :
+
+```bash
+supabase login
+supabase link --project-ref <TON_PROJECT_REF>
+supabase secrets set GEMINI_API_KEY="AIza..."
+supabase secrets set GEMINI_MODEL="gemini-2.5-flash-lite"
+supabase functions deploy spark-ai
+```
+
+L’URL publique de ta fonction ressemblera à :
+```
+https://<TON_PROJECT_REF>.supabase.co/functions/v1/spark-ai
+```
+
+## 4. Connecter dans My Health Sport
+1. Ouvre l’app → **Moi → Réglages → Spark IA Cloud**.
+2. Colle ton **URL de fonction** (`https://.../functions/v1/spark-ai`).
+3. *(Optionnel)* Colle ta clé publique **anon** Supabase ou ton token Auth si tu actives les quotas JWT.
+4. Clique sur **Tester la connexion** → le badge de Spark IA passe de **`Local`** à **`Cloud`** ✨
+
+Si l’utilisateur est hors-ligne ou sans URL configurée, **Spark IA continue de fonctionner à 100 % en local** (12 actions préfaites + double validation + autocomplétion).
