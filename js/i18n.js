@@ -65,7 +65,7 @@
     'Install on your phone': 'Installer sur ton téléphone', 'iPhone: Safari → Share →': 'iPhone : Safari → Partager →',
     'Add to Home Screen': "Sur l'écran d'accueil", 'Android: Chrome → ⋮ →': 'Android : Chrome → ⋮ →', 'Install app': "Installer l'application",
     'It works offline once installed.': 'Fonctionne hors ligne une fois installée.',
-    'My Health Sport v3.9 · built for Nathan · 2027': 'My Health Sport v3.9 · fait pour Nathan · 2027',
+    'My Health Sport v3.10 · built for Nathan · 2027': 'My Health Sport v3.10 · fait pour Nathan · 2027',
     // info sheet / editor
     'Listen (EN)': 'Écouter', 'Listen': 'Écouter', 'Got it': 'Compris',
     'Edit workout': 'Modifier la séance', 'Save': 'Enregistrer', 'e.g. Morning Shred': 'ex. Brûle-graisse du matin',
@@ -175,7 +175,14 @@
     'Sound effects': 'Sons & tonalités',
     'Telemetry tones, countdown & completions': 'Tonalités de séance, compte à rebours et validations',
     'Haptic feedback': 'Vibrations haptiques',
-    'Subtle vibration on actions & timers': 'Vibrations subtiles sur les actions et chronos'
+    'Subtle vibration on actions & timers': 'Vibrations subtiles sur les actions et chronos',
+    // V3.10: dual figure engine & anatomy
+    'Exercise visuals': 'Style des exercices',
+    'Switch between clean minimal figures and sculpted anatomy with active muscles.': 'Choisis entre le bonhomme épuré et la silhouette anatomique avec muscles ciblés.',
+    '🏃 Minimal': '🏃 Épuré',
+    '🧬 Anatomy': '🧬 Anatomie',
+    'Primary': 'Primaire',
+    'Secondary': 'Secondaire'
   };
 
   /* ---------- pattern rules (applied to each " · " piece) ---------- */
