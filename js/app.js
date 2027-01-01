@@ -60,7 +60,7 @@
       tab: 'today',
       place: 'home',
       profile: { name: 'Nathan', weight: 80, goalWeight: 72, weeklyGoal: 4 },
-      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false },
+      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -98,6 +98,8 @@
         });
         const st = out.settings;
         st.proMode = !!st.proMode;
+        st.haptics = st.haptics !== false;
+        if (st.theme === 'violet') st.theme = 'emerald';
         if (st.musicUrl) {
           if (!st.spotifyUrl && /spotify\.com/i.test(st.musicUrl)) st.spotifyUrl = st.musicUrl;
           else if (!st.youtubeUrl && /youtu(\.be|be\.com)/i.test(st.musicUrl)) st.youtubeUrl = st.musicUrl;
@@ -120,6 +122,7 @@
   }
   let S = load();
   S.settings.lang = LANG; S.settings.voiceLang = LANG;
+  if (window.SFX) window.SFX.configure({ sounds: () => S.settings.sounds !== false, haptics: () => S.settings.haptics !== false });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
 
   function syncCustomExercises() {
@@ -292,8 +295,9 @@
     if (q.workout && q.water && q.track && !q.bonus) {
       q.bonus = true;
       const lv2 = addXP(50, false);
-      if (!lv && !lv2) { confetti(); toast('All 3 quests done! +80 XP 🔥'); }
+      if (!lv && !lv2) { if (window.SFX) window.SFX.success(); confetti(); toast('All 3 quests done! +80 XP 🔥'); }
     } else if (!lv) {
+      if (window.SFX) window.SFX.success();
       toast('Quest complete! +30 XP ✨');
     }
     save();
@@ -343,11 +347,12 @@
   }
 
   const THEMES = [
-    { id: 'default', name: 'Classic', xp: 0, sw: ['#ff6a3d', '#c8f03c'] },
-    { id: 'ocean', name: 'Ocean', xp: 300, sw: ['#00d2ff', '#38f9d7'] },
-    { id: 'gold', name: 'Solar Gold', xp: 800, sw: ['#ffb23d', '#ffe066'] },
-    { id: 'violet', name: 'Neon Violet', xp: 1600, sw: ['#b066ff', '#ff5cc8'] },
-    { id: 'crimson', name: 'Crimson', xp: 2800, sw: ['#ff3b5c', '#6ee7ff'] }
+    { id: 'default', name: 'Ignition', xp: 0, sw: ['#ff5e3a', '#c8f53b'] },
+    { id: 'titanium', name: 'Starship', xp: 0, sw: ['#38bdf8', '#e2e8f0'] },
+    { id: 'ocean', name: 'Ocean', xp: 300, sw: ['#06b6d4', '#2dd4bf'] },
+    { id: 'gold', name: 'Solar Gold', xp: 800, sw: ['#f59e0b', '#fde047'] },
+    { id: 'emerald', name: 'Aurora', xp: 1600, sw: ['#10b981', '#a3e635'] },
+    { id: 'crimson', name: 'Infrared', xp: 2800, sw: ['#fb4764', '#38bdf8'] }
   ];
   const OUTFITS = [
     { id: 'none', name: 'Classic', xp: 0, icon: '🔥' },
@@ -403,29 +408,13 @@
   }
 
   /* ================= audio & voice ================= */
-  let actx = null;
-  function initAudio() {
-    try {
-      if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
-      if (actx && actx.state === 'suspended') actx.resume();
-    } catch (e) { /* ignore */ }
-  }
+  function initAudio() { if (window.SFX) window.SFX.init(); }
   function beep(freq, dur, vol) {
-    if (!S.settings.sounds || !actx) return;
-    try {
-      const t = actx.currentTime;
-      const o = actx.createOscillator();
-      const g = actx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol || 0.25, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.12));
-      o.connect(g); g.connect(actx.destination);
-      o.start(t); o.stop(t + (dur || 0.12) + 0.02);
-    } catch (e) { /* ignore */ }
+    if (!window.SFX) return;
+    if (freq >= 1100) window.SFX.work();
+    else window.SFX.tick(freq > 800 ? 1 : 2);
   }
-  function fanfare() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.22, 0.22), i * 130)); }
+  function fanfare() { if (window.SFX) window.SFX.fanfare(); }
 
   const VOICE = {
     en: {
@@ -950,7 +939,8 @@
       '<div class="toggle-row"><div><b>Voice coach</b><span>Announces exercises, sets and rest</span></div>' + sw('settings.voice', s.voice) + '</div>' +
       voicePicker() +
       '<div class="toggle-row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Speech speed</b><span id="rate-val">' + (+s.rate).toFixed(1) + '×</span></div><input type="range" min="0.6" max="1.4" step="0.1" data-bind="settings.rate" value="' + s.rate + '"></div>' +
-      '<div class="toggle-row"><div><b>Beeps</b><span>Countdown sounds 3 · 2 · 1</span></div>' + sw('settings.sounds', s.sounds) + '</div>' +
+      '<div class="toggle-row"><div><b>Sound effects</b><span>Telemetry tones, countdown & completions</span></div>' + sw('settings.sounds', s.sounds) + '</div>' +
+      '<div class="toggle-row"><div><b>Haptic feedback</b><span>Subtle vibration on actions & timers</span></div>' + sw('settings.haptics', s.haptics !== false) + '</div>' +
       '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>';
 
     html += '<h2 class="section-title">Themes & Spark</h2><section class="card settings-card">' +
@@ -996,7 +986,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.8 · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.9 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -1169,9 +1159,9 @@
       '</div>';
     const l = openLayer('editor', html);
     l.scrollTop = y;
-    // editor colours follow the workout's workshop
+    // editor colours follow the workout's workshop while inheriting active theme ink
     l.style.setProperty('--accent', E.place === 'gym' ? 'var(--gym)' : 'var(--home)');
-    l.style.setProperty('--accent-ink', E.place === 'gym' ? '#0f1303' : '#160a05');
+    l.style.removeProperty('--accent-ink');
   }
 
   function edStep(btn) {
@@ -1215,6 +1205,7 @@
     save();
     closeLayer('editor');
     render(true);
+    if (window.SFX) window.SFX.success();
     toast('Workout saved ✓');
   }
 
@@ -1326,10 +1317,11 @@
       say('ready', { name: EX[PL.steps[0].it.ex].name });
     } else if (st.kind === 'work') {
       if (st.it.type === 'time') { PL.total = PL.remaining = st.it.value; } else { PL.total = PL.remaining = null; }
-      beep(1320, 0.18, 0.3);
+      if (window.SFX) window.SFX.work();
       sayWork(st);
     } else {
       PL.total = PL.remaining = st.dur;
+      if (window.SFX) window.SFX.rest();
       const nx = PL.steps[nextWorkIndex(i)];
       say('rest', { secs: st.dur, name: nx ? EX[nx.it.ex].name : '' });
     }
@@ -1375,7 +1367,7 @@
       const sec = Math.ceil(PL.remaining);
       if (sec !== PL.lastSec) {
         PL.lastSec = sec;
-        if (sec <= 3 && sec > 0) beep(660, 0.1, 0.25);
+        if (sec <= 3 && sec > 0) { if (window.SFX) window.SFX.tick(sec); }
         if (st.kind === 'work') {
           if (!PL.spokeHalf && PL.total >= 20 && PL.remaining <= PL.total / 2) { PL.spokeHalf = true; say('half'); }
           if (!PL.spoke10 && PL.total >= 30 && sec === 10) { PL.spoke10 = true; say('ten'); }
@@ -1942,23 +1934,22 @@
 
   /* ================= actions ================= */
   const A = {
-    tab: (el) => { S.tab = el.dataset.tab; save(); render(); if (S.tab !== 'today') armExitGuard(); },
-    place: (el) => { if (S.place === el.dataset.v) return; S.place = el.dataset.v; save(); render(true); },
+    tab: (el) => { if (window.SFX) window.SFX.tap(); S.tab = el.dataset.tab; save(); render(); if (S.tab !== 'today') armExitGuard(); },
+    place: (el) => { if (S.place === el.dataset.v) return; if (window.SFX) window.SFX.tap(); S.place = el.dataset.v; save(); render(true); },
     start: (el) => startWorkout(el.dataset.id),
     edit: (el) => openEditor(el.dataset.id),
     newWorkout: () => openEditor(null),
     exInfo: (el) => openExInfo(el.dataset.ex),
     closeInfo: () => closeLayer('info'),
     hearEx: (el) => { const e = EX[el.dataset.ex]; speak(e.name + '. ' + e.cues.join(' '), LANG, true); },
-    libFilter: (el) => { libFilter = el.dataset.v; render(true); },
+    libFilter: (el) => { if (window.SFX) window.SFX.tap(); libFilter = el.dataset.v; render(true); },
 
     // V2/V3.7: Spark 2.0, coach, water, measurements
     sayCoach: () => { const txt = currentSparkText || coachState().text; speak(txt, LANG, true); },
     pokeSpark: () => {
       if (!window.SPARK) return;
       initAudio();
-      beep(680, 0.07, 0.14);
-      setTimeout(() => beep(920, 0.09, 0.16), 80);
+      if (window.SFX) window.SFX.poke();
       const r = window.SPARK.poke(sparkCtx());
       currentSparkText = r.text;
       const btn = $('#spark-btn');
@@ -1985,8 +1976,9 @@
       const wu = S.workouts.find((x) => x.kind === 'warmup');
       if (wu) startWorkout(wu.id);
     },
-    coachStyle: (el) => { S.settings.coachStyle = el.dataset.v; save(); render(true); toast('Spark updated ✨'); },
+    coachStyle: (el) => { if (window.SFX) window.SFX.tap(); S.settings.coachStyle = el.dataset.v; save(); render(true); toast('Spark updated ✨'); },
     water: (el) => {
+      if (window.SFX) window.SFX.tap();
       const day = dk();
       const next = clamp((S.water[day] || 0) + (+el.dataset.d), 0, 20);
       S.water[day] = next;
@@ -2007,14 +1999,15 @@
       save();
       closeLayer('meas');
       render(true);
-      if (!lv) toast('Measurements saved! +15 XP ✓');
+      if (!lv) { if (window.SFX) window.SFX.success(); toast('Measurements saved! +15 XP ✓'); }
     },
 
     // editor
     closeEditor: () => closeLayer('editor'),
-    edPlace: (el) => { syncEditorInputs(); E.place = el.dataset.v; renderEditor(); },
-    edStep: (el) => edStep(el),
+    edPlace: (el) => { if (window.SFX) window.SFX.tap(); syncEditorInputs(); E.place = el.dataset.v; renderEditor(); },
+    edStep: (el) => { if (window.SFX) window.SFX.tap(); edStep(el); },
     toggleEdPro: () => {
+      if (window.SFX) window.SFX.tap();
       syncEditorInputs();
       S.settings.proMode = !S.settings.proMode;
       save();
@@ -2043,7 +2036,7 @@
     edRemove: (el) => { syncEditorInputs(); E.items.splice(+el.dataset.idx, 1); renderEditor(); },
     openPicker: () => { syncEditorInputs(); openPicker(); },
     closePicker: () => closeLayer('picker'),
-    pickFilter: (el) => { pickerFilter = el.dataset.v; renderPicker(); },
+    pickFilter: (el) => { if (window.SFX) window.SFX.tap(); pickerFilter = el.dataset.v; renderPicker(); },
     pickEx: (el) => {
       const id = el.dataset.ex, e = EX[id];
       E.items.push({ ex: id, sets: 3, value: e.value, type: e.type, rest: S.settings.defaultRest, kg: e.kg || 0 });
@@ -2065,6 +2058,7 @@
 
     // V3.8: Training mode, Programs & Custom exercises
     proMode: (el) => {
+      if (window.SFX) window.SFX.tap();
       S.settings.proMode = el.dataset.v === '1';
       save(); render(true);
       toast(S.settings.proMode ? L('Pro Control enabled 🎛️', 'Mode Contrôle Pro activé 🎛️') : L('Guided mode enabled 🧭', 'Mode Guidé activé 🧭'));
@@ -2081,6 +2075,7 @@
       save();
       closeLayer('prog');
       render(true);
+      if (window.SFX) window.SFX.success();
       toast(L('Program started! Schedule updated ✓', 'Programme démarré ! Planning mis à jour ✓'));
     },
     leaveProg: () => {
@@ -2114,6 +2109,7 @@
       closeLayer('customex');
       if ($('.layer-picker') && E) renderPicker();
       render(true);
+      if (window.SFX) window.SFX.success();
       toast(L('Exercise created ✓', 'Exercice créé ✓'));
     },
     delCustomEx: (el) => {
@@ -2128,6 +2124,7 @@
     },
     plLive: (el) => {
       if (!PL || PL.done) return;
+      if (window.SFX) window.SFX.tap();
       const act = stepActual(PL.i);
       const f = el.dataset.f;
       const d = parseFloat(el.dataset.d);
@@ -2153,6 +2150,7 @@
       save();
       const box = $('#done-prog');
       if (box) box.innerHTML = '<div class="done-prog done-ok"><span>✅ ' + L('Workout updated for next time!', 'Séance ajustée pour la prochaine fois !') + '</span></div>';
+      if (window.SFX) window.SFX.success();
       toast(L('Workout updated for next time ✓', 'Séance ajustée pour la prochaine fois ✓'));
     },
 
@@ -2246,15 +2244,17 @@
     savePlan: () => {
       S.plan = {};
       $$('[data-plan-day]').forEach((sel) => { if (sel.value) S.plan[sel.dataset.planDay] = sel.value; });
-      save(); closeLayer('plan'); render(true); toast('Plan saved ✓');
+      save(); closeLayer('plan'); render(true); if (window.SFX) window.SFX.success(); toast('Plan saved ✓');
     },
     setTheme: (el) => {
+      if (window.SFX) window.SFX.tap();
       const th = THEMES.find((x) => x.id === el.dataset.v);
       if (!th) return;
       if ((S.xp || 0) < th.xp) { toast(L('Unlock at ' + th.xp + ' XP', 'Débloqué à ' + th.xp + ' XP')); return; }
       S.settings.theme = th.id; save(); render(true); toast('Theme updated ✨');
     },
     setOutfit: (el) => {
+      if (window.SFX) window.SFX.tap();
       const of = OUTFITS.find((x) => x.id === el.dataset.v);
       if (!of) return;
       if ((S.xp || 0) < of.xp) { toast(L('Unlock at ' + of.xp + ' XP', 'Débloqué à ' + of.xp + ' XP')); return; }
@@ -2267,6 +2267,7 @@
       });
     },
     feel: (el) => {
+      if (window.SFX) window.SFX.tap();
       const v = +el.dataset.v;
       const h = S.history.find((x) => x.id === PL.entryId);
       if (h) { h.feeling = v; save(); }
@@ -2310,7 +2311,7 @@
       S.profile.weight = Math.round(v * 10) / 10;
       completeQuest('track');
       const lv = addXP(15, false);
-      save(); render(true); if (!lv) toast('Weight logged! +15 XP ✓');
+      save(); render(true); if (!lv) { if (window.SFX) window.SFX.success(); toast('Weight logged! +15 XP ✓'); }
     },
     delHist: (el) => {
       if (!confirm(L('Delete this workout from history?', 'Supprimer cette séance de l\'historique ?'))) return;
@@ -2342,6 +2343,7 @@
 
     // onboarding
     onbPlace: (el) => {
+      if (window.SFX) window.SFX.tap();
       S.place = el.dataset.v;
       document.body.dataset.place = S.place;
       const seg = el.parentElement;
