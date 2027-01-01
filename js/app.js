@@ -9,6 +9,7 @@
   const T = window.I18N.T, L = window.I18N.L, LANG = window.I18N.lang;
   const LOC = LANG === 'fr' ? 'fr-FR' : 'en-US';
   const U = window.UNITS;
+  const SCI = window.SCIENCE;
   window.I18N.localizeData(EX, RANKS);
 
   /* ================= helpers ================= */
@@ -27,6 +28,7 @@
   const rankIcon = (idx) => ic(['sprout', 'flameDt', 'boltDt', 'shield', 'award', 'crown'][idx] || 'sprout', 'ic-accent ic-gap');
   const PROG_IC_MAP = { 'fit-4w': 'sprout', 'burn-4w': 'flameDt', 'muscle-6w': 'barbell', 'core-3w': 'boltDt' };
   const progIcon = (id) => I[PROG_IC_MAP[id] || 'boltDt'] || I.boltDt;
+  const infoBtn = (k, cls) => '<button type="button" class="sci-info-btn' + (cls ? ' ' + cls : '') + '" data-action="sciInfo" data-k="' + esc(k) + '" aria-label="' + L('Formula info', 'Formule') + '">' + I.info + '</button>';
   function recSummary(rec) {
     const hasFat = rec.zoneList.some((z) => z.status === 'fatigued');
     if (rec.overall < 50) return { cls: 'is-fat', lbl: L('Fatigued', 'Fatigué') };
@@ -42,7 +44,7 @@
       onboarded: false,
       tab: 'today',
       place: 'home',
-      profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
+      profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
       settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric' },
       workouts: clone(PRESETS),
       history: [],
@@ -84,6 +86,7 @@
           challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {}
         });
         out.profile.waterGoal = clamp(Math.round(out.profile.waterGoal) || 8, 4, 20);
+        if (out.profile.sex !== 'male' && out.profile.sex !== 'female') out.profile.sex = 'unspecified';
         const st = out.settings;
         st.proMode = !!st.proMode;
         st.haptics = st.haptics !== false;
@@ -755,13 +758,17 @@
     const totalCh = window.BONUS ? window.BONUS.CHALLENGES.length : 0;
     const doneCh = window.BONUS ? window.BONUS.CHALLENGES.filter((ch) => S.challenges && S.challenges[ch.id]).length : 0;
     const chSub = doneCh > 0 ? (doneCh + '/' + totalCh + ' ' + L('done', 'faits')) : (totalCh + ' ' + L('flash', 'flash'));
-    html += '<div class="hub-grid ' + (isPro ? 'is-3' : 'is-2') + '">' +
+    const mCount = SCI ? SCI.MACHINES.length : 5;
+    html += '<div class="hub-grid ' + (isPro ? 'is-2x2' : 'is-3') + '">' +
       '<button type="button" class="card hub-tile" data-action="openProgramsPage">' +
         '<span class="hub-ic">' + I.award + '</span>' +
         '<div class="hub-txt"><b>' + L('Programs', 'Programmes') + '</b><small>' + esc(progSub) + '</small></div></button>' +
       '<button type="button" class="card hub-tile" data-action="openChallengesPage">' +
         '<span class="hub-ic">' + I.trophy + '</span>' +
         '<div class="hub-txt"><b>' + L('Challenges', 'Défis') + '</b><small>' + esc(chSub) + '</small></div></button>' +
+      '<button type="button" class="card hub-tile" data-action="openMachinesPage">' +
+        '<span class="hub-ic">' + I.gauge + '</span>' +
+        '<div class="hub-txt"><b>' + L('Machines', 'Machines') + '</b><small>' + mCount + ' cardio</small></div></button>' +
       (isPro ? '<button type="button" class="card hub-tile" data-action="openTimersPage">' +
         '<span class="hub-ic">' + I.timer + '</span>' +
         '<div class="hub-txt"><b>' + L('Timers', 'Chronos') + '</b><small>Tabata · EMOM</small></div></button>' : '') +
@@ -906,16 +913,35 @@
     }
     html += '</div>';
 
-    // Personal records
+    // Workload Balance (ACWR)
+    if (SCI) {
+      const aw = SCI.acwr(S.history);
+      const pinPct = aw.ratio != null ? clamp((aw.ratio / 2.0) * 100, 3, 97) : null;
+      const awLbl = LANG === 'fr' ? aw.label.fr : aw.label.en;
+      const awTip = LANG === 'fr' ? aw.tip.fr : aw.tip.en;
+      html += '<div class="ins-div"><div class="sci-head"><p class="eyebrow">' + L('Workload balance (ACWR)', 'Ratio de charge (ACWR)') + ' ' + infoBtn('acwr') + '</p>' +
+        '<span class="acwr-pill is-' + aw.zone + '">' + esc(awLbl) + '</span></div>' +
+        '<div class="acwr-box">' +
+        '<div class="acwr-top"><span class="acwr-ratio">' + (aw.ratio != null ? aw.ratio.toFixed(2) : '—') + '</span>' +
+        '<div class="acwr-nums"><span>7d <b>' + aw.acute + '</b></span>&nbsp;·&nbsp;<span>28d avg <b>' + aw.chronic + '</b></span></div></div>' +
+        '<div class="acwr-bar"><span class="acwr-seg z-under"></span><span class="acwr-seg z-opt"></span><span class="acwr-seg z-caut"></span><span class="acwr-seg z-over"></span>' +
+        (pinPct != null ? '<i class="acwr-pin" style="left:' + pinPct.toFixed(1) + '%"></i>' : '') + '</div>' +
+        '<div class="acwr-scale"><span>0</span><span>0.8</span><span>1.3</span><span>1.5</span><span>2.0</span></div>' +
+        '<p class="muted small">' + esc(awTip) + '</p></div></div>';
+    }
+
+    // Personal records (+ Epley 1RM)
     const prKeys = Object.keys(S.prs || {}).filter((id) => EX[id]);
-    html += '<div class="ins-div"><p class="eyebrow">Personal records</p>';
+    html += '<div class="ins-div"><p class="eyebrow">' + L('Personal records', 'Records personnels') + ' ' + infoBtn('oneRM') + '</p>';
     if (!prKeys.length) {
       html += '<p class="muted small" style="margin-top:8px">Complete weighted workouts to track volume & PRs.</p>';
     } else {
       html += '<div class="pr-grid">' + prKeys.slice(0, 6).map((id) => {
         const pr = S.prs[id], ex = EX[id];
         const val = pr.kg ? (U ? U.fmtWeight(pr.kg, 1) : pr.kg + ' kg') : pr.sec ? pr.sec + 's' : pr.reps + ' reps';
-        return '<div class="pr-item"><span>' + esc(ex.name) + '</span><b>' + val + '</b></div>';
+        const rm = pr.oneRM || (pr.kg && pr.reps && SCI ? SCI.epley1RM(pr.kg, pr.reps) : 0);
+        const rmHtml = rm > 0 ? '<small class="pr-1rm">1RM ~' + (U ? U.fmtWeight(rm, 1) : rm + ' kg') + '</small>' : '';
+        return '<div class="pr-item"><span>' + esc(ex.name) + '</span><b>' + val + '</b>' + rmHtml + '</div>';
       }).join('') + '</div>';
     }
     html += '</div></section>';
@@ -1022,6 +1048,26 @@
         weightChart() +
         '<div class="weight-log"><input class="input" id="wt-input" type="number" inputmode="decimal" step="0.1" min="' + minW + '" max="' + maxW + '" placeholder="' + L('Today\'s weight (', 'Poids du jour (') + wu + ')" value=""><button class="btn btn-accent" data-action="logWeight">Log</button></div></section>';
 
+      if (SCI) {
+        const td = SCI.tdee(S.profile, S.history);
+        const todayMin = S.history.filter((h) => h.day === dk() && h.kind !== 'warmup' && h.kind !== 'stretch').reduce((a, h) => a + (h.duration || 0) / 60, 0);
+        const wr = SCI.waterRec(cur, todayMin);
+        const actLbl = LANG === 'fr' ? td.actLabel.fr : td.actLabel.en;
+        html += '<section class="card stat sci-card">' +
+          '<div class="sci-head"><p class="eyebrow">' + L('Metabolism & Hydration', 'Métabolisme & Hydratation') + ' ' + infoBtn('tdee') + '</p>' +
+          '<span class="mach-badge">' + esc(actLbl) + '</span></div>' +
+          '<div class="sci-kpis">' +
+          '<div><span class="eyebrow">BMR ' + infoBtn('bmr') + '</span><b>' + fmtNum(td.bmr) + '</b><small>kcal / ' + L('day', 'jour') + '</small></div>' +
+          '<div><span class="eyebrow">TDEE</span><b>' + fmtNum(td.tdee) + '</b><small>kcal / ' + L('day', 'jour') + '</small></div>' +
+          '<div><span class="eyebrow">' + L('Water', 'Eau') + ' ' + infoBtn('water') + '</span><b>' + (U ? U.fmtVol(wr.totalL) : wr.totalL + ' L') + '</b><small>' + wr.glasses + ' ' + L('glasses', 'verres') + '</small></div>' +
+          '</div>' +
+          (isPro ? '<div class="sci-targets">' +
+            '<div><span>' + L('Cut', 'Sèche') + '</span><b>' + fmtNum(td.cut) + ' kcal</b></div>' +
+            '<div><span>' + L('Maintain', 'Maintien') + '</span><b>' + fmtNum(td.maintain) + ' kcal</b></div>' +
+            '<div><span>' + L('Bulk', 'Masse') + '</span><b>' + fmtNum(td.bulk) + ' kcal</b></div>' +
+            '</div>' : '') +
+          '</section>';
+      }
       html += '<section class="card stat"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><p class="eyebrow">Body measurements</p><p class="muted small">' + (latestM ? 'Last: ' + latestM.date : 'Track fat loss & muscle gain') + '</p></div>' +
         '<button class="btn btn-soft btn-sm" data-action="openMeas">' + I.plus + 'Log</button></div>' +
         '<div class="meas-grid">' + mBox('Waist', 'waist', true) + mBox('Chest', 'chest', false) + mBox('Arms', 'arms', false) + mBox('Thighs', 'thighs', false) + '</div></section>';
@@ -1147,9 +1193,16 @@
         '<div class="row2">' +
           '<label class="field" style="margin:0"><span>' + L('Weight', 'Poids') + ' (' + (U ? U.wUnit() : 'kg') + ')</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.weight" value="' + (U ? U.toWeight(p.weight, 1) : p.weight) + '"></label>' +
           '<label class="field" style="margin:0"><span>' + L('Goal', 'Objectif') + ' (' + (U ? U.wUnit() : 'kg') + ')</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.goalWeight" value="' + (U ? U.toWeight(p.goalWeight, 1) : p.goalWeight) + '"></label>' +
-        '</div></section>';
+        '</div>' +
+        '<div class="field" style="margin:10px 0 0"><span>' + L('Biological sex (BMR)', 'Sexe biologique (BMR)') + ' ' + infoBtn('bmr') + '</span><div class="seg3">' +
+          '<button type="button" class="' + (p.sex === 'male' ? 'on' : '') + '" data-action="setSex" data-v="male">' + L('Male', 'Homme') + '</button>' +
+          '<button type="button" class="' + (p.sex === 'female' ? 'on' : '') + '" data-action="setSex" data-v="female">' + L('Female', 'Femme') + '</button>' +
+          '<button type="button" class="' + (p.sex !== 'male' && p.sex !== 'female' ? 'on' : '') + '" data-action="setSex" data-v="unspecified">' + L('Neutral', 'Neutre') + '</button>' +
+        '</div></div></section>';
 
       // Fitness Goals & Level
+      const todayActiveMin = S.history.filter((h) => h.day === dk() && h.kind !== 'warmup' && h.kind !== 'stretch').reduce((a, h) => a + (h.duration || 0) / 60, 0);
+      const wRec = SCI ? SCI.waterRec(curW, todayActiveMin) : null;
       html += '<h2 class="section-title">' + L('Goals & Level', 'Objectifs & Niveau') + '</h2>' +
         '<section class="card settings-card pad">' +
         '<div class="field"><span>' + L('Primary goal', 'Objectif principal') + '</span><div class="me-goal-grid">' +
@@ -1161,7 +1214,10 @@
         '<div class="row2">' +
           '<label class="field" style="margin:0"><span>' + L('Weekly workouts', 'Séances / sem.') + '</span><input class="input" type="number" min="1" max="14" inputmode="numeric" data-bind="profile.weeklyGoal" value="' + p.weeklyGoal + '"></label>' +
           '<label class="field" style="margin:0"><span>' + L('Water (glasses/d)', 'Eau (verres/j)') + '</span><input class="input" type="number" min="4" max="20" inputmode="numeric" data-bind="profile.waterGoal" value="' + wg + '"></label>' +
-        '</div></section>';
+        '</div>' +
+        (wRec ? '<div class="sci-water-rec"><span>' + infoBtn('water') + '<span>' + L('Recommended:', 'Recommandé :') + ' <b>' + (U ? U.fmtVol(wRec.totalL) : wRec.totalL + ' L') + '</b> (' + wRec.glasses + ' ' + L('glasses', 'verres') + ')</span></span>' +
+          (wg !== wRec.glasses ? '<button type="button" class="sci-water-apply" data-action="applyWaterRec" data-v="' + wRec.glasses + '">' + L('Apply', 'Appliquer') + '</button>' : '') + '</div>' : '') +
+        '</section>';
 
       // Quick Milestones
       html += '<h2 class="section-title">' + L('Milestones', 'Palmarès') + '</h2>' +
@@ -1249,8 +1305,8 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.17 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
-        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Private local data · 40 exercises.', 'PWA hors-ligne · Données privées locales · 40 exercices.') + '</p></section>';
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.18 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Private local data · 40 exercises & 5 cardio machines.', 'PWA hors-ligne · Données privées locales · 40 exos & 5 machines cardio.') + '</p></section>';
     }
 
     return html;
@@ -1919,6 +1975,14 @@
       if (act.kg > 0 && (!cur.kg || act.kg > cur.kg)) { cur.kg = act.kg; if (had) newPR = true; }
       if (it.type === 'reps' && (!cur.reps || act.value > cur.reps)) { cur.reps = act.value; if (had) newPR = true; }
       if (it.type === 'time' && (!cur.sec || act.value > cur.sec)) { cur.sec = act.value; if (had) newPR = true; }
+      if (it.type === 'reps' && act.kg > 0 && act.value > 0 && SCI) {
+        const e1 = SCI.epley1RM(act.kg, act.value);
+        if (e1 > (cur.oneRM || 0)) {
+          cur.oneRM = e1;
+          cur.bestSet = { kg: act.kg, reps: act.value };
+          if (had) newPR = true;
+        }
+      }
       S.prs[it.ex] = cur;
       S.lastPerf[it.ex] = { value: act.value, kg: act.kg || 0, type: it.type, date: dk() };
     });
@@ -2827,6 +2891,281 @@
       '<div class="layer-inner"><div class="hub-list">' + listHtml + '</div></div>');
   }
 
+  /* ================= V3.18: Scientific Formula Sheet & Cardio Machines Studio ================= */
+  function openSciInfo(key) {
+    if (!SCI || !SCI.FORMULAS[key]) return;
+    const f = SCI.FORMULAS[key];
+    const title = LANG === 'fr' ? f.title.fr : f.title.en;
+    const explain = LANG === 'fr' ? f.explain.fr : f.explain.en;
+    openLayer('sciinfo', '<div class="panel"><div class="grabber"></div>' +
+      '<p class="eyebrow">' + L('Scientific formula', 'Formule scientifique') + '</p>' +
+      '<h2 class="hero-title" style="margin:4px 0 8px">' + esc(title) + '</h2>' +
+      '<div class="sci-eq">' + esc(f.equation) + '</div>' +
+      '<p class="muted small" style="line-height:1.45">' + esc(explain) + '</p>' +
+      '<span class="sci-src">' + L('Source: ', 'Source : ') + esc(f.source) + '</span>' +
+      '<button type="button" class="btn btn-accent wide" style="margin-top:16px" data-action="closeSciInfo">' + L('Got it', 'Compris') + '</button></div>', true);
+  }
+
+  let MC = null, mcTimer = null;
+
+  function machineCurWeight() {
+    const ws = S.weights.slice().sort((a, b) => a.date.localeCompare(b.date));
+    return ws.length ? ws[ws.length - 1].kg : (S.profile.weight || 75);
+  }
+
+  function openMachinesPage() {
+    if (!SCI) return;
+    const curW = machineCurWeight();
+    const listHtml = SCI.MACHINES.map((m) => {
+      const nm = LANG === 'fr' ? m.name.fr : m.name.en;
+      const sh = LANG === 'fr' ? m.short.fr : m.short.en;
+      const mus = LANG === 'fr' ? m.muscles.fr : m.muscles.en;
+      return '<button type="button" class="card hub-row mach-list-row" data-action="openMachine" data-id="' + esc(m.id) + '">' +
+        '<span class="mach-thumb">' + slot(m.anim, '', 'cardio') + '</span>' +
+        '<span class="hub-row-body">' +
+          '<span class="hub-row-top"><b>' + esc(nm) + '</b><span class="mach-badge">' + esc(m.badge) + '</span></span>' +
+          '<span class="hub-row-desc">' + esc(sh) + '</span>' +
+          '<span class="hub-row-meta">' + esc(mus) + '</span>' +
+        '</span>' +
+        '<span class="hub-row-chev">›</span></button>';
+    }).join('');
+    openLayer('machpage', '<div class="layer-head"><div class="layer-head-inner">' +
+      '<button class="icon-btn" data-action="closeMachPage" aria-label="Back">' + I.back + '</button>' +
+      '<h2>' + L('Cardio machines', 'Machines de salle') + '</h2><span style="width:40px"></span></div></div>' +
+      '<div class="layer-inner">' +
+      '<div class="card mach-note"><span>' + L('Calibrated for', 'Calibré pour') + ' <b>' + (U ? U.fmtWeight(curW, 1) : curW + ' kg') + '</b> · ACSM / Concept2</span>' + infoBtn('grossVsNet') + '</div>' +
+      '<div class="hub-list">' + listHtml + '</div></div>');
+  }
+
+  function machineControlsMeta(m, p) {
+    const imp = U && U.isImp();
+    if (m.id === 'treadmill') {
+      const spdVal = imp ? U.toSpeed(p.speedKmh, 1).toFixed(1) : p.speedKmh.toFixed(1);
+      return [
+        { k: 'speedKmh', lbl: L('Speed', 'Vitesse'), val: spdVal, unit: imp ? 'mph' : 'km/h' },
+        { k: 'inclinePct', lbl: L('Incline', 'Pente'), val: p.inclinePct.toFixed(1), unit: '%' }
+      ];
+    }
+    if (m.id === 'bike') {
+      return [
+        { k: 'watts', lbl: L('Power', 'Puissance'), val: Math.round(p.watts), unit: 'W' },
+        { k: 'level', lbl: L('Resistance', 'Résistance'), val: p.level, unit: '/20' }
+      ];
+    }
+    if (m.id === 'rower') {
+      return [
+        { k: 'watts', lbl: L('Power', 'Puissance'), val: Math.round(p.watts), unit: 'W' }
+      ];
+    }
+    if (m.id === 'elliptical') {
+      return [
+        { k: 'resistance', lbl: L('Resistance', 'Résistance'), val: p.resistance, unit: '/20' },
+        { k: 'cadence', lbl: L('Cadence', 'Cadence'), val: p.cadence, unit: 'RPM' }
+      ];
+    }
+    return [
+      { k: 'stepsPerMin', lbl: L('Pace', 'Cadence'), val: p.stepsPerMin, unit: L('spm', 'm/min') }
+    ];
+  }
+
+  function machineExtraTele(m, res, liveDistKm, liveFloors) {
+    const dist = MC && MC.tab === 'live' && MC.elapsed > 0 ? liveDistKm : res.distanceKm;
+    if (m.id === 'treadmill') return { lbl: L('Distance', 'Distance'), val: U ? U.fmtDist(dist, 2) : dist.toFixed(2) + ' km', sub: res.vo2.toFixed(1) + ' VO₂' };
+    if (m.id === 'rower') return { lbl: L('Split /500m', 'Allure /500m'), val: mmss(res.pace500mSec), sub: (MC && MC.tab === 'live' && MC.elapsed > 0 ? Math.round(dist * 1000) : res.distanceM) + ' m' };
+    if (m.id === 'stair') return { lbl: L('Floors', 'Étages'), val: String(MC && MC.tab === 'live' && MC.elapsed > 0 ? Math.round(liveFloors) : res.floors), sub: res.vo2.toFixed(1) + ' VO₂' };
+    if (m.id === 'bike') return { lbl: L('Power', 'Puissance'), val: Math.round(res.watts) + ' W', sub: L('Lv ', 'Niv. ') + MC.params.level + '/20' };
+    return { lbl: L('Cadence', 'Cadence'), val: MC.params.cadence + ' RPM', sub: L('Lv ', 'Niv. ') + MC.params.resistance + '/20' };
+  }
+
+  function mcStepHtml(c) {
+    return '<div class="mach-step"><span>' + esc(c.lbl) + '</span><div class="mach-step-row">' +
+      '<button type="button" data-action="mcStep" data-k="' + esc(c.k) + '" data-d="-1" aria-label="Decrease">−</button>' +
+      '<output id="mc-val-' + esc(c.k) + '">' + esc(c.val) + '<small>' + esc(c.unit) + '</small></output>' +
+      '<button type="button" data-action="mcStep" data-k="' + esc(c.k) + '" data-d="1" aria-label="Increase">+</button>' +
+      '</div></div>';
+  }
+
+  function renderMachineSession() {
+    if (!MC || !SCI) return;
+    const m = SCI.getMachine(MC.id);
+    const curW = machineCurWeight();
+    const res = SCI.calcMachine(m.id, MC.params, curW);
+    const nm = LANG === 'fr' ? m.name.fr : m.name.en;
+    const ctls = machineControlsMeta(m, MC.params);
+    if (MC.tab === 'log') ctls.push({ k: 'minutes', lbl: L('Duration', 'Durée'), val: MC.params.minutes, unit: 'min' });
+    const exT = machineExtraTele(m, res, MC.distKm, MC.floors);
+    const gShow = MC.tab === 'live' && MC.elapsed > 0 ? Math.round(MC.grossKcal) : res.grossKcal;
+    const nShow = MC.tab === 'live' && MC.elapsed > 0 ? Math.round(MC.netKcal) : res.netKcal;
+    const isClassic = S.settings.figStyle === 'classic';
+    const actHtml = MC.tab === 'live'
+      ? '<div class="row2">' +
+          '<button type="button" class="btn btn-accent btn-lg" id="mc-toggle-btn" data-action="mcToggle">' + (MC.running && !MC.paused ? (I.pause + L('Pause', 'Pause')) : (I.play + (MC.elapsed > 0 ? L('Resume', 'Reprendre') : L('Start', 'Démarrer')))) + '</button>' +
+          '<button type="button" class="btn btn-soft btn-lg" id="mc-finish-btn" data-action="mcFinish"' + (MC.elapsed < 10 ? ' disabled' : '') + '>' + I.check + L('Finish', 'Terminer') + '</button>' +
+        '</div>'
+      : '<button type="button" class="btn btn-accent btn-lg wide" data-action="mcLogSave">' + I.check + L('Log session', 'Enregistrer la séance') + ' (+' + clamp(Math.round(35 + MC.params.minutes * 3.5), 35, 220) + ' XP)</button>';
+
+    const html = '<div class="layer-head"><div class="layer-head-inner">' +
+      '<button class="icon-btn" data-action="closeMachine" aria-label="Back">' + I.back + '</button>' +
+      '<h2>' + esc(nm) + '</h2>' +
+      infoBtn(m.formulaKey, 'lg') + '</div></div>' +
+      '<div class="layer-inner">' +
+      '<div class="seg small ' + (MC.tab === 'log' ? 'is-right' : '') + '">' +
+        '<button type="button" class="' + (MC.tab === 'live' ? 'on' : '') + '" data-action="mcTab" data-v="live">' + L('Live', 'En direct') + '</button>' +
+        '<button type="button" class="' + (MC.tab === 'log' ? 'on' : '') + '" data-action="mcTab" data-v="log">' + L('Quick log', 'Saisie rapide') + '</button>' +
+        '<i class="seg-thumb"></i></div>' +
+      '<section class="card mach-stage" id="mc-stage">' +
+        '<div class="mach-stage-top">' +
+          '<span class="mach-elapsed" id="mc-elapsed">' + (MC.tab === 'live' ? mmss(MC.elapsed) : (MC.params.minutes + ' min')) + '</span>' +
+          '<button type="button" class="fig-style-pill" id="mc-style-btn" data-action="mcToggleStyle">' + (isClassic ? (I.runner + L('Minimal', 'Épuré')) : (I.dna + L('Anatomy', 'Anatomie'))) + '</button>' +
+        '</div>' +
+        '<div id="mc-fig-box"></div>' +
+      '</section>' +
+      '<div class="mach-tele">' +
+        '<div><span class="eyebrow">' + L('Gross kcal', 'Brut kcal') + '</span><b class="is-accent" id="mc-gross">' + gShow + '</b><small>' + res.grossPerMin.toFixed(1) + ' kcal/min</small></div>' +
+        '<div><span class="eyebrow">' + L('Net kcal', 'Net kcal') + ' ' + infoBtn('grossVsNet') + '</span><b id="mc-net">' + nShow + '</b><small>' + res.netPerMin.toFixed(1) + ' kcal/min</small></div>' +
+        '<div><span class="eyebrow">MET</span><b id="mc-met">' + res.met.toFixed(1) + '</b><small id="mc-vo2">' + res.vo2.toFixed(1) + ' ml/kg/min</small></div>' +
+        '<div><span class="eyebrow" id="mc-ex-lbl">' + esc(exT.lbl) + '</span><b id="mc-ex-val">' + esc(exT.val) + '</b><small id="mc-ex-sub">' + esc(exT.sub) + '</small></div>' +
+      '</div>' +
+      '<div class="mach-presets">' + m.presets.map((pr) =>
+        '<button type="button" class="chip" data-action="mcPreset" data-id="' + esc(pr.id) + '">' + esc(LANG === 'fr' ? pr.label.fr : pr.label.en) + '</button>'
+      ).join('') + '</div>' +
+      '<div class="mach-ctls ' + (ctls.length === 1 ? 'is-1' : ctls.length === 3 ? 'is-3' : '') + '">' + ctls.map(mcStepHtml).join('') + '</div>' +
+      actHtml + '</div>';
+
+    openLayer('machine', html);
+    const box = $('#mc-fig-box');
+    if (box && window.FIG) {
+      const svg = window.FIG.create(m.anim, { group: 'cardio', speed: res.animSpeed });
+      if (MC.tab === 'live' && MC.paused) window.FIG.setFrozen(svg, true);
+      box.appendChild(svg);
+    }
+  }
+
+  function updateMachineDynamic() {
+    if (!MC || !SCI || MC.done) return;
+    const m = SCI.getMachine(MC.id);
+    const curW = machineCurWeight();
+    const res = SCI.calcMachine(m.id, MC.params, curW);
+    const ctls = machineControlsMeta(m, MC.params);
+    if (MC.tab === 'log') ctls.push({ k: 'minutes', lbl: L('Duration', 'Durée'), val: MC.params.minutes, unit: 'min' });
+    ctls.forEach((c) => {
+      const out = $('#mc-val-' + c.k);
+      if (out) out.innerHTML = esc(c.val) + '<small>' + esc(c.unit) + '</small>';
+    });
+    const elEl = $('#mc-elapsed');
+    if (elEl) elEl.textContent = MC.tab === 'live' ? mmss(MC.elapsed) : (MC.params.minutes + ' min');
+    const gEl = $('#mc-gross'), nEl = $('#mc-net'), metEl = $('#mc-met'), vo2El = $('#mc-vo2');
+    if (gEl) {
+      gEl.textContent = MC.tab === 'live' && MC.elapsed > 0 ? Math.round(MC.grossKcal) : res.grossKcal;
+      const sm = gEl.nextElementSibling; if (sm) sm.textContent = res.grossPerMin.toFixed(1) + ' kcal/min';
+    }
+    if (nEl) {
+      nEl.textContent = MC.tab === 'live' && MC.elapsed > 0 ? Math.round(MC.netKcal) : res.netKcal;
+      const sm = nEl.nextElementSibling; if (sm) sm.textContent = res.netPerMin.toFixed(1) + ' kcal/min';
+    }
+    if (metEl) metEl.textContent = res.met.toFixed(1);
+    if (vo2El) vo2El.textContent = res.vo2.toFixed(1) + ' ml/kg/min';
+    const exT = machineExtraTele(m, res, MC.distKm, MC.floors);
+    const exL = $('#mc-ex-lbl'), exV = $('#mc-ex-val'), exS = $('#mc-ex-sub');
+    if (exL) exL.textContent = exT.lbl;
+    if (exV) exV.textContent = exT.val;
+    if (exS) exS.textContent = exT.sub;
+    const fBtn = $('#mc-finish-btn');
+    if (fBtn) fBtn.disabled = MC.elapsed < 10;
+    const logBtn = $('button[data-action="mcLogSave"]');
+    if (logBtn) logBtn.innerHTML = I.check + L('Log session', 'Enregistrer la séance') + ' (+' + clamp(Math.round(35 + MC.params.minutes * 3.5), 35, 220) + ' XP)';
+    const svg = $('#mc-fig-box svg');
+    if (svg && window.FIG && window.FIG.setSpeed) {
+      window.FIG.setSpeed(svg, res.animSpeed);
+      if (MC.tab === 'live') window.FIG.setFrozen(svg, MC.paused);
+      else window.FIG.setFrozen(svg, false);
+    }
+  }
+
+  function openMachineSession(id) {
+    if (!SCI) return;
+    const m = SCI.getMachine(id);
+    clearInterval(mcTimer);
+    MC = {
+      id: m.id,
+      tab: 'live',
+      params: Object.assign({}, m.defaults),
+      running: false,
+      paused: false,
+      done: false,
+      elapsed: 0,
+      grossKcal: 0,
+      netKcal: 0,
+      distKm: 0,
+      floors: 0
+    };
+    renderMachineSession();
+  }
+
+  function finishMachineSession(isLog) {
+    if (!MC || MC.done || !SCI) return;
+    MC.done = true;
+    clearInterval(mcTimer);
+    releaseWake();
+    const m = SCI.getMachine(MC.id);
+    const curW = machineCurWeight();
+    const durSec = isLog ? Math.max(60, MC.params.minutes * 60) : Math.max(10, Math.round(MC.elapsed));
+    const calcParams = Object.assign({}, MC.params, { minutes: durSec / 60 });
+    const res = SCI.calcMachine(m.id, calcParams, curW);
+    const gross = isLog ? res.grossKcal : Math.max(1, Math.round(MC.grossKcal));
+    const net = isLog ? res.netKcal : Math.max(0, Math.round(MC.netKcal));
+    const nm = LANG === 'fr' ? m.name.fr : m.name.en;
+    const entry = {
+      id: uid(),
+      date: new Date().toISOString(),
+      day: dk(),
+      workoutId: 'machine-' + m.id,
+      kind: 'machine',
+      machineId: m.id,
+      name: nm,
+      place: 'gym',
+      duration: durSec,
+      kcal: gross,
+      netKcal: net,
+      met: res.met,
+      sets: 1,
+      volume: 0,
+      groups: { cardio: Math.max(1, Math.round(durSec / 300)) },
+      fatigue: res.fatigue,
+      feeling: 2
+    };
+    S.history.unshift(entry);
+    const earnedXP = clamp(Math.round(35 + (durSec / 60) * 3.5), 35, 220);
+    addXP(earnedXP, true);
+    completeQuest('workout');
+    save();
+
+    const recAfter = getRecovery();
+    const impacted = Object.keys(res.fatigue || {}).map((zid) => recAfter && recAfter.zones[zid]).filter(Boolean).sort((a, b) => a.readiness - b.readiness).slice(0, 3);
+    const impHtml = impacted.map((z) => {
+      const zCls = z.readiness >= 75 ? 'is-fresh' : z.readiness >= 45 ? 'is-rec' : 'is-fat';
+      return '<div class="ch-imp-row"><b>' + esc(window.RECOVERY.zoneLabel(z.id, LANG)) + '</b><div class="rec-bar ' + zCls + '"><i style="width:' + z.readiness + '%"></i></div><span>' + z.readiness + '% · ' + window.RECOVERY.formatEta(z.etaH, LANG) + '</span></div>';
+    }).join('');
+    openLayer('machine', '<div class="pl pt-pl" data-phase="work"><div class="done">' +
+      '<div class="done-badge">' + I.check + '</div>' +
+      '<p class="eyebrow">' + esc(nm) + ' · ' + esc(m.badge) + '</p>' +
+      '<h2>' + L('Cardio<br>logged!', 'Cardio<br>enregistré !') + '</h2>' +
+      '<p class="muted" style="margin-top:6px"><b style="color:var(--accent)">+' + earnedXP + ' XP</b> · ' + mmss(durSec) + ' · ' + gross + ' kcal (' + L('net ', 'net ') + net + ')</p>' +
+      (impHtml ? '<div class="card ch-impact"><p class="eyebrow">' + ic('heartPulse', 'ic-fire ic-gap') + L('Recovery impact', 'Impact récupération') + '</p>' + impHtml + '</div>' : '') +
+      '<button type="button" class="btn btn-accent btn-lg wide" data-action="closeMachine">' + L('Done', 'Terminer') + '</button>' +
+      '</div></div>');
+    fanfare();
+    confetti();
+  }
+
+  function closeMachine(fromPop) {
+    clearInterval(mcTimer);
+    releaseWake();
+    MC = null;
+    closeLayer('machine', fromPop);
+    render();
+  }
+
   function openCustomEx() {
     const animOpts = [
       ['squat', 'Squat'], ['pushup', L('Push-up', 'Pompes')], ['bench', L('Bench Press', 'Développé couché')],
@@ -3201,6 +3540,113 @@
     closeChPage: () => closeLayer('chpage'),
     openTimersPage: () => { if (window.SFX) window.SFX.tap(); openTimersPage(); },
     closePtPage: () => closeLayer('ptpage'),
+    sciInfo: (el) => { if (window.SFX) window.SFX.tap(); openSciInfo(el.dataset.k); },
+    closeSciInfo: () => closeLayer('sciinfo'),
+    setSex: (el) => {
+      if (window.SFX) window.SFX.tap();
+      S.profile.sex = el.dataset.v === 'male' || el.dataset.v === 'female' ? el.dataset.v : 'unspecified';
+      save(); render(true);
+    },
+    applyWaterRec: (el) => {
+      if (window.SFX) window.SFX.tap();
+      S.profile.waterGoal = clamp(parseInt(el.dataset.v, 10) || 8, 4, 20);
+      save(); render(true);
+      toast(L('Hydration goal updated ✓', 'Objectif d\'hydratation mis à jour ✓'));
+    },
+    openMachinesPage: () => { if (window.SFX) window.SFX.tap(); openMachinesPage(); },
+    closeMachPage: () => closeLayer('machpage'),
+    openMachine: (el) => { if (window.SFX) window.SFX.tap(); openMachineSession(el.dataset.id); },
+    closeMachine: () => closeMachine(false),
+    mcTab: (el) => {
+      if (!MC || MC.tab === el.dataset.v) return;
+      if (window.SFX) window.SFX.tap();
+      if (el.dataset.v === 'log' && MC.running && !MC.paused) {
+        MC.paused = true; clearInterval(mcTimer); releaseWake();
+      }
+      MC.tab = el.dataset.v;
+      renderMachineSession();
+    },
+    mcToggleStyle: () => {
+      if (!MC) return;
+      if (window.SFX) window.SFX.tap();
+      const next = S.settings.figStyle === 'classic' ? 'anatomy' : 'classic';
+      S.settings.figStyle = next;
+      if (window.FIG && window.FIG.setStyle) window.FIG.setStyle(next);
+      save();
+      const m = SCI.getMachine(MC.id);
+      const res = SCI.calcMachine(m.id, MC.params, machineCurWeight());
+      const box = $('#mc-fig-box');
+      if (box && window.FIG) {
+        box.innerHTML = '';
+        const svg = window.FIG.create(m.anim, { group: 'cardio', speed: res.animSpeed });
+        if (MC.tab === 'live' && MC.paused) window.FIG.setFrozen(svg, true);
+        box.appendChild(svg);
+      }
+      const btn = $('#mc-style-btn');
+      if (btn) btn.innerHTML = next === 'classic' ? (I.runner + L('Minimal', 'Épuré')) : (I.dna + L('Anatomy', 'Anatomie'));
+    },
+    mcPreset: (el) => {
+      if (!MC || !SCI) return;
+      const m = SCI.getMachine(MC.id);
+      const pr = m.presets.find((x) => x.id === el.dataset.id);
+      if (!pr) return;
+      if (window.SFX) window.SFX.tap();
+      MC.params = Object.assign({}, MC.params, pr.params);
+      updateMachineDynamic();
+    },
+    mcStep: (el) => {
+      if (!MC || !SCI) return;
+      if (window.SFX) window.SFX.tap();
+      const k = el.dataset.k;
+      const d = parseFloat(el.dataset.d) || 0;
+      const p = MC.params;
+      if (k === 'speedKmh') p.speedKmh = clamp(Math.round((p.speedKmh + d * 0.5) * 10) / 10, 1.5, 22);
+      else if (k === 'inclinePct') p.inclinePct = clamp(Math.round((p.inclinePct + d * 0.5) * 10) / 10, 0, 20);
+      else if (k === 'watts') {
+        p.watts = clamp(Math.round(p.watts + d * 10), MC.id === 'rower' ? 25 : 20, 450);
+        if (MC.id === 'bike') p.level = SCI.bikeWattsToLevel(p.watts);
+      } else if (k === 'level') {
+        p.level = clamp(Math.round(p.level + d), 1, 20);
+        p.watts = SCI.bikeLevelToWatts(p.level);
+      } else if (k === 'resistance') p.resistance = clamp(Math.round(p.resistance + d), 1, 20);
+      else if (k === 'cadence') p.cadence = clamp(Math.round(p.cadence + d * 2), 30, 100);
+      else if (k === 'stepsPerMin') p.stepsPerMin = clamp(Math.round(p.stepsPerMin + d * 5), 20, 140);
+      else if (k === 'minutes') p.minutes = clamp(Math.round(p.minutes + d * 5), 5, 120);
+      updateMachineDynamic();
+    },
+    mcToggle: () => {
+      if (!MC || MC.done) return;
+      if (window.SFX) window.SFX.tap();
+      initAudio();
+      if (!MC.running || MC.paused) {
+        MC.running = true;
+        MC.paused = false;
+        acquireWake();
+        clearInterval(mcTimer);
+        mcTimer = setInterval(() => {
+          if (!MC || MC.done || MC.paused) return;
+          MC.elapsed += 1;
+          const m = SCI.getMachine(MC.id);
+          const res = SCI.calcMachine(m.id, MC.params, machineCurWeight());
+          MC.grossKcal += res.grossPerMin / 60;
+          MC.netKcal += res.netPerMin / 60;
+          if (MC.id === 'treadmill') MC.distKm += MC.params.speedKmh / 3600;
+          else if (MC.id === 'rower') MC.distKm += Math.cbrt(Math.max(25, MC.params.watts) / 2.80) / 1000;
+          else if (MC.id === 'stair') MC.floors += (MC.params.stepsPerMin / 60) / 16;
+          updateMachineDynamic();
+        }, 1000);
+      } else {
+        MC.paused = true;
+        clearInterval(mcTimer);
+        releaseWake();
+      }
+      const btn = $('#mc-toggle-btn');
+      if (btn) btn.innerHTML = MC.running && !MC.paused ? (I.pause + L('Pause', 'Pause')) : (I.play + L('Resume', 'Reprendre'));
+      const svg = $('#mc-fig-box svg');
+      if (svg && window.FIG) window.FIG.setFrozen(svg, MC.paused);
+    },
+    mcFinish: () => finishMachineSession(false),
+    mcLogSave: () => finishMachineSession(true),
     openProg: (el) => openProg(el.dataset.id),
     closeProg: () => closeLayer('prog'),
     activateProg: (el) => {
@@ -3596,6 +4042,7 @@
       else if (e.target.classList.contains('layer-plan')) closeLayer('plan');
       else if (e.target.classList.contains('layer-prog')) closeLayer('prog');
       else if (e.target.classList.contains('layer-customex')) closeLayer('customex');
+      else if (e.target.classList.contains('layer-sciinfo')) closeLayer('sciinfo');
     }
   });
 
@@ -3674,6 +4121,8 @@
         closeChallenge(true);
       } else if (top === 'protimer') {
         closeProTimer(true);
+      } else if (top === 'machine') {
+        closeMachine(true);
       } else {
         closeLayer(top, true);
       }
