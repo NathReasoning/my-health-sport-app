@@ -1073,9 +1073,10 @@
     const w = S.workouts.find((x) => x.id === id);
     if (!w || !w.items.length) { toast('Add exercises first'); return; }
     initAudio();
-    PL = { w, steps: buildSteps(w), i: -1, remaining: 10, total: 10, paused: false, elapsed: 0, kcal: 0, done: false, doneSet: new Set(), lastSec: null, figKey: null, spokeHalf: false, spoke10: false, cueIdx: 0, cueT: 0 };
+    PL = { w, steps: buildSteps(w), i: -1, remaining: 10, total: 10, paused: false, elapsed: 0, kcal: 0, done: false, doneSet: new Set(), lastSec: null, figKey: null, spokeHalf: false, spoke10: false, cueIdx: 0, cueT: 0, musicHidden: false };
     document.body.dataset.place = w.place;
     openLayer('player', playerSkeleton(w));
+    syncMusicDock(false);
     acquireWake();
     enterStep(-1);
     plLast = performance.now();
@@ -1098,7 +1099,8 @@
       '<div class="pl-controls"><button class="ctl" data-action="plPrev" aria-label="Previous">' + I.prev + '</button>' +
       '<button class="ctl main" id="pl-main" data-action="plMain" aria-label="Pause"></button>' +
       '<button class="ctl" data-action="plNext" aria-label="Next">' + I.next + '</button></div>' +
-      '<div class="pl-extra" id="pl-extra"></div></div>';
+      '<div class="pl-extra" id="pl-extra"></div>' +
+      '<div class="pl-music-dock" id="pl-music-dock" hidden></div></div>';
   }
 
   const curStep = () => (PL.i < 0 ? { kind: 'ready' } : PL.steps[PL.i]);
@@ -1333,26 +1335,60 @@
   }
 
 
-  /* ================= V3: Music sheet (Spotify / playlist) ================= */
-  function spotifyEmbed(url) {
+  /* ================= V3: Music dock & sheet (Spotify / playlist) ================= */
+  function spotifyEmbed(url, compact) {
     const m = String(url || '').match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|episode)\/([A-Za-z0-9]+)/i);
-    return m ? 'https://open.spotify.com/embed/' + m[1].toLowerCase() + '/' + m[2] + '?theme=0' : null;
+    if (!m) return null;
+    return 'https://open.spotify.com/embed/' + m[1].toLowerCase() + '/' + m[2] + '?utm_source=generator&theme=0' + (compact ? '&view=list' : '');
+  }
+  function syncMusicDock(force) {
+    const dock = $('#pl-music-dock');
+    if (!dock) return;
+    const url = (S.settings.musicUrl || '').trim();
+    const emb = spotifyEmbed(url, true);
+    if (!emb || (PL && PL.musicHidden && !force)) {
+      dock.hidden = true;
+      dock.innerHTML = '';
+      dock.dataset.src = '';
+      return;
+    }
+    dock.hidden = false;
+    // Keep existing iframe untouched so playback never stops
+    if (dock.dataset.src === emb && dock.querySelector('iframe')) return;
+    dock.dataset.src = emb;
+    dock.innerHTML = '<iframe class="sp-embed compact" src="' + esc(emb) + '" height="80" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="eager"></iframe>';
   }
   function openMusic() {
     const url = (S.settings.musicUrl || '').trim();
-    const emb = spotifyEmbed(url);
+    const emb = spotifyEmbed(url, false);
     const safeUrl = /^https?:\/\//i.test(url) ? url : '';
+    const hasDock = !!$('#pl-music-dock');
+    if (hasDock && emb && PL && !PL.musicHidden) syncMusicDock(false);
     let body = '';
     if (emb) {
-      body += '<iframe class="sp-embed" src="' + esc(emb) + '" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>' +
-        '<a class="btn btn-accent wide" href="' + esc(safeUrl) + '" target="_blank" rel="noopener" style="margin:10px 0 12px">' + I.music + 'Open in Spotify</a>';
+      if (!hasDock) {
+        body += '<iframe class="sp-embed" src="' + esc(emb) + '" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+      } else {
+        body += '<div class="music-live-note"><span>🎵</span><p>' +
+          L('Your Spotify bar stays docked at the bottom of the workout so playback keeps going when you close this panel.',
+            'Ta barre Spotify reste épinglée en bas de la séance pour que la musique continue quand tu fermes cette fenêtre.') +
+          '</p></div>';
+      }
+      body += '<a class="btn btn-accent wide" href="' + esc(safeUrl) + '" target="_blank" rel="noopener" style="margin:10px 0 10px">' + I.music + 'Open in Spotify</a>';
+      if (hasDock) {
+        body += '<button class="btn btn-soft wide" style="margin-bottom:12px" data-action="toggleMusicDock">' +
+          (PL && PL.musicHidden ? L('Show mini-player', 'Afficher le mini-lecteur') : L('Hide mini-player', 'Masquer le mini-lecteur')) + '</button>';
+      }
     } else if (safeUrl) {
       body += '<a class="btn btn-accent wide" href="' + esc(safeUrl) + '" target="_blank" rel="noopener" style="margin:10px 0 12px">' + I.music + 'Open playlist</a>';
     } else {
       body += '<p class="muted small" style="margin-bottom:12px">No playlist set yet. Paste your Spotify or music link below:</p>';
     }
     body += '<div class="weight-log" style="margin-top:4px"><input class="input" id="music-in" type="url" placeholder="https://open.spotify.com/playlist/..." value="' + esc(url) + '"><button class="btn btn-soft" data-action="saveMusic">Save link</button></div>' +
-      '<p class="muted small" style="margin-top:10px">Music plays in Spotify or the mini-player. Keep coach volume balanced.</p><button class="btn btn-soft wide" style="margin-top:12px" data-action="closeMusic">Close</button>';
+      '<p class="muted small" style="margin-top:10px">' +
+      L('Tip: in a browser, Spotify embeds may play 30s previews unless you are logged in. For full tracks in the background, tap Open in Spotify.',
+        'Astuce : sur navigateur, le lecteur intégré Spotify peut jouer des extraits de 30 s si tu n\'es pas connecté. Pour les morceaux complets en arrière-plan, appuie sur Ouvrir dans Spotify.') +
+      '</p><button class="btn btn-soft wide" style="margin-top:12px" data-action="closeMusic">Close</button>';
     openLayer('music', '<div class="panel"><div class="grabber"></div><p class="eyebrow">Workout music</p><h2 class="hero-title" style="margin:4px 0 12px">Music</h2>' + body + '</div>', true);
   }
 
@@ -1538,9 +1574,16 @@
     plClose: () => closePlayer(),
     plMusic: () => openMusic(),
     closeMusic: () => closeLayer('music'),
+    toggleMusicDock: () => {
+      if (!PL) return;
+      PL.musicHidden = !PL.musicHidden;
+      syncMusicDock(false);
+      openMusic();
+    },
     saveMusic: () => {
       S.settings.musicUrl = ($('#music-in').value || '').trim();
-      save(); toast('Link saved ✓'); openMusic();
+      if (PL) PL.musicHidden = false;
+      save(); toast('Link saved ✓'); syncMusicDock(true); openMusic();
     },
     plStretch: () => {
       const stW = S.workouts.find((x) => x.kind === 'stretch');
