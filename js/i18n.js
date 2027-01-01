@@ -65,7 +65,6 @@
     'Install on your phone': 'Installer sur ton téléphone', 'iPhone: Safari → Share →': 'iPhone : Safari → Partager →',
     'Add to Home Screen': "Sur l'écran d'accueil", 'Android: Chrome → ⋮ →': 'Android : Chrome → ⋮ →', 'Install app': "Installer l'application",
     'It works offline once installed.': 'Fonctionne hors ligne une fois installée.',
-    'My Health Sport v3.12 · built for Nathan · 2027': 'My Health Sport v3.12 · fait pour Nathan · 2027',
     // info sheet / editor
     'Listen (EN)': 'Écouter', 'Listen': 'Écouter', 'Got it': 'Compris',
     'Edit workout': 'Modifier la séance', 'Save': 'Enregistrer', 'e.g. Morning Shred': 'ex. Brûle-graisse du matin',
@@ -190,9 +189,7 @@
     // V3.12: Pillar 4 screen refinement
     'Your workouts': 'Tes séances',
     'Overview': 'Bilan',
-    'Body': 'Corps',
-    // V3.13: Me Hub
-    'My Health Sport v3.13 · built for Nathan · 2027': 'My Health Sport v3.13 · conçu pour Nathan · 2027'
+    'Body': 'Corps'
   };
 
   /* ---------- pattern rules (applied to each " · " piece) ---------- */
