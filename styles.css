@@ -1607,4 +1607,47 @@ button.mascot-wrap:active { transform: scale(0.92); }
 
 .me-about { margin-top: 14px; text-align: center; }
 
+/* ================= V3.14: Offline Vector Icon Pack (Lucide + Duotone) ================= */
+.i-dt .dt-fill {
+  fill: currentColor;
+  fill-opacity: 0.2;
+  stroke: none;
+}
+.ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.18em;
+  line-height: 1;
+}
+.ic .i { width: 1.05em; height: 1.05em; flex: none; }
+.ic-gap { margin-right: 5px; }
+.ic-accent { color: var(--accent); }
+.ic-ice { color: #7dd3fc; }
+.ic-fire { color: #ff7a45; }
+.ic-water { color: #38bdf8; }
+.ic-gold { color: #fbbf24; }
+.ic-green { color: #34d399; }
+
+.mob-chip .i { width: 14px; height: 14px; flex: none; color: var(--accent); }
+.freeze-chip { display: inline-flex; align-items: center; gap: 5px; }
+.freeze-chip .i { width: 14px; height: 14px; color: #7dd3fc; }
+.badge-icon .i { width: 24px; height: 24px; color: var(--accent); }
+.badge.locked .badge-icon .i { color: var(--muted); opacity: 0.6; }
+.hist-em .i { width: 20px; height: 20px; color: var(--accent); }
+.swatch .sw-em { display: inline-flex; align-items: center; justify-content: center; }
+.swatch .sw-em .i { width: 19px; height: 19px; color: var(--accent); }
+.swatch small .i { width: 11px; height: 11px; vertical-align: -1px; margin-right: 2px; }
+.me-av-opt .i { width: 19px; height: 19px; }
+.me-avatar.is-em .i { width: 28px; height: 28px; color: var(--accent); }
+.me-goal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.me-goal-btn .i { width: 15px; height: 15px; flex: none; }
+.me-goal-btn.on .i { color: var(--accent); }
+.seg button .i, .seg3 button .i { width: 14px; height: 14px; flex: none; vertical-align: -2px; margin-right: 4px; }
+.fig-style-pill .i { width: 14px; height: 14px; flex: none; }
+.me-mile-grid b .i { width: 17px; height: 17px; vertical-align: -2px; margin-right: 2px; color: #7dd3fc; }
+.me-rank-top .i { width: 15px; height: 15px; vertical-align: -3px; margin-right: 3px; color: var(--accent); }
+.btn .i { width: 16px; height: 16px; flex: none; }
+
+
 
