@@ -1334,3 +1334,122 @@ button.mascot-wrap:active { transform: scale(0.92); }
 .m-pill.pri i { background: var(--muscle-pri); box-shadow: 0 0 6px rgba(255, 75, 58, 0.65); }
 .m-pill.sec i { background: var(--muscle-sec); }
 .m-pill small { color: var(--muted); font-size: 10px; font-weight: 700; }
+
+/* ---------- V3.12: Pillar 4 — Screen Refinement & Visual Hierarchy ---------- */
+.hero { margin-bottom: 12px; }
+.hero-fig { position: relative; height: 218px; }
+.hero-tag {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(10, 14, 21, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line-2);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hero-body { padding: 16px 20px 20px; }
+.hero-title { margin: 0 0 10px; }
+
+/* Slim express mobility chips under Hero */
+.mob-bar { gap: 8px; margin-bottom: 16px; }
+.mob-chip {
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 15px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--rim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  color: var(--text);
+  transition: transform 0.18s var(--ease-spring), background 0.2s var(--ease);
+}
+.mob-chip:active { transform: scale(0.97); }
+.mob-chip > span { font-size: 16px; line-height: 1; }
+
+/* Spark spotlight polish */
+.coach-card { padding: 16px 18px; margin-bottom: 16px; }
+.xp-bar { height: 5px; }
+
+/* Unified Daily Habits & Hydration card (clean iOS divider rows, zero card-in-card) */
+.habits-card { padding: 16px 18px 18px; margin-bottom: 16px; }
+.habits-card .quests-head { margin-bottom: 8px; }
+.habits-card .quest-list { gap: 0; }
+.habits-card .quest-row {
+  padding: 10px 2px;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+.habits-card .quest-row:last-child { border-bottom: 0; }
+.habits-card .quest-row.is-done { background: transparent; border-color: var(--line); box-shadow: none; }
+.habits-water { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.habits-water .water-bar { height: 5px; margin-top: 10px; }
+
+/* Unified Weekly Activity + telemetry footer */
+.week { padding: 18px; margin-bottom: 16px; }
+.week-tele {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.week-tele > div { display: grid; gap: 3px; }
+.week-tele b {
+  font-family: var(--mono);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.week-tele b small { font-family: var(--body); font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+
+/* Workouts Library compact toolbar */
+.lib-head-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+.lib-head-acts .fig-style-pill .i { width: 13px; height: 13px; }
+
+/* Progress 3-tab switcher & unified telemetry cards */
+.prog-tabs { margin-bottom: 16px; }
+.prog-hero { margin-bottom: 14px; }
+.prog-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.prog-kpis > div { display: grid; gap: 2px; min-width: 0; }
+.prog-kpis .eyebrow { font-size: 10px; }
+.prog-kpis b {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.prog-kpis b small { font-family: var(--body); font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+
+.insights-card { margin-bottom: 14px; }
+.ins-div { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+
