@@ -82,7 +82,8 @@
     share: ui('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.6M8.3 13.2l7.4 4.6"/>'),
     search: ui('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>'),
     send: ui('<path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/>'),
-    undo: ui('<path d="M3 10h10a5 5 0 1 1 0 10H9"/><path d="M7 6 3 10l4 4"/>')
+    undo: ui('<path d="M3 10h10a5 5 0 1 1 0 10H9"/><path d="M7 6 3 10l4 4"/>'),
+    mic: ui('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>')
   };
 
   window.ICONS = ICONS;
