@@ -957,6 +957,7 @@
   }
 
   let progTab = 'overview';
+  let badgeCat = 'all';
   function viewProgress() {
     const t = totals();
     const st = streak();
@@ -1015,8 +1016,34 @@
           '<span class="pro-upsell-tag">PRO</span></button>';
       }
 
-      html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
-        BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : 'locked') + '"><div class="em badge-icon">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
+      if (window.BADGES_SYS) {
+        const BS = window.BADGES_SYS;
+        const bs = BS.summary(S, t);
+        const curCat = badgeCat || 'all';
+        const filtered = curCat === 'all' ? bs.items : bs.items.filter((x) => x.cat === curCat);
+        const fmtTierCnt = (tierKey) => '<span class="tier-pill is-' + tierKey + '">' + (LANG === 'fr' ? BS.TIERS[tierKey].fr : BS.TIERS[tierKey].en) + ' ' + bs.byTier[tierKey] + '</span>';
+        html += '<h2 class="section-title">Badges <small>' + bs.unlocked + '/' + bs.total + '</small></h2>' +
+          '<div class="tier-summary">' + fmtTierCnt('bronze') + fmtTierCnt('silver') + fmtTierCnt('gold') + fmtTierCnt('titanium') + '</div>' +
+          '<div class="chips" style="margin:0 0 12px">' + BS.CATS.map((c) =>
+            '<button type="button" class="chip' + (curCat === c.id ? ' on' : '') + '" data-action="badgeCat" data-v="' + c.id + '">' + esc(LANG === 'fr' ? c.fr : c.en) + '</button>'
+          ).join('') + '</div>' +
+          '<div class="badges badges-v2">' + filtered.map((b) => {
+            const bName = LANG === 'fr' ? b.name.fr : b.name.en;
+            const bDesc = LANG === 'fr' ? b.desc.fr : b.desc.en;
+            const tLbl = LANG === 'fr' ? BS.TIERS[b.tier].fr : BS.TIERS[b.tier].en;
+            const progTxt = b.unlocked ? tLbl : (b.metric === 'volKg' ? (b.cur >= 1000 ? (b.cur / 1000).toFixed(1) + 't' : b.cur + 'kg') + '/' + (b.target / 1000) + 't' : b.cur + '/' + b.target);
+            return '<div class="card badge is-' + b.tier + ' ' + (b.unlocked ? 'got' : 'locked') + '">' +
+              '<span class="b-tier">' + esc(tLbl) + '</span>' +
+              '<div class="em badge-icon">' + (I[b.icon] || I.award) + '</div>' +
+              '<b>' + esc(bName) + '</b>' +
+              '<span>' + esc(bDesc) + '</span>' +
+              '<div class="b-prog"><i style="width:' + b.pct + '%"></i></div>' +
+              '<small class="b-meta">' + esc(progTxt) + '</small></div>';
+          }).join('') + '</div>';
+      } else {
+        html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
+          BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : 'locked') + '"><div class="em badge-icon">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
+      }
     } else if (progTab === 'body') {
       const rec = getRecovery();
       if (rec && window.RECOVERY) {
@@ -1150,7 +1177,9 @@
       const curLvl = p.level || 'intermediate';
       const curGoal = p.goalType || 'fit';
       const gCur = goalMeta[curGoal] || goalMeta.fit;
-      const badgeCount = BADGES.filter((b) => b.test(t)).length;
+      const _bs = window.BADGES_SYS ? window.BADGES_SYS.summary(S, t) : null;
+      const badgeCount = _bs ? _bs.unlocked : BADGES.filter((b) => b.test(t)).length;
+      const badgeTotal = _bs ? _bs.total : BADGES.length;
       const prCount = Object.keys(S.prs || {}).length;
       const wg = clamp(Math.round(p.waterGoal) || 8, 4, 20);
       const avMap = { bolt: 'boltDt', flame: 'flameDt', target: 'target', rocket: 'rocket', trophy: 'trophy', crown: 'crown' };
@@ -1231,7 +1260,7 @@
       html += '<h2 class="section-title">' + L('Milestones', 'Palmarès') + '</h2>' +
         '<section class="card settings-card pad me-miles">' +
         '<div class="me-mile-grid">' +
-          '<div><span class="eyebrow">Badges</span><b>' + badgeCount + '<small>/' + BADGES.length + '</small></b></div>' +
+          '<div><span class="eyebrow">Badges</span><b>' + badgeCount + '<small>/' + badgeTotal + '</small></b></div>' +
           '<div><span class="eyebrow">' + L('Records', 'Records') + '</span><b>' + prCount + '</b></div>' +
           '<div><span class="eyebrow">' + L('Freezes', 'Gels') + '</span><b>' + I.snowflake + (S.freezes || 0) + '</b></div>' +
         '</div>' +
@@ -1313,8 +1342,8 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.19 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
-        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Private local data · 7 programs & 9 challenges.', 'PWA hors-ligne · Données privées locales · 7 programmes & 9 défis.') + '</p></section>';
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.20 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Private local data · 30 tiered badges.', 'PWA hors-ligne · Données privées locales · 30 badges à paliers.') + '</p></section>';
     }
 
     return html;
@@ -3720,6 +3749,7 @@
     mcLogSave: () => finishMachineSession(true),
     progFilter: (el) => { if (window.SFX) window.SFX.tap(); progPlaceFilter = el.dataset.v; openProgramsPage(); },
     chFilter: (el) => { if (window.SFX) window.SFX.tap(); chPlaceFilter = el.dataset.v; openChallengesPage(); },
+    badgeCat: (el) => { if (window.SFX) window.SFX.tap(); badgeCat = el.dataset.v || 'all'; render(true); },
     openCustomProg: () => { if (window.SFX) window.SFX.tap(); openCustomProg(); },
     closeCustomProg: () => closeLayer('customprog'),
     saveCustomProg: () => {
