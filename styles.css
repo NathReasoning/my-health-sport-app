@@ -3228,6 +3228,7 @@ body.fab-hidden .spark-fab {
   scrollbar-width: none;
 }
 .sai-chips::-webkit-scrollbar { display: none; }
+.sai-chips[hidden], .sai-suggest[hidden] { display: none !important; }
 .sai-chip {
   flex: none;
   display: inline-flex;
