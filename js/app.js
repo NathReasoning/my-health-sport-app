@@ -907,7 +907,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.5 · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.6 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -918,8 +918,12 @@
     document.body.dataset.theme = S.settings.theme || 'default';
     const v = $('#view');
     const y = window.scrollY;
-    v.className = 'view';
-    void v.offsetWidth;
+    if (!keepScroll) {
+      v.className = 'view';
+      void v.offsetWidth;
+    } else {
+      v.className = 'view no-anim';
+    }
     v.innerHTML = VIEWS[S.tab]();
     mountFigures(v);
     $$('.nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
