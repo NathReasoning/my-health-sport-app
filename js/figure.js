@@ -70,6 +70,32 @@
   const PD_UP = [100, 48, 100, 66, 100, 118, 80, 46, 76, 22, 120, 46, 124, 22, 88, 128, 86, 176, 112, 128, 114, 176];
   const PD_DOWN = [100, 48, 100, 66, 100, 118, 72, 86, 80, 64, 128, 86, 120, 64, 88, 128, 86, 176, 112, 128, 114, 176];
 
+  // Cardio machine poses (V3.18)
+  const TM_0 = [98, 39, 94, 56, 86, 102, 104, 76, 120, 70, 78, 78, 92, 90, 74, 132, 54, 154, 98, 136, 88, 166];
+  const TM_1 = [99, 35, 95, 52, 87, 98, 94, 76, 108, 78, 88, 76, 102, 80, 102, 126, 78, 144, 78, 134, 62, 158];
+  const TM_2 = [98, 39, 94, 56, 86, 102, 78, 78, 92, 90, 104, 76, 120, 70, 98, 136, 88, 166, 74, 132, 54, 154];
+  const TM_3 = [99, 35, 95, 52, 87, 98, 88, 76, 102, 80, 94, 76, 108, 78, 78, 134, 62, 158, 102, 126, 78, 144];
+
+  const BK_0 = [92, 42, 86, 58, 70, 104, 112, 84, 134, 82, 114, 86, 138, 80, 96, 122, 91, 152, 110, 122, 121, 152];
+  const BK_1 = [92, 43, 86, 59, 70, 105, 112, 84, 134, 82, 114, 86, 138, 80, 110, 108, 106, 137, 96, 136, 106, 167];
+  const BK_2 = [92, 42, 86, 58, 70, 104, 112, 84, 134, 82, 114, 86, 138, 80, 110, 122, 121, 152, 96, 122, 91, 152];
+  const BK_3 = [92, 43, 86, 59, 70, 105, 112, 84, 134, 82, 114, 86, 138, 80, 96, 136, 106, 167, 110, 108, 106, 137];
+
+  const RW_CATCH = [114, 68, 108, 84, 102, 140, 126, 102, 144, 118, 128, 104, 146, 120, 118, 118, 132, 150, 120, 120, 134, 152];
+  const RW_DRIVE = [94, 64, 88, 80, 82, 140, 110, 102, 130, 114, 112, 104, 132, 116, 106, 132, 132, 150, 108, 134, 134, 152];
+  const RW_FINISH = [60, 72, 62, 88, 66, 140, 76, 112, 92, 106, 78, 114, 94, 108, 100, 144, 132, 150, 102, 146, 134, 152];
+  const RW_REC = [88, 64, 84, 80, 82, 140, 112, 100, 134, 114, 114, 102, 136, 116, 106, 138, 132, 150, 108, 140, 134, 152];
+
+  const EL_0 = [96, 31, 96, 47, 94, 97, 122, 86, 138, 78, 106, 86, 118, 86, 86, 126, 74, 156, 108, 124, 114, 156];
+  const EL_1 = [96, 29, 96, 45, 94, 95, 114, 86, 128, 82, 114, 86, 128, 82, 104, 120, 94, 148, 98, 130, 94, 164];
+  const EL_2 = [96, 31, 96, 47, 94, 97, 106, 86, 118, 86, 122, 86, 138, 78, 108, 124, 114, 156, 86, 126, 74, 156];
+  const EL_3 = [96, 29, 96, 45, 94, 95, 114, 86, 128, 82, 114, 86, 128, 82, 98, 130, 94, 164, 104, 120, 94, 148];
+
+  const ST_0 = [94, 32, 92, 48, 88, 94, 108, 78, 128, 88, 110, 80, 130, 90, 86, 126, 76, 154, 114, 106, 108, 126];
+  const ST_1 = [94, 28, 92, 44, 88, 90, 108, 76, 128, 88, 110, 78, 130, 90, 106, 114, 96, 142, 96, 120, 92, 140];
+  const ST_2 = [94, 32, 92, 48, 88, 94, 108, 78, 128, 88, 110, 80, 130, 90, 114, 106, 108, 126, 86, 126, 76, 154];
+  const ST_3 = [94, 28, 92, 44, 88, 90, 108, 76, 128, 88, 110, 78, 130, 90, 96, 120, 92, 140, 106, 114, 96, 142];
+
   const ANIMS = {
     squat: { poses: [SQ_UP, SQ_DOWN], dur: 1000, hold: 250 },
     gobletsquat: { poses: [GSQ_UP, GSQ_DOWN], dur: 1100, hold: 250, prop: 'dbChest' },
@@ -92,7 +118,12 @@
     bench: { poses: [BP_UP, BP_DOWN], dur: 1000, hold: 200, prop: 'bench' },
     deadlift: { poses: [DL_DOWN, DL_UP], dur: 1200, hold: 300, prop: 'bar' },
     row: { poses: [RW_DOWN, RW_UP], dur: 850, hold: 250, prop: 'db' },
-    pulldown: { poses: [PD_UP, PD_DOWN], dur: 1000, hold: 250, prop: 'cable', front: true }
+    pulldown: { poses: [PD_UP, PD_DOWN], dur: 1000, hold: 250, prop: 'cable', front: true },
+    treadmill: { poses: [TM_0, TM_1, TM_2, TM_3], dur: 280, hold: 0, prop: 'treadmill' },
+    bike: { poses: [BK_0, BK_1, BK_2, BK_3], dur: 240, hold: 0, prop: 'bike' },
+    rower: { poses: [RW_CATCH, RW_DRIVE, RW_FINISH, RW_REC], dur: 620, hold: 100, prop: 'rower' },
+    elliptical: { poses: [EL_0, EL_1, EL_2, EL_3], dur: 340, hold: 0, prop: 'elliptical' },
+    stair: { poses: [ST_0, ST_1, ST_2, ST_3], dur: 420, hold: 40, prop: 'stair' }
   };
 
   const live = new Set();
@@ -103,6 +134,149 @@
     for (const k in attrs) n.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(n);
     return n;
+  }
+
+  // Shared machine SVG prop builders & animator (reused by anatomy.js)
+  function buildPropBack(svg, prop, pfx) {
+    const out = {};
+    const mCls = pfx + '-mach';
+    const lCls = pfx + '-mach-line';
+    const bCls = pfx + '-mach-belt';
+    const aCls = pfx + '-mach-accent';
+    if (prop === 'treadmill') {
+      el('rect', { x: 34, y: 166, width: 124, height: 10, rx: 4, class: mCls }, svg);
+      out.tmBelt = el('line', { x1: 40, y1: 171, x2: 146, y2: 171, class: bCls, 'stroke-dasharray': '8 7' }, svg);
+      el('line', { x1: 142, y1: 166, x2: 134, y2: 90, class: lCls }, svg);
+      el('line', { x1: 137, y1: 102, x2: 116, y2: 102, class: lCls }, svg);
+      el('polygon', { points: '124,88 150,78 153,85 127,94', class: mCls }, svg);
+      el('line', { x1: 129, y1: 87, x2: 144, y2: 81, class: aCls }, svg);
+    } else if (prop === 'bike') {
+      el('line', { x1: 48, y1: 174, x2: 160, y2: 174, class: lCls }, svg);
+      el('line', { x1: 68, y1: 174, x2: 72, y2: 108, class: lCls }, svg);
+      el('line', { x1: 70, y1: 148, x2: 106, y2: 152, class: lCls }, svg);
+      el('line', { x1: 106, y1: 152, x2: 144, y2: 146, class: lCls }, svg);
+      el('line', { x1: 146, y1: 146, x2: 136, y2: 82, class: lCls }, svg);
+      el('rect', { x: 58, y: 104, width: 22, height: 6, rx: 3, class: mCls }, svg);
+      el('line', { x1: 128, y1: 80, x2: 144, y2: 78, class: lCls }, svg);
+      el('circle', { cx: 146, cy: 146, r: 21, class: mCls }, svg);
+      out.bkWheel = el('g', {}, svg);
+      el('line', { x1: 146, y1: 128, x2: 146, y2: 164, class: aCls }, out.bkWheel);
+      el('line', { x1: 128, y1: 146, x2: 164, y2: 146, class: aCls }, out.bkWheel);
+      el('circle', { cx: 146, cy: 146, r: 4, class: mCls }, svg);
+    } else if (prop === 'rower') {
+      el('line', { x1: 38, y1: 158, x2: 154, y2: 158, class: lCls }, svg);
+      el('line', { x1: 44, y1: 158, x2: 40, y2: 176, class: lCls }, svg);
+      el('line', { x1: 152, y1: 148, x2: 158, y2: 176, class: lCls }, svg);
+      el('line', { x1: 132, y1: 158, x2: 138, y2: 142, class: lCls }, svg);
+      el('circle', { cx: 154, cy: 120, r: 20, class: mCls }, svg);
+      out.rwWheel = el('g', {}, svg);
+      el('line', { x1: 154, y1: 104, x2: 154, y2: 136, class: aCls }, out.rwWheel);
+      el('line', { x1: 138, y1: 120, x2: 170, y2: 120, class: aCls }, out.rwWheel);
+      el('line', { x1: 143, y1: 109, x2: 165, y2: 131, class: bCls }, out.rwWheel);
+      el('circle', { cx: 154, cy: 120, r: 4, class: mCls }, svg);
+      out.rwSeat = el('rect', { x: 72, y: 146, width: 22, height: 7, rx: 3, class: mCls }, svg);
+    } else if (prop === 'elliptical') {
+      el('line', { x1: 42, y1: 174, x2: 156, y2: 174, class: lCls }, svg);
+      el('circle', { cx: 58, cy: 150, r: 17, class: mCls }, svg);
+      out.elWheel = el('g', {}, svg);
+      el('line', { x1: 58, y1: 136, x2: 58, y2: 164, class: aCls }, out.elWheel);
+      el('line', { x1: 44, y1: 150, x2: 72, y2: 150, class: aCls }, out.elWheel);
+      el('line', { x1: 142, y1: 174, x2: 136, y2: 74, class: lCls }, svg);
+      el('polygon', { points: '128,74 152,66 154,72 130,80', class: mCls }, svg);
+      el('line', { x1: 132, y1: 73, x2: 146, y2: 68, class: aCls }, svg);
+      out.elSkateA = el('line', { class: lCls, 'stroke-width': 3.2 }, svg);
+      out.elPoleA = el('line', { class: lCls }, svg);
+    } else if (prop === 'stair') {
+      el('polygon', { points: '54,178 134,178 140,122 112,118 58,164', class: mCls }, svg);
+      out.stTread0 = el('line', { class: aCls, 'stroke-width': 4 }, svg);
+      out.stTread1 = el('line', { class: aCls, 'stroke-width': 4 }, svg);
+      out.stTread2 = el('line', { class: aCls, 'stroke-width': 4 }, svg);
+      el('line', { x1: 134, y1: 124, x2: 132, y2: 72, class: lCls }, svg);
+      el('line', { x1: 132, y1: 90, x2: 108, y2: 96, class: lCls }, svg);
+      el('polygon', { points: '122,72 146,64 148,71 124,78', class: mCls }, svg);
+      el('line', { x1: 126, y1: 71, x2: 140, y2: 66, class: aCls }, svg);
+    }
+    return out;
+  }
+
+  function buildPropFront(svg, prop, pfx) {
+    const out = {};
+    const lCls = pfx + '-mach-line';
+    const bCls = pfx + '-mach-belt';
+    const aCls = pfx + '-mach-accent';
+    if (prop === 'bike') {
+      out.bkCrank = el('line', { class: lCls }, svg);
+      out.bkPedal = el('line', { class: aCls, 'stroke-width': 4 }, svg);
+    } else if (prop === 'rower') {
+      out.rwChain = el('line', { class: bCls, 'stroke-width': 2 }, svg);
+      out.rwHandle = el('line', { class: aCls, 'stroke-width': 4 }, svg);
+    } else if (prop === 'elliptical') {
+      out.elSkateB = el('line', { class: lCls, 'stroke-width': 3.2 }, svg);
+      out.elPoleB = el('line', { class: aCls }, svg);
+    }
+    return out;
+  }
+
+  function drawProp(parts, prop, p, phase) {
+    const ph = phase || 0;
+    if (prop === 'treadmill' && parts.tmBelt) {
+      parts.tmBelt.setAttribute('stroke-dashoffset', (ph * 0.12).toFixed(1));
+    } else if (prop === 'bike') {
+      if (parts.bkWheel) {
+        const deg = ((ph * 0.36) % 360).toFixed(1);
+        parts.bkWheel.setAttribute('transform', 'rotate(' + deg + ' 146 146)');
+      }
+      if (parts.bkCrank) {
+        parts.bkCrank.setAttribute('x1', '106'); parts.bkCrank.setAttribute('y1', '152');
+        parts.bkCrank.setAttribute('x2', p[20].toFixed(1)); parts.bkCrank.setAttribute('y2', p[21].toFixed(1));
+        parts.bkPedal.setAttribute('x1', (p[20] - 6).toFixed(1)); parts.bkPedal.setAttribute('y1', p[21].toFixed(1));
+        parts.bkPedal.setAttribute('x2', (p[20] + 6).toFixed(1)); parts.bkPedal.setAttribute('y2', p[21].toFixed(1));
+      }
+    } else if (prop === 'rower') {
+      if (parts.rwWheel) {
+        const deg = ((ph * 0.25) % 360).toFixed(1);
+        parts.rwWheel.setAttribute('transform', 'rotate(' + deg + ' 154 120)');
+      }
+      if (parts.rwSeat) {
+        parts.rwSeat.setAttribute('x', (p[4] - 11).toFixed(1));
+      }
+      if (parts.rwChain) {
+        parts.rwChain.setAttribute('x1', '146'); parts.rwChain.setAttribute('y1', '118');
+        parts.rwChain.setAttribute('x2', p[12].toFixed(1)); parts.rwChain.setAttribute('y2', p[13].toFixed(1));
+        parts.rwHandle.setAttribute('x1', p[12].toFixed(1)); parts.rwHandle.setAttribute('y1', (p[13] - 5).toFixed(1));
+        parts.rwHandle.setAttribute('x2', p[12].toFixed(1)); parts.rwHandle.setAttribute('y2', (p[13] + 5).toFixed(1));
+      }
+    } else if (prop === 'elliptical') {
+      if (parts.elWheel) {
+        const deg = ((ph * 0.28) % 360).toFixed(1);
+        parts.elWheel.setAttribute('transform', 'rotate(' + deg + ' 58 150)');
+      }
+      if (parts.elSkateA) {
+        parts.elSkateA.setAttribute('x1', '58'); parts.elSkateA.setAttribute('y1', '150');
+        parts.elSkateA.setAttribute('x2', (p[16] + 4).toFixed(1)); parts.elSkateA.setAttribute('y2', (p[17] + 2).toFixed(1));
+        parts.elSkateB.setAttribute('x1', '58'); parts.elSkateB.setAttribute('y1', '150');
+        parts.elSkateB.setAttribute('x2', (p[20] + 4).toFixed(1)); parts.elSkateB.setAttribute('y2', (p[21] + 2).toFixed(1));
+      }
+      if (parts.elPoleA) {
+        const hxA = p[8], hyA = p[9], hxB = p[12], hyB = p[13];
+        parts.elPoleA.setAttribute('x1', '136'); parts.elPoleA.setAttribute('y1', '138');
+        parts.elPoleA.setAttribute('x2', (hxA + (hxA - 136) * 0.14).toFixed(1));
+        parts.elPoleA.setAttribute('y2', (hyA + (hyA - 138) * 0.14).toFixed(1));
+        parts.elPoleB.setAttribute('x1', '136'); parts.elPoleB.setAttribute('y1', '138');
+        parts.elPoleB.setAttribute('x2', (hxB + (hxB - 136) * 0.14).toFixed(1));
+        parts.elPoleB.setAttribute('y2', (hyB + (hyB - 138) * 0.14).toFixed(1));
+      }
+    } else if (prop === 'stair' && parts.stTread0) {
+      const off = (ph * 0.00055) % 1;
+      for (let i = 0; i < 3; i++) {
+        const t = (off + i / 3) % 1;
+        const x = 114 - t * 50;
+        const y = 122 + t * 44;
+        const tr = parts['stTread' + i];
+        tr.setAttribute('x1', (x - 10).toFixed(1)); tr.setAttribute('y1', y.toFixed(1));
+        tr.setAttribute('x2', (x + 12).toFixed(1)); tr.setAttribute('y2', y.toFixed(1));
+      }
+    }
   }
 
   function create(key, opts) {
@@ -134,7 +308,7 @@
         el('circle', { cx: 100, cy: 4, r: 4, class: 'fig-furn' }, svg);
       }
 
-      parts = {};
+      parts = buildPropBack(svg, a.prop, 'fig');
       const lc = (cls) => el('polyline', { class: 'fig-limb ' + cls, points: '' }, svg);
       if (a.front) {
         parts.torso = lc('fig-torso');
@@ -161,9 +335,11 @@
       }
       // keep head on top but props above hands
       if (parts.dbA) { svg.appendChild(parts.dbA); svg.appendChild(parts.dbB); }
+      Object.assign(parts, buildPropFront(svg, a.prop, 'fig'));
     }
 
-    const f = { svg, a, parts, style: useAnat ? 'anatomy' : 'classic', t0: performance.now() - Math.random() * 400, created: performance.now(), seen: false, visible: true, frozen: false, speed: opts.speed || 1 };
+    const now = performance.now();
+    const f = { svg, a, parts, style: useAnat ? 'anatomy' : 'classic', phase: Math.random() * 400, rawPhase: Math.random() * 400, lastNow: now, created: now, seen: false, visible: true, frozen: false, speed: opts.speed || 1 };
     draw(f, a.poses[0], 0);
     if (!opts.static) {
       live.add(f);
@@ -209,6 +385,7 @@
         parts.cable.setAttribute('x2', 100); parts.cable.setAttribute('y2', y);
       }
     }
+    drawProp(parts, a.prop, p, f.rawPhase || 0);
   }
 
   const ease = (t) => 0.5 - Math.cos(Math.PI * t) / 2;
@@ -218,9 +395,12 @@
     const a = f.a;
     const n = a.poses.length;
     const seg = a.dur + a.hold;
-    const t = ((now - f.t0) * f.speed) % (seg * n);
-    const i = Math.floor(t / seg);
-    const local = t - i * seg;
+    const dt = Math.min(100, Math.max(0, now - (f.lastNow || now)));
+    f.lastNow = now;
+    f.rawPhase = (f.rawPhase || 0) + dt * f.speed;
+    f.phase = ((f.phase || 0) + dt * f.speed) % (seg * n);
+    const i = Math.floor(f.phase / seg);
+    const local = f.phase - i * seg;
     const k = local < a.hold ? 0 : ease((local - a.hold) / a.dur);
     const A = a.poses[i], B = a.poses[(i + 1) % n];
     for (let j = 0; j < 22; j++) buf[j] = A[j] + (B[j] - A[j]) * k;
@@ -256,8 +436,8 @@
         continue;
       }
       f.seen = true;
-      if (f.frozen || !f.visible) continue;
-      if (fullLayer && !f.svg.closest('#layers')) continue;
+      if (f.frozen || !f.visible) { f.lastNow = now; continue; }
+      if (fullLayer && !f.svg.closest('#layers')) { f.lastNow = now; continue; }
       try { frame(f, now); } catch (e) { /* ignore single-figure error */ }
     }
   }
@@ -270,13 +450,19 @@
   function setFrozen(svg, frozen) {
     const f = svg && svg.__fig;
     if (!f || f.frozen === frozen) return;
-    if (frozen) { f.frozenAt = performance.now(); }
-    else if (f.frozenAt) { f.t0 += performance.now() - f.frozenAt; }
+    if (!frozen) f.lastNow = performance.now();
     f.frozen = frozen;
   }
 
+  function setSpeed(svg, speed) {
+    const f = svg && svg.__fig;
+    if (!f) return;
+    f.speed = Math.max(0.35, Math.min(2.5, Number(speed) || 1));
+  }
+
   window.FIG = {
-    create, setFrozen,
+    create, setFrozen, setSpeed,
+    buildPropBack, buildPropFront, drawProp,
     setStyle: (s) => { currentStyle = s === 'classic' ? 'classic' : 'anatomy'; },
     getStyle: () => currentStyle,
     has: (k) => !!ANIMS[k],
