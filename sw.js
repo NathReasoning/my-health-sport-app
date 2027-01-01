@@ -1,5 +1,5 @@
 /* My Health Sport — service worker (offline support) */
-const CACHE = 'mhs-v3.16';
+const CACHE = 'mhs-v3.17';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './js/icons.js',
   './js/recovery.js',
   './js/bonus.js',
+  './js/units.js',
   './js/figure.js',
   './js/anatomy.js',
   './js/extra.js',
