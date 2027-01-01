@@ -31,6 +31,7 @@
 - **Programs, Auto-Progression & Pro Control (V3.8)**: 4 multi-week guided programs with auto-filled schedule & XP completion bonus; feeling-based auto-progression (+2.5 kg / +2 reps / +5s or +10s rest); Pro mode with custom exercises, notes, tempo, supersets & live kg/reps logging in workouts
 - **Design Pillar 1 — Starship Foundation (V3.9)**: deep aerospace obsidian palette with specular titanium rims & 6 curated themes (incl. Starship Titanium & Aurora), sentence-case `Plus Jakarta Sans` + tabular `Space Grotesk` telemetry typography, Apple spring physics, and standalone Web Audio micro-acoustics & haptic engine (`js/sfx.js`)
 - **Design Pillar 2 — Dual Figure Engine (V3.10)**: keep minimal stickman style (`Épuré`) alongside the sculpted **Anatomical Pro** SVG engine (`js/anatomy.js`) with 12 dynamic muscle groups, primary thermal coral / secondary amber illumination, rep-synced contraction pulse, and live 1-tap style switching
+- **Design Pillar 3 — SpaceX Mission Cockpit (V3.11)**: live telemetry header (`time · kcal · step`), segmented mission timeline, 60-tick precision chronograph dial with `3·2·1` urgent pulse, enlarged spotlight stage with live `Anatomie ↔ Épuré` toggle, `Up next` preview pill, and frosted bottom thumb console
 
 ## V4 — Play Store & Cloud (Planned)
 - **AI Spark Coach (API)**: conversational assistant that adapts workouts, loads & weekly plans via secure server-side AI API (Freemium/Pro)
