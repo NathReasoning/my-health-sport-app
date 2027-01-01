@@ -184,7 +184,74 @@
     { en: 'Hydrated', fr: 'Hydraté', ex: 'Stay hydrated, drink water.' }
   ];
 
+  const RANKS = [
+    { name: 'Rookie', min: 0, icon: '🌱' },
+    { name: 'Challenger', min: 300, icon: '🔥' },
+    { name: 'Athlete', min: 800, icon: '⚡' },
+    { name: 'Warrior', min: 1600, icon: '🛡️' },
+    { name: 'Beast', min: 2800, icon: '🦁' },
+    { name: 'Legend', min: 4500, icon: '👑' }
+  ];
+
+  // Mini Coach ("Spark") lines by personality and mood (EN + FR translation)
+  const COACH_LINES = {
+    friendly: {
+      ready: [
+        { en: 'Ready to crush today, {name}? Even 15 minutes counts!', fr: 'Prêt à tout donner aujourd\'hui, {name} ? Même 15 minutes comptent !' },
+        { en: 'Small steps every day build a brand new body.', fr: 'Les petits pas chaque jour bâtissent un tout nouveau corps.' },
+        { en: 'Let\'s burn some energy and level up today!', fr: 'Brûlons de l\'énergie et montons de niveau aujourd\'hui !' }
+      ],
+      done: [
+        { en: 'You showed up today! I\'m proud of you, {name}.', fr: 'Tu as répondu présent aujourd\'hui ! Je suis fier de toi, {name}.' },
+        { en: 'Workout done! Now hydrate and let your muscles grow.', fr: 'Séance terminée ! Hydrate-toi bien et laisse tes muscles se construire.' }
+      ],
+      streak: [
+        { en: '{streak} days in a row! Keep that fire alive!', fr: '{streak} jours d\'affilée ! Garde cette flamme allumée !' },
+        { en: 'Consistency looks great on you, {name}!', fr: 'La régularité te va super bien, {name} !' }
+      ],
+      comeback: [
+        { en: 'Missed a day? No stress — today is a fresh start.', fr: 'Un jour manqué ? Pas de stress — aujourd\'hui est un nouveau départ.' }
+      ]
+    },
+    strict: {
+      ready: [
+        { en: 'No excuses, {name}. Lace up and start the timer.', fr: 'Aucune excuse, {name}. Prépare-toi et lance le chrono.' },
+        { en: 'Fat doesn\'t burn itself. Hit Start now.', fr: 'La graisse ne brûle pas toute seule. Appuie sur Start.' },
+        { en: 'Discipline beats motivation every single day.', fr: 'La discipline bat la motivation tous les jours.' }
+      ],
+      done: [
+        { en: 'Solid work, soldier. Drink your water and recover.', fr: 'Bon boulot, soldat. Bois ton eau et récupère.' },
+        { en: 'Mission complete. Tomorrow we go even harder.', fr: 'Mission accomplie. Demain on pousse encore plus fort.' }
+      ],
+      streak: [
+        { en: '{streak}-day streak. Do NOT break the chain.', fr: 'Série de {streak} jours. Ne brise PAS la chaîne.' }
+      ],
+      comeback: [
+        { en: 'You rested enough. Time to get back to work.', fr: 'Tu t\'es assez reposé. Retour au travail.' }
+      ]
+    },
+    funny: {
+      ready: [
+        { en: 'Your future six-pack is waiting for you to tap Start.', fr: 'Tes futurs abdos attendent que tu appuies sur Start.' },
+        { en: 'Sweat is just fat crying, {name}. Let\'s go!', fr: 'La sueur, c\'est juste la graisse qui pleure, {name}. On y va !' },
+        { en: 'Don\'t skip leg day… I\'m watching you 👀', fr: 'Ne saute pas la séance jambes… je te surveille 👀' }
+      ],
+      done: [
+        { en: 'Boom! You officially earned your couch time today.', fr: 'Boum ! Tu as officiellement mérité ton repos aujourd\'hui.' },
+        { en: 'Look at you, turning into a machine!', fr: 'Regarde-toi, tu deviens une vraie machine !' }
+      ],
+      streak: [
+        { en: '{streak} days straight! Are you even human?! 🔥', fr: '{streak} jours d\'affilée ! Tu es vraiment humain ?! 🔥' }
+      ],
+      comeback: [
+        { en: 'I missed you! Let\'s pretend yesterday was a strategic rest.', fr: 'Tu m\'as manqué ! Disons qu\'hier était un repos stratégique.' }
+      ]
+    }
+  };
+
   window.EXERCISES = EXERCISES;
   window.PRESETS = PRESETS;
   window.WORDS = WORDS;
+  window.RANKS = RANKS;
+  window.COACH_LINES = COACH_LINES;
 })();
