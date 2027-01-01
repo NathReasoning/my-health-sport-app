@@ -141,7 +141,8 @@
     'Add tracks (MP3, M4A...)': 'Ajouter des musiques (MP3, M4A...)',
     'Music volume': 'Volume musique',
     'Open on YouTube': 'Ouvrir sur YouTube',
-    'Background audio waves': 'Vagues audio (arrière-plan)'
+    'Background audio waves': 'Vagues audio (arrière-plan)',
+    'Press back again to exit': 'Appuie encore pour quitter'
   };
 
   /* ---------- pattern rules (applied to each " · " piece) ---------- */
