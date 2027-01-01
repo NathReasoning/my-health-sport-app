@@ -63,6 +63,7 @@
       lastPerf: {},
       soreness: {},
       challenges: {},
+      sparkChat: [],
       v3PresetsAdded: true
     };
   }
@@ -85,7 +86,8 @@
           customExercises: Array.isArray(s.customExercises) ? s.customExercises : [],
           lastPerf: s.lastPerf && typeof s.lastPerf === 'object' ? s.lastPerf : {},
           soreness: s.soreness && typeof s.soreness === 'object' ? s.soreness : {},
-          challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {}
+          challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {},
+          sparkChat: Array.isArray(s.sparkChat) ? s.sparkChat.slice(-40) : []
         });
         out.profile.waterGoal = clamp(Math.round(out.profile.waterGoal) || 8, 4, 20);
         if (out.profile.sex !== 'male' && out.profile.sex !== 'female') out.profile.sex = 'unspecified';
@@ -632,7 +634,7 @@
     html += '<section class="card coach-card"><div class="coach-top">' +
       '<button type="button" class="mascot-wrap mood-' + cs.mood + '" id="spark-btn" data-action="pokeSpark" aria-label="' + L('Tap Spark', 'Toucher Spark') + '">' + mascotSVG(cs.mood) + '</button>' +
       '<div class="coach-body"><div class="coach-meta"><div class="coach-title-row"><span class="coach-name">Spark</span><span class="coach-badge mood-' + cs.mood + '" id="spark-badge">' + esc(cs.badge) + '</span></div>' +
-      '<button class="icon-btn sm" data-action="sayCoach" aria-label="Listen to Spark">' + I.sound + '</button></div>' +
+      '<div class="coach-acts"><button type="button" class="spark-ai-pill" data-action="openSparkAI">' + I.sparkles + '<span>Spark IA</span></button><button class="icon-btn sm" data-action="sayCoach" aria-label="Listen to Spark">' + I.sound + '</button></div></div>' +
       '<p class="coach-msg" id="spark-msg">“' + esc(cs.text) + '”</p>' +
       (cs.cta ? '<button class="btn btn-accent btn-sm spark-cta" data-action="' + esc(cs.cta.action) + '">' + esc(cs.cta.label) + '</button>' : '') +
       '</div></div>' +
@@ -1396,7 +1398,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.0.1 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.1 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p></section>';
     }
 
@@ -1420,6 +1422,7 @@
     v.innerHTML = VIEWS[S.tab]();
     mountFigures(v);
     $$('.nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
+    syncSparkFab();
     if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
   }
 
@@ -1449,6 +1452,7 @@
     l.innerHTML = html;
     mountFigures(l);
     document.body.style.overflow = 'hidden';
+    document.body.classList.add('has-layer');
     if (isNew && name !== 'onb') {
       if (layerStack.indexOf(name) < 0) layerStack.push(name);
       try { history.pushState({ mhs: 'layer', name }, ''); } catch (e) { /* ignore */ }
@@ -1456,14 +1460,21 @@
     return l;
   }
   function closeLayer(name, fromPop) {
+    if (name === 'sparkai') saiOpen = false;
     const idx = layerStack.lastIndexOf(name);
     if (idx >= 0) layerStack.splice(idx, 1);
+    if (!layerStack.length && !$('.layer-onb')) {
+      document.body.classList.remove('has-layer');
+    }
     const l = $('.layer-' + name);
     if (!l) return;
     l.classList.remove('open');
     setTimeout(() => {
       l.remove();
-      if (!$('#layers').children.length) document.body.style.overflow = '';
+      if (!$('#layers').children.length) {
+        document.body.style.overflow = '';
+        document.body.classList.remove('has-layer');
+      }
     }, 380);
     if (!fromPop && name !== 'onb') {
       try {
@@ -3541,6 +3552,409 @@
     })(t0);
   }
 
+  /* ================= Spark IA (V4.1 hybrid assistant UI) ================= */
+  let saiOpen = false;
+  let saiDrawerOpen = false;
+  let saiCat = 'all';
+  let saiTyping = false;
+  let saiQuery = '';
+  let saiTimer = null;
+  let saiSnapshots = {};
+
+  function syncSparkFab() {
+    const fab = $('#spark-ai-fab');
+    const ico = $('#spark-fab-ico');
+    if (!fab || !ico) return;
+    const cs = coachState();
+    ico.innerHTML = mascotSVG(cs.mood);
+    fab.setAttribute('aria-label', L('Open Spark AI', 'Ouvrir Spark IA'));
+    fab.dataset.mood = cs.mood;
+  }
+
+  function formatSparkText(raw) {
+    return esc(String(raw || ''))
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function sparkAICtx() {
+    const base = sparkCtx();
+    const todayActiveMin = S.history
+      .filter((h) => h.day === dk() && h.kind !== 'warmup' && h.kind !== 'stretch')
+      .reduce((a, h) => a + (h.duration || 0) / 60, 0);
+    const tdeeRes = SCI ? SCI.tdee(S.profile, S.history) : null;
+    const waterRes = SCI ? SCI.waterRec(S.profile.weight, todayActiveMin) : null;
+    const acwrRes = SCI ? SCI.acwr(S.history) : null;
+    return Object.assign({}, base, {
+      place: S.place,
+      level: S.profile.level || 'intermediate',
+      goalType: S.profile.goalType || 'fit',
+      weeklyGoal: S.profile.weeklyGoal || 4,
+      proMode: !!S.settings.proMode,
+      workouts: S.workouts,
+      programs: window.PROGRAMS ? window.PROGRAMS.all(S.customPrograms) : [],
+      activeProgram: S.program,
+      recovery: getRecovery(),
+      plan: S.plan,
+      todayDow: todayDow(),
+      reminderTime: S.settings.reminderTime || '',
+      science: {
+        tdee: tdeeRes,
+        waterRec: waterRes,
+        waterFmt: (waterRes && U) ? U.fmtVol(waterRes.totalL) : (waterRes ? waterRes.totalL + ' L' : ''),
+        acwr: acwrRes
+      }
+    });
+  }
+
+  function renderSparkSuggestions(query) {
+    const box = $('#sai-suggest');
+    const chips = $('#sai-chips');
+    const sendBtn = $('#sai-send-btn');
+    const q = String(query || '');
+    if (sendBtn) sendBtn.classList.toggle('ready', q.trim().length > 0);
+    if (!box) return;
+    if (!window.SPARK_AI || !q.trim()) {
+      box.innerHTML = '';
+      box.hidden = true;
+      if (chips) chips.hidden = saiDrawerOpen || S.sparkChat.length === 0;
+      return;
+    }
+    const matches = window.SPARK_AI.matchPrompts(q, sparkAICtx());
+    if (!matches.length) {
+      box.innerHTML = '';
+      box.hidden = true;
+      if (chips) chips.hidden = saiDrawerOpen || S.sparkChat.length === 0;
+      return;
+    }
+    if (chips) chips.hidden = true;
+    box.hidden = false;
+    box.innerHTML = matches.map((m) =>
+      '<button type="button" class="sai-sug-row" data-action="saiPickPreset" data-id="' + esc(m.id) + '" data-prompt="' + esc(m.prompt) + '">' +
+        '<span class="sai-sug-ic">' + (I[m.icon] || I.sparkles) + '</span>' +
+        '<span class="sai-sug-txt"><b>' + esc(m.title) + '</b><small>' + (m.kind === 'action' ? L('Action · 2-step confirm', 'Action · Double validation') : L('Instant advice', 'Conseil instantané')) + '</small></span>' +
+        '<span class="sai-sug-arr">↗</span>' +
+      '</button>'
+    ).join('');
+  }
+
+  function saiActionCardHTML(msg) {
+    const act = msg.action;
+    if (!act) return '';
+    const st = act.status || 'pending';
+    const bullets = (act.summaryLines || []).map((ln) => '<li>' + esc(ln) + '</li>').join('');
+    let badge = '', foot = '', cls = 'is-pending';
+    if (st === 'pending') {
+      badge = L('Step 1/2 · Permission', 'Étape 1/2 · Autorisation');
+      foot = '<div class="sai-act-btns">' +
+        '<button type="button" class="btn btn-soft btn-sm" data-action="saiCancelAct" data-id="' + esc(msg.id) + '">' + L('Cancel', 'Annuler') + '</button>' +
+        '<button type="button" class="btn btn-accent btn-sm" data-action="saiAuth" data-id="' + esc(msg.id) + '">' + I.check + L('Authorize', 'Autoriser') + '</button>' +
+      '</div>';
+    } else if (st === 'awaiting_confirm') {
+      cls = 'is-awaiting';
+      badge = L('Step 2/2 · Final confirm', 'Étape 2/2 · Confirmation finale');
+      const note = act.isLaunch
+        ? L('Ready to open. Confirm to launch now, or cancel.', 'Prêt à lancer. Confirme pour démarrer maintenant, ou annule.')
+        : L('Applied as preview — confirm to lock it in, or restore the previous state.', 'Appliqué en aperçu — confirme pour valider définitivement, ou restaure l’état précédent.');
+      const okLbl = act.isLaunch ? L('Launch now ✓', 'Lancer maintenant ✓') : L('Confirm ✓', 'Confirmer ✓');
+      const undoLbl = act.isLaunch ? L('Cancel', 'Annuler') : (I.undo + L('Restore', 'Restaurer'));
+      foot = '<p class="sai-act-note">' + note + '</p>' +
+        '<div class="sai-act-btns">' +
+          '<button type="button" class="btn btn-soft btn-sm" data-action="saiRevertAct" data-id="' + esc(msg.id) + '">' + undoLbl + '</button>' +
+          '<button type="button" class="btn btn-accent btn-sm" data-action="saiConfirmAct" data-id="' + esc(msg.id) + '">' + okLbl + '</button>' +
+        '</div>';
+    } else if (st === 'confirmed') {
+      cls = 'is-confirmed';
+      badge = act.isLaunch ? L('Launched ✓', 'Lancé ✓') : L('Confirmed & saved ✓', 'Confirmé & enregistré ✓');
+    } else if (st === 'reverted') {
+      cls = 'is-reverted';
+      badge = L('Restored · No change kept', 'Restauré · État initial rétabli');
+    } else {
+      cls = 'is-cancelled';
+      badge = L('Cancelled', 'Annulé');
+    }
+    return '<div class="sai-act ' + cls + '">' +
+      '<div class="sai-act-top"><span class="sai-act-badge">' + esc(badge) + '</span></div>' +
+      '<b class="sai-act-title">' + esc(act.title) + '</b>' +
+      (bullets ? '<ul class="sai-act-list">' + bullets + '</ul>' : '') +
+      foot +
+    '</div>';
+  }
+
+  function saiPresetsHTML(ctx) {
+    if (!window.SPARK_AI) return '';
+    const cats = window.SPARK_AI.CATEGORIES;
+    const list = window.SPARK_AI.localizedPresets(saiCat, ctx);
+    return '<div class="sai-cat-row">' +
+      cats.map((c) => '<button type="button" class="sai-cat' + (saiCat === c.id ? ' on' : '') + '" data-action="saiCat" data-v="' + esc(c.id) + '">' + esc(LANG === 'fr' ? c.label.fr : c.label.en) + '</button>').join('') +
+    '</div>' +
+    '<div class="sai-preset-grid">' +
+      list.map((p) =>
+        '<button type="button" class="sai-preset" data-action="saiPickPreset" data-id="' + esc(p.id) + '">' +
+          '<span class="sai-preset-ic">' + (I[p.icon] || I.sparkles) + '</span>' +
+          '<span class="sai-preset-body"><b>' + esc(p.title) + '</b><small>' + esc(p.desc) + '</small></span>' +
+          '<span class="sai-preset-tag ' + (p.kind === 'action' ? 'is-act' : 'is-adv') + '">' + (p.kind === 'action' ? L('Action', 'Action') : L('Advice', 'Conseil')) + '</span>' +
+        '</button>'
+      ).join('') +
+    '</div>';
+  }
+
+  function renderSparkAI(keepInput) {
+    if (!saiOpen) return;
+    const ctx = sparkAICtx();
+    const prevVal = keepInput && $('#sai-input') ? $('#sai-input').value : saiQuery;
+    const hadFocus = keepInput && document.activeElement && document.activeElement.id === 'sai-input';
+    const feedElOld = $('#sai-feed');
+    const mood = saiTyping ? 'fire' : ctx.streak >= 3 ? 'fire' : (ctx.readiness < 60 ? 'comeback' : 'happy');
+    const subTxt = saiTyping
+      ? L('Spark is thinking…', 'Spark réfléchit…')
+      : L('Hybrid Coach · Offline ready', 'Coach hybride · Prêt hors-ligne');
+
+    let feedHtml = '';
+    if (!S.sparkChat.length && !saiTyping) {
+      const quickIds = window.SPARK_AI ? window.SPARK_AI.contextualChips(ctx) : [];
+      const quickObjs = window.SPARK_AI ? window.SPARK_AI.localizedPresets('all', ctx).filter((p) => quickIds.indexOf(p.id) >= 0) : [];
+      feedHtml = '<div class="sai-welcome">' +
+        '<div class="sai-welcome-fig">' + mascotSVG(mood) + '</div>' +
+        '<h3>' + L('Hey, I’m Spark IA', 'Salut, je suis Spark IA') + '</h3>' +
+        '<p class="muted small">' + L('I coach you, answer with your live telemetry, and can edit your workouts & schedule — always asking twice before locking any change.', 'Je te conseille selon tes vraies stats et peux modifier tes séances et ton planning — toujours avec double confirmation avant de valider.') + '</p>' +
+        '<div class="sai-trust-row">' +
+          '<span>' + I.shield + L('Step 1: Authorize', '1 : Autoriser') + '</span>' +
+          '<span>' + I.checkCircle + L('Step 2: Confirm', '2 : Confirmer') + '</span>' +
+        '</div>' +
+        (quickObjs.length
+          ? '<div class="sai-quick-starts">' + quickObjs.slice(0, 4).map((p) =>
+              '<button type="button" class="sai-qcard" data-action="saiPickPreset" data-id="' + esc(p.id) + '">' +
+                '<span class="sai-qcard-ic">' + (I[p.icon] || I.sparkles) + '</span>' +
+                '<b>' + esc(p.title) + '</b>' +
+              '</button>'
+            ).join('') + '</div>'
+          : '') +
+      '</div>';
+    } else {
+      feedHtml = S.sparkChat.map((m) => {
+        if (m.role === 'user') {
+          return '<div class="sai-msg is-user"><div class="sai-bubble">' + esc(m.text) + '</div></div>';
+        }
+        const sugIds = Array.isArray(m.suggestions) ? m.suggestions : [];
+        const sugHtml = sugIds.length && window.SPARK_AI
+          ? '<div class="sai-followups">' + sugIds.map((sid) => {
+              const sp = window.SPARK_AI.localizedPresets('all', ctx).find((x) => x.id === sid);
+              return sp ? '<button type="button" class="sai-chip" data-action="saiPickPreset" data-id="' + esc(sp.id) + '">' + (I[sp.icon] || I.sparkles) + '<span>' + esc(sp.title) + '</span></button>' : '';
+            }).join('') + '</div>'
+          : '';
+        return '<div class="sai-msg is-spark">' +
+          '<div class="sai-av">' + mascotSVG(m.mood || 'happy') + '</div>' +
+          '<div class="sai-col">' +
+            '<div class="sai-bubble">' +
+              '<div class="sai-text">' + formatSparkText(m.text) + '</div>' +
+              '<button type="button" class="sai-speak-btn" data-action="saiSpeakMsg" data-id="' + esc(m.id) + '" aria-label="' + L('Listen', 'Écouter') + '">' + I.sound + '</button>' +
+            '</div>' +
+            saiActionCardHTML(m) +
+            sugHtml +
+          '</div>' +
+        '</div>';
+      }).join('');
+      if (saiTyping) {
+        feedHtml += '<div class="sai-msg is-spark"><div class="sai-av">' + mascotSVG('fire') + '</div>' +
+          '<div class="sai-col"><div class="sai-bubble sai-typing"><i></i><i></i><i></i></div></div></div>';
+      }
+    }
+
+    const chipIds = window.SPARK_AI ? window.SPARK_AI.contextualChips(ctx) : [];
+    const chipsHtml = (window.SPARK_AI && !saiDrawerOpen && S.sparkChat.length > 0 && !prevVal.trim())
+      ? chipIds.map((sid) => {
+          const sp = window.SPARK_AI.localizedPresets('all', ctx).find((x) => x.id === sid);
+          return sp ? '<button type="button" class="sai-chip" data-action="saiPickPreset" data-id="' + esc(sp.id) + '">' + (I[sp.icon] || I.sparkles) + '<span>' + esc(sp.title) + '</span></button>' : '';
+        }).join('')
+      : '';
+
+    const html = '<div class="sai-shell">' +
+      '<header class="sai-head">' +
+        '<button type="button" class="icon-btn" data-action="closeSparkAI" aria-label="' + L('Back', 'Retour') + '">' + I.back + '</button>' +
+        '<div class="sai-head-id"><div class="sai-head-av">' + mascotSVG(mood) + '</div>' +
+          '<div class="sai-head-txt"><b>Spark IA <span class="sai-beta">' + L('Local', 'Local') + '</span></b><small>' + esc(subTxt) + '</small></div></div>' +
+        '<div class="sai-head-acts">' +
+          '<button type="button" class="sai-act-toggle' + (saiDrawerOpen ? ' on' : '') + '" data-action="saiToggleActions">' + I.boltDt + '<span>' + L('Actions', 'Actions') + '</span></button>' +
+          (S.sparkChat.length ? '<button type="button" class="icon-btn sm" data-action="saiClearChat" aria-label="' + L('Clear chat', 'Vider le chat') + '">' + I.trash + '</button>' : '') +
+        '</div>' +
+      '</header>' +
+      '<section class="sai-drawer' + (saiDrawerOpen ? ' open' : '') + '" aria-hidden="' + (saiDrawerOpen ? 'false' : 'true') + '">' +
+        '<div class="sai-drawer-in">' +
+          '<div class="sai-drawer-head"><span>' + L('Prebuilt actions & insights', 'Actions préfaites & bilans') + '</span>' +
+          '<button type="button" class="sai-drawer-close" data-action="saiToggleActions">' + I.close + '</button></div>' +
+          saiPresetsHTML(ctx) +
+        '</div>' +
+      '</section>' +
+      '<div class="sai-feed" id="sai-feed">' + feedHtml + '</div>' +
+      '<div class="sai-chips" id="sai-chips"' + (chipsHtml ? '' : ' hidden') + '>' + chipsHtml + '</div>' +
+      '<div class="sai-suggest" id="sai-suggest" hidden></div>' +
+      '<div class="sai-composer">' +
+        '<button type="button" class="sai-comp-bolt' + (saiDrawerOpen ? ' on' : '') + '" data-action="saiToggleActions" aria-label="' + L('Prebuilt actions', 'Actions préfaites') + '">' + I.boltDt + '</button>' +
+        '<input id="sai-input" type="text" autocomplete="off" value="' + esc(prevVal) + '" placeholder="' + L('Ask Spark or type an action…', 'Parle à Spark ou tape une action…') + '" />' +
+        '<button type="button" id="sai-send-btn" class="sai-send' + (prevVal.trim() ? ' ready' : '') + '" data-action="saiSend" aria-label="' + L('Send', 'Envoyer') + '">' + I.send + '</button>' +
+      '</div>' +
+    '</div>';
+
+    const layer = openLayer('sparkai', html);
+    const feedEl = $('#sai-feed', layer);
+    if (feedEl) {
+      feedEl.scrollTop = feedElOld ? feedEl.scrollHeight : feedEl.scrollHeight;
+    }
+    if (prevVal.trim()) renderSparkSuggestions(prevVal);
+    if (hadFocus && $('#sai-input')) {
+      const inp = $('#sai-input');
+      inp.focus();
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function openSparkAI() {
+    saiOpen = true;
+    saiDrawerOpen = false;
+    saiQuery = '';
+    if (window.SFX) window.SFX.tap();
+    renderSparkAI(false);
+  }
+
+  function sendSparkMessage(rawText, presetId) {
+    if (!window.SPARK_AI || saiTyping) return;
+    const text = String(rawText || '').trim();
+    if (!text) return;
+    saiQuery = '';
+    saiDrawerOpen = false;
+    const userMsg = { id: 'm-' + uid(), role: 'user', text, ts: Date.now() };
+    S.sparkChat.push(userMsg);
+    if (S.sparkChat.length > 40) S.sparkChat = S.sparkChat.slice(-40);
+    saiTyping = true;
+    save();
+    renderSparkAI(false);
+    if (window.SFX) window.SFX.tap();
+
+    clearTimeout(saiTimer);
+    saiTimer = setTimeout(() => {
+      saiTyping = false;
+      const res = window.SPARK_AI.ask(text, sparkAICtx(), presetId);
+      const botMsg = {
+        id: 'm-' + uid(),
+        role: 'spark',
+        text: res.reply,
+        mood: res.mood || 'happy',
+        suggestions: res.suggestions || null,
+        action: res.action ? Object.assign({}, res.action, { status: 'pending' }) : null,
+        ts: Date.now()
+      };
+      S.sparkChat.push(botMsg);
+      if (S.sparkChat.length > 40) S.sparkChat = S.sparkChat.slice(-40);
+      save();
+      if (window.SFX) window.SFX.poke();
+      if (saiOpen) renderSparkAI(false);
+    }, 340);
+  }
+
+  function snapshotForSpark() {
+    return {
+      plan: clone(S.plan || {}),
+      workouts: clone(S.workouts || []),
+      program: S.program ? clone(S.program) : null,
+      place: S.place,
+      reminderTime: S.settings.reminderTime || '',
+      water: clone(S.water || {}),
+      quests: clone(S.quests || {}),
+      xp: S.xp || 0,
+      freezes: S.freezes || 0
+    };
+  }
+
+  function applySparkAction(msg) {
+    const act = msg.action;
+    if (!act) return false;
+    const p = act.params || {};
+    saiSnapshots[msg.id] = snapshotForSpark();
+
+    if (act.isLaunch) {
+      act.status = 'awaiting_confirm';
+      save();
+      return true;
+    }
+
+    if (act.type === 'adapt-today') {
+      if (p.workoutId) S.plan[todayDow()] = p.workoutId;
+    } else if (act.type === 'quick-15' || act.type === 'build-abs') {
+      const w = {
+        id: 'sai-' + uid(),
+        name: p.name || 'Spark Workout',
+        place: p.place === 'gym' ? 'gym' : 'home',
+        rounds: clamp(parseInt(p.rounds, 10) || 1, 1, 6),
+        items: clone(p.items || [])
+      };
+      S.workouts.unshift(w);
+      S.plan[todayDow()] = w.id;
+      act._createdWorkoutId = w.id;
+    } else if (act.type === 'build-plan') {
+      if (p.schedule && typeof p.schedule === 'object') S.plan = clone(p.schedule);
+    } else if (act.type === 'activate-program') {
+      if (window.PROGRAMS && p.programId) {
+        const pg = window.PROGRAMS.get(p.programId, S.customPrograms);
+        if (pg) {
+          S.program = { id: pg.id, startedAt: dk(), completed: 0 };
+          S.plan = clone(pg.schedule);
+          if (pg.place === 'home' || pg.place === 'gym') S.place = pg.place;
+        }
+      }
+    } else if (act.type === 'rest-day') {
+      const d = typeof p.day === 'number' ? p.day : todayDow();
+      S.plan[d] = 'rest';
+    } else if (act.type === 'set-reminder') {
+      S.settings.reminderTime = p.time || '18:30';
+      checkReminder();
+    } else if (act.type === 'log-water') {
+      const day = dk();
+      const add = clamp(parseInt(p.glasses, 10) || 2, 1, 8);
+      S.water[day] = Math.min(20, (S.water[day] || 0) + add);
+      const wg = clamp(Math.round(S.profile.waterGoal) || 8, 4, 20);
+      if (S.water[day] >= wg) completeQuest('water');
+    }
+
+    act.status = 'awaiting_confirm';
+    save();
+    render(true);
+    return true;
+  }
+
+  function revertSparkAction(msg) {
+    const act = msg.action;
+    if (!act) return;
+    if (act.isLaunch) {
+      act.status = 'cancelled';
+      delete saiSnapshots[msg.id];
+      save();
+      if (window.SFX) window.SFX.tap();
+      toast(L('Launch cancelled', 'Lancement annulé'));
+      renderSparkAI(false);
+      return;
+    }
+    const snap = saiSnapshots[msg.id];
+    if (snap) {
+      S.plan = snap.plan;
+      S.workouts = snap.workouts;
+      S.program = snap.program;
+      S.place = snap.place;
+      S.settings.reminderTime = snap.reminderTime;
+      S.water = snap.water;
+      S.quests = snap.quests;
+      S.xp = snap.xp;
+      S.freezes = snap.freezes;
+      delete saiSnapshots[msg.id];
+    }
+    act.status = 'reverted';
+    save();
+    render(true);
+    if (window.SFX) window.SFX.tap();
+    toast(L('Previous state restored ↺', 'État précédent restauré ↺'));
+    renderSparkAI(false);
+  }
+
   /* ================= onboarding ================= */
   function openOnboarding() {
     const wu = U ? U.wUnit() : 'kg';
@@ -3958,6 +4372,94 @@
     badgeCat: (el) => { if (window.SFX) window.SFX.tap(); badgeCat = el.dataset.v || 'all'; render(true); },
     libEquip: (el) => { if (window.SFX) window.SFX.tap(); libEquip = el.dataset.v || 'all'; render(true); },
     openPrivacy: () => { if (window.SFX) window.SFX.tap(); openPrivacy(); },
+    openSparkAI: () => openSparkAI(),
+    closeSparkAI: () => { saiOpen = false; closeLayer('sparkai'); },
+    saiToggleActions: () => {
+      if (window.SFX) window.SFX.tap();
+      saiDrawerOpen = !saiDrawerOpen;
+      const inp = $('#sai-input');
+      if (inp) saiQuery = inp.value || '';
+      renderSparkAI(true);
+    },
+    saiCat: (el) => {
+      if (window.SFX) window.SFX.tap();
+      saiCat = el.dataset.v || 'all';
+      const inp = $('#sai-input');
+      if (inp) saiQuery = inp.value || '';
+      renderSparkAI(true);
+    },
+    saiPickPreset: (el) => {
+      const id = el.dataset.id;
+      const customPrompt = el.dataset.prompt;
+      const ctx = sparkAICtx();
+      const pr = window.SPARK_AI ? window.SPARK_AI.localizedPresets('all', ctx).find((p) => p.id === id) : null;
+      const txt = customPrompt || (pr ? pr.prompt : '');
+      if (txt) sendSparkMessage(txt, id);
+    },
+    saiSend: () => {
+      const inp = $('#sai-input');
+      const txt = inp ? inp.value : saiQuery;
+      if (!String(txt || '').trim()) return;
+      sendSparkMessage(txt);
+    },
+    saiAuth: (el) => {
+      const msg = S.sparkChat.find((m) => m.id === el.dataset.id);
+      if (!msg || !msg.action || msg.action.status !== 'pending') return;
+      if (window.SFX) window.SFX.tap();
+      applySparkAction(msg);
+      renderSparkAI(false);
+    },
+    saiCancelAct: (el) => {
+      const msg = S.sparkChat.find((m) => m.id === el.dataset.id);
+      if (!msg || !msg.action || msg.action.status !== 'pending') return;
+      msg.action.status = 'cancelled';
+      save();
+      if (window.SFX) window.SFX.tap();
+      renderSparkAI(false);
+    },
+    saiConfirmAct: (el) => {
+      const msg = S.sparkChat.find((m) => m.id === el.dataset.id);
+      if (!msg || !msg.action || msg.action.status !== 'awaiting_confirm') return;
+      const act = msg.action;
+      act.status = 'confirmed';
+      delete saiSnapshots[msg.id];
+      save();
+      if (window.SFX) window.SFX.success();
+      if (act.isLaunch) {
+        saiOpen = false;
+        closeLayer('sparkai');
+        setTimeout(() => {
+          if (act.params && act.params.machineId) openMachineSession(act.params.machineId);
+          else if (act.params && act.params.workoutId) startWorkout(act.params.workoutId);
+        }, 120);
+        return;
+      }
+      toast(L('Change confirmed & saved ✓', 'Changement confirmé & enregistré ✓'));
+      render(true);
+      renderSparkAI(false);
+    },
+    saiRevertAct: (el) => {
+      const msg = S.sparkChat.find((m) => m.id === el.dataset.id);
+      if (!msg || !msg.action || msg.action.status !== 'awaiting_confirm') return;
+      revertSparkAction(msg);
+    },
+    saiClearChat: () => {
+      uiConfirm(L('Clear Spark IA chat history?', 'Effacer l’historique du chat Spark IA ?'), () => {
+        S.sparkChat = [];
+        saiSnapshots = {};
+        saiTyping = false;
+        saiQuery = '';
+        save();
+        renderSparkAI(false);
+      }, { yes: L('Clear', 'Vider') });
+    },
+    saiSpeakMsg: (el) => {
+      const msg = S.sparkChat.find((m) => m.id === el.dataset.id);
+      if (!msg || !msg.text) return;
+      const clean = String(msg.text).replace(/\*\*/g, '').replace(/[📊🔬•]/g, ' ');
+      initAudio();
+      speak(clean, LANG, true);
+    },
     closePrivacy: () => closeLayer('privacy'),
     shareHist: (el) => {
       const h = S.history.find((x) => x.id === el.dataset.id);
@@ -4479,11 +4981,22 @@
       if (grid) grid.innerHTML = libraryList(S.place, libFilter, 'exInfo', libQuery, libEquip);
       return;
     }
+    if (el.id === 'sai-input') {
+      saiQuery = el.value || '';
+      renderSparkSuggestions(saiQuery);
+      return;
+    }
     if (el.dataset && el.dataset.bind === 'settings.rate') { $('#rate-val').textContent = (+el.value).toFixed(1) + '×'; }
     if (el.dataset && el.dataset.bind === 'settings.musicVol') {
       const v = parseFloat(el.value);
       const lbl = $('#mvol-val'); if (lbl) lbl.textContent = Math.round(v * 100) + '%';
       if (window.MUSIC) window.MUSIC.setVolume(v);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && e.target.id === 'sai-input' && e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      A.saiSend();
     }
   });
   document.addEventListener('change', (e) => {
