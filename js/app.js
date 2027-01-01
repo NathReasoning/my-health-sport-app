@@ -47,6 +47,8 @@
       program: null,
       customExercises: [],
       lastPerf: {},
+      soreness: {},
+      challenges: {},
       v3PresetsAdded: true
     };
   }
@@ -66,7 +68,9 @@
           prs: s.prs && typeof s.prs === 'object' ? s.prs : {},
           program: s.program && typeof s.program === 'object' ? s.program : null,
           customExercises: Array.isArray(s.customExercises) ? s.customExercises : [],
-          lastPerf: s.lastPerf && typeof s.lastPerf === 'object' ? s.lastPerf : {}
+          lastPerf: s.lastPerf && typeof s.lastPerf === 'object' ? s.lastPerf : {},
+          soreness: s.soreness && typeof s.soreness === 'object' ? s.soreness : {},
+          challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {}
         });
         out.profile.waterGoal = clamp(Math.round(out.profile.waterGoal) || 8, 4, 20);
         const st = out.settings;
@@ -282,12 +286,17 @@
 
   let currentSparkText = '';
 
+  function getRecovery() {
+    return window.RECOVERY ? window.RECOVERY.compute(S, EX) : null;
+  }
+
   function sparkCtx() {
     const plannedId = S.plan && S.plan[todayDow()];
     const isRestDay = plannedId === 'rest';
     const plannedW = (!isRestDay && plannedId) ? S.workouts.find((x) => x.id === plannedId) : null;
     const ws = S.weights.slice().sort((a, b) => a.date.localeCompare(b.date));
     const curW = ws.length ? ws[ws.length - 1].kg : S.profile.weight;
+    const rec = getRecovery();
     return {
       name: S.profile.name || '',
       lang: LANG,
@@ -297,6 +306,7 @@
       todayDone: S.history.some((h) => h.day === dk()),
       quests: todayQuests(),
       water: todayWater(),
+      waterGoal: clamp(Math.round(S.profile.waterGoal) || 8, 4, 20),
       weight: curW,
       goalWeight: S.profile.goalWeight,
       plannedName: plannedW ? T(plannedW.name) : '',
@@ -304,7 +314,11 @@
       rankIdx: rankInfo(S.xp).idx,
       totalWorkouts: S.history.length,
       hour: new Date().getHours(),
-      hasWarmup: S.workouts.some((x) => x.kind === 'warmup')
+      hasWarmup: S.workouts.some((x) => x.kind === 'warmup'),
+      hasStretch: S.workouts.some((x) => x.kind === 'stretch'),
+      readiness: rec ? rec.overall : 100,
+      fatiguedMuscles: rec ? rec.fatiguedZones.map((z) => window.RECOVERY.zoneLabel(z.id, LANG)) : [],
+      recentTrigger: (rec && rec.recentTrigger) ? rec.recentTrigger.name : ''
     };
   }
 
@@ -525,7 +539,14 @@
   /* ================= views ================= */
   function viewToday() {
     const p = S.profile;
-    const w = suggested();
+    const wBase = suggested();
+    const rec = getRecovery();
+    const stW = S.workouts.find((x) => x.kind === 'stretch');
+    const wu = S.workouts.find((x) => x.kind === 'warmup');
+    const pick = (rec && window.RECOVERY && wBase)
+      ? window.RECOVERY.smartPick(wBase, placeWorkouts(), stW, rec, EX)
+      : { workout: wBase, analysis: { status: 'optimal', conflictingZones: [], triggerName: '' }, switched: false, alt: null, original: wBase };
+    const w = pick.workout;
     const st = streak();
     const wk = weekInfo();
     const rk = rankInfo(S.xp);
@@ -554,6 +575,22 @@
       '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
       '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div></div></section>';
 
+    // Slim Recovery Readiness Strip
+    if (rec && window.RECOVERY) {
+      const rCls = rec.overall >= 75 ? 'is-fresh' : rec.overall >= 50 ? 'is-rec' : 'is-fat';
+      const fatTop = rec.fatiguedZones[0];
+      const rSub = fatTop
+        ? window.RECOVERY.zoneLabel(fatTop.id, LANG) + ' ' + fatTop.readiness + '% · ' + window.RECOVERY.formatEta(fatTop.etaH, LANG)
+        : (rec.recoveringZones.length
+          ? window.RECOVERY.zoneLabel(rec.recoveringZones[0].id, LANG) + ' ' + rec.recoveringZones[0].readiness + '%'
+          : L('All muscles fresh', 'Tous les muscles prêts'));
+      html += '<button type="button" class="card rec-strip" data-action="openRecovery">' +
+        '<span class="rec-strip-ic ' + rCls + '">' + I.heartPulse + '</span>' +
+        '<span class="rec-strip-body"><b>' + L('Recovery', 'Récupération') + '</b><small>' + esc(rSub) + '</small></span>' +
+        '<span class="rec-pill ' + rCls + '">' + rec.overall + '%</span>' +
+        '<span class="rec-chev">›</span></button>';
+    }
+
     if (S.program && window.PROGRAMS) {
       const pr = window.PROGRAMS.progress(S.program);
       if (pr) {
@@ -575,17 +612,43 @@
       const firstAnim = firstEx.anim || 'squat';
       const isPlanned = S.plan && S.plan[todayDow()] === w.id;
       const isRestDay = S.plan && S.plan[todayDow()] === 'rest';
-      const pickTag = isPlanned ? 'Planned for today' : isRestDay ? 'Rest day' : 'Today\'s pick';
-      html += '<section class="card hero"><div class="hero-fig"><span class="hero-tag">' + pickTag + ' · ' + (w.place === 'gym' ? 'Gym' : 'Home') + '</span>' + slot(firstAnim, '', firstEx.group || '') + '</div><div class="hero-body">' +
+      const placeTag = w.kind === 'stretch' ? L('Active recovery', 'Récupération active') : (w.place === 'gym' ? 'Gym' : 'Home');
+      const pickTag = pick.switched
+        ? L('Smart adapted', 'Adapté intelligemment') + ' · ' + placeTag
+        : (isPlanned ? 'Planned for today' : isRestDay ? 'Rest day' : 'Today\'s pick') + ' · ' + placeTag;
+
+      let adaptHtml = '';
+      if (pick.switched && pick.analysis && pick.analysis.conflictingZones.length) {
+        const cz = pick.analysis.conflictingZones[0];
+        const zName = window.RECOVERY.zoneLabel(cz.id, LANG);
+        const trig = pick.analysis.triggerName ? L(' after ' + pick.analysis.triggerName, ' après ' + pick.analysis.triggerName) : '';
+        adaptHtml = '<div class="adapt-banner"><p>' + esc(L(
+          zName + ' fatigued (' + cz.readiness + '%)' + trig + ' → fresh session picked.',
+          'Fatigue : ' + zName + ' (' + cz.readiness + '%)' + trig + ' → séance fraîche recommandée.'
+        )) + '</p>' +
+        (pick.original && pick.original.id !== w.id
+          ? '<button type="button" class="adapt-link" data-action="startAdapt" data-id="' + esc(pick.original.id) + '">' + L('Do original adapted', 'Faire l\'originale adaptée') + ' →</button>'
+          : '') +
+        '</div>';
+      } else if (!pick.switched && pick.analysis && pick.analysis.status === 'overload') {
+        const cz = pick.analysis.conflictingZones[0];
+        const zName = cz ? window.RECOVERY.zoneLabel(cz.id, LANG) : '';
+        adaptHtml = '<div class="adapt-banner"><p>' + esc(L(
+          (zName ? zName + ' fatigued (' + cz.readiness + '%)' : 'High fatigue') + ' — lighter version ready.',
+          (zName ? 'Fatigue : ' + zName + ' (' + cz.readiness + '%)' : 'Fatigue élevée') + ' — version allégée prête.'
+        )) + '</p><button type="button" class="adapt-link" data-action="startAdapt" data-id="' + esc(w.id) + '">' + L('Launch adapted', 'Lancer en mode Adapté') + ' →</button></div>';
+      }
+
+      html += '<section class="card hero"><div class="hero-fig"><span class="hero-tag' + (pick.switched ? ' is-adapted' : '') + '">' + esc(pickTag) + '</span>' + slot(firstAnim, '', firstEx.group || '') + '</div><div class="hero-body">' +
         '<h2 class="hero-title">' + esc(w.name) + '</h2>' +
         '<div class="meta"><span>' + I.clock + e.min + ' min</span><span>' + I.flame + '~' + e.kcal + ' kcal</span><span>' + I.layers + w.items.length + ' moves' + ((w.rounds || 1) > 1 ? ' × ' + w.rounds : '') + '</span></div>' +
+        adaptHtml +
         '<button class="btn btn-accent btn-lg" data-action="start" data-id="' + w.id + '">' + I.play + 'Start workout</button></div></section>';
-      const wu = S.workouts.find((x) => x.kind === 'warmup');
-      const stW = S.workouts.find((x) => x.kind === 'stretch');
       if (wu || stW) {
+        const boost = !!(rec && rec.fatiguedZones.length);
         html += '<div class="mob-bar">' +
           (wu ? '<button class="mob-chip" data-action="start" data-id="' + wu.id + '">' + I.flameDt + '<b>' + L('Warm-up 3 min', 'Échauffement 3 min') + '</b></button>' : '') +
-          (stW ? '<button class="mob-chip" data-action="start" data-id="' + stW.id + '">' + I.stretch + '<b>' + L('Stretch 3 min', 'Étirements 3 min') + '</b></button>' : '') +
+          (stW ? '<button class="mob-chip' + (boost ? ' is-boost' : '') + '" data-action="start" data-id="' + stW.id + '">' + I.stretch + '<b>' + L('Stretch 3 min', 'Étirements 3 min') + '</b>' + (boost ? '<small class="boost-tag">+12%</small>' : '') + '</button>' : '') +
           '</div>';
       }
     } else {
@@ -660,6 +723,7 @@
         return '<button class="plan-day ' + (idx === td ? 'today ' : '') + (hasW ? 'has' : v === 'rest' ? 'rest' : '') + '" data-action="openPlan"><span>' + d + '</span><i>' + (hasW ? '●' : v === 'rest' ? '💤' : '·') + '</i></button>';
       }).join('') + '</div></section>';
     // Guided multi-week programs strip
+    const rec = getRecovery();
     if (window.PROGRAMS) {
       const actId = S.program ? S.program.id : '';
       html += '<h2 class="section-title">Guided programs</h2><div class="hscroll prog-scroll">' +
@@ -673,11 +737,42 @@
             '<b>' + esc(nm) + '</b><span class="prog-meta">' + esc(meta) + '</span></button>';
         }).join('') + '</div>';
     }
+    // Bonus: Flash Challenges & Pro Timers
+    if (window.BONUS) {
+      html += '<h2 class="section-title">' + L('Challenges & Pro Timers', 'Défis & Chronos Pro') + '</h2>' +
+        '<div class="pt-grid">' +
+        window.BONUS.TIMERS.map((tm) => {
+          const nm = LANG === 'fr' ? tm.name.fr : tm.name.en;
+          const sub = LANG === 'fr' ? tm.sub.fr : tm.sub.en;
+          return '<button type="button" class="card pt-card" data-action="openProTimer" data-mode="' + esc(tm.id) + '">' +
+            '<span class="pt-ic">' + (I[tm.icon] || I.timer) + '</span>' +
+            '<b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></button>';
+        }).join('') +
+        '</div>' +
+        '<div class="hscroll ch-scroll">' +
+        window.BONUS.CHALLENGES.map((ch) => {
+          const nm = LANG === 'fr' ? ch.short.fr : ch.short.en;
+          const best = S.challenges && S.challenges[ch.id];
+          const pz = window.BONUS.primaryZoneOf(ch);
+          const zr = (rec && pz && rec.zones[pz]) ? rec.zones[pz].readiness : 100;
+          const zCls = zr >= 75 ? 'is-fresh' : zr >= 45 ? 'is-rec' : 'is-fat';
+          return '<button type="button" class="card ch-card" data-action="openChallenge" data-id="' + esc(ch.id) + '">' +
+            '<div class="ch-ctop"><span class="ch-ic">' + (I[ch.icon] || I.flameDt) + '</span><span class="ch-xp">+' + ch.xp + ' XP</span></div>' +
+            '<b>' + esc(nm) + '</b>' +
+            '<div class="ch-cfoot"><span class="rec-dot ' + zCls + '"></span><small>' + (best ? L('Best ', 'Record ') + (ch.type === 'time' ? mmss(best.best) : best.best) : L('Target ', 'Cible ') + (ch.type === 'time' ? mmss(ch.defaultTier) : ch.defaultTier)) + '</small></div></button>';
+        }).join('') +
+        '</div>';
+    }
     html += '<h2 class="section-title">Your workouts <small>' + (S.place === 'home' ? 'Home' : 'Gym') + '</small></h2>';
     html += '<div class="wlist">' + list.map((w) => {
       const e = estimate(w);
+      const an = (rec && window.RECOVERY) ? window.RECOVERY.analyzeWorkout(w, rec, EX) : null;
+      const recBadge = !an ? ''
+        : an.status === 'overload' ? '<span class="wcard-rec is-fat">' + L('Fatigued', 'Fatigué') + ' · ' + an.score + '%</span>'
+        : an.status === 'caution' ? '<span class="wcard-rec is-rec">' + L('Recovering', 'Récup.') + ' · ' + an.score + '%</span>'
+        : '<span class="wcard-rec is-fresh">' + L('Ready', 'Prêt') + '</span>';
       return '<article class="card wcard">' + slot((EX[(w.items[0] || {}).ex] || {}).anim || 'squat', '', (EX[(w.items[0] || {}).ex] || {}).group || '') +
-        '<div class="wcard-body"><h3>' + esc(w.name) + '</h3>' +
+        '<div class="wcard-body"><div class="wcard-hrow"><h3>' + esc(w.name) + '</h3>' + recBadge + '</div>' +
         '<div class="meta"><span>' + I.clock + e.min + ' min</span><span>' + I.flame + '~' + e.kcal + ' kcal</span><span>' + w.items.length + ' moves' + ((w.rounds || 1) > 1 ? ' × ' + w.rounds : '') + '</span></div>' +
         '<div class="wcard-foot"><div class="tags">' + musclesOf(w).map((m) => '<span class="tag">' + esc(m) + '</span>').join('') + '</div>' +
         '<div class="wcard-actions"><button class="icon-btn sm" data-action="edit" data-id="' + w.id + '" aria-label="Edit">' + I.edit + '</button>' +
@@ -865,6 +960,35 @@
       html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
         BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : 'locked') + '"><div class="em badge-icon">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
     } else if (progTab === 'body') {
+      const rec = getRecovery();
+      if (rec && window.RECOVERY) {
+        const rCls = rec.overall >= 75 ? 'is-fresh' : rec.overall >= 50 ? 'is-rec' : 'is-fat';
+        const rTxt = rec.overall >= 75 ? L('Ready', 'Prêt') : rec.overall >= 50 ? L('Recovering', 'Récup.') : L('Fatigued', 'Fatigué');
+        const boosts = [];
+        if (rec.hydrationBoost) boosts.push('<span class="rec-boost">' + I.droplet + L('Hydration +6%', 'Hydratation +6%') + '</span>');
+        if (rec.stretchBoost) boosts.push('<span class="rec-boost">' + I.stretch + L('Stretch +12%', 'Étirement +12%') + '</span>');
+        html += '<section class="card stat rec-card">' +
+          '<div class="rec-head"><div><p class="eyebrow">' + L('Muscle recovery', 'Récupération musculaire') + '</p>' +
+          '<p class="big">' + rec.overall + '<small>%</small></p></div>' +
+          '<span class="rec-pill ' + rCls + '">' + esc(rTxt) + '</span></div>' +
+          (boosts.length ? '<div class="rec-boosts">' + boosts.join('') + '</div>' : '') +
+          window.RECOVERY.bodySvg(rec, LANG) +
+          (rec.recentTrigger ? '<p class="muted small rec-trigger">' + L('Last heavy effort: ', 'Dernier effort intense : ') + '<b>' + esc(rec.recentTrigger.name) + '</b></p>' : '') +
+          '<div class="rec-legend"><span class="is-fresh">' + L('Fresh', 'Frais') + '</span><span class="is-rec">' + L('Recovering', 'Récup.') + '</span><span class="is-fat">' + L('Fatigued', 'Fatigué') + '</span></div>' +
+          '<div class="rec-zones">' + rec.zoneList.map((z) => {
+            const zCls = z.status === 'fresh' ? 'is-fresh' : z.status === 'recovering' ? 'is-rec' : 'is-fat';
+            const sLbl = z.manualLvl === 2 ? L('Sore', 'Courbatures') : z.manualLvl === 1 ? L('Tight', 'Tendue') : z.manualLvl === -1 ? L('Fresh', 'Frais') : L('Auto', 'Auto');
+            return '<div class="rec-zone">' +
+              '<div class="rec-z-top"><b>' + esc(window.RECOVERY.zoneLabel(z.id, LANG)) + '</b>' +
+              '<span class="rec-z-meta">' + z.readiness + '% · ' + window.RECOVERY.formatEta(z.etaH, LANG) + '</span>' +
+              '<button type="button" class="rec-sore-btn' + (z.manualLvl ? ' on' : '') + '" data-action="cycleSoreness" data-zone="' + esc(z.id) + '">' + esc(sLbl) + '</button></div>' +
+              '<div class="rec-bar ' + zCls + '"><i style="width:' + z.readiness + '%"></i></div></div>';
+          }).join('') + '</div>' +
+          (rec.zoneList.some((z) => z.readiness < 60) && S.workouts.some((x) => x.kind === 'stretch')
+            ? '<button type="button" class="btn btn-soft wide" style="margin-top:12px" data-action="quickStretch">' + I.stretch + L('3-min recovery stretch (+12%)', 'Étirements récup 3 min (+12%)') + '</button>'
+            : '') +
+          '</section>';
+      }
       html += '<section class="card stat" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><p class="eyebrow">Weight</p><p class="big">' + (+cur).toFixed(1) + '<small> kg</small></p></div>' +
         '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + (diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg</p><p class="muted small">' + (S.profile.goalWeight ? (toGoal > 0 ? toGoal.toFixed(1) + ' kg to goal' : L('Goal reached', 'Objectif atteint')) : '') + '</p></div></div>' +
         weightChart() +
@@ -1090,7 +1214,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.14 · ' + L('built for Nathan · 2027', 'conçu pour Nathan · 2027') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.15 · ' + L('built for Nathan · 2027', 'conçu pour Nathan · 2027') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('100% offline-first PWA · Local-only private data · 40 exercises.', 'PWA 100% hors-ligne · Données privées locales · 40 exercices.') + '</p></section>';
     }
 
@@ -1370,16 +1494,58 @@
   function releaseWake() { try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignore */ } wakeLock = null; }
   document.addEventListener('visibilitychange', () => { if (PL && !PL.done && document.visibilityState === 'visible') acquireWake(); });
 
-  function startWorkout(id) {
-    const w = S.workouts.find((x) => x.id === id);
-    if (!w || !w.items.length) { toast('Add exercises first'); return; }
-    const steps = buildSteps(w);
+  function openSmartAdapt(w, rec, an) {
+    const ad = window.RECOVERY.adaptWorkout(w, rec, EX);
+    const stW = S.workouts.find((x) => x.kind === 'stretch');
+    const sp = window.RECOVERY.smartPick(w, placeWorkouts(), stW, rec, EX);
+    const alt = sp.switched && sp.alt && sp.alt.id !== w.id ? sp.alt : null;
+    const zChips = (an.conflictingZones || []).map((z) =>
+      '<span class="rec-pill is-fat">' + esc(window.RECOVERY.zoneLabel(z.id, LANG)) + ' ' + z.readiness + '% · ' + window.RECOVERY.formatEta(z.etaH, LANG) + '</span>'
+    ).join('');
+    const trig = an.triggerName ? L(' after ' + an.triggerName, ' après ' + an.triggerName) : '';
+    const sum = LANG === 'fr' ? ad.summaryFr : ad.summaryEn;
+    openLayer('adapt', '<div class="panel adapt-sheet"><div class="grabber"></div>' +
+      '<p class="eyebrow">' + ic('heartPulse', 'ic-fire ic-gap') + L('Smart adaptation', 'Adaptation intelligente') + '</p>' +
+      '<h2 class="hero-title" style="margin:6px 0 8px">' + esc(w.name) + '</h2>' +
+      '<p class="muted small">' + esc(L(
+        'Target muscles are still fatigued' + trig + '. Choose how you want to train:',
+        'Certains muscles ciblés sont encore fatigués' + trig + '. Choisis ton mode :'
+      )) + '</p>' +
+      '<div class="adapt-chips">' + zChips + '</div>' +
+      '<div class="adapt-actions">' +
+        '<button type="button" class="btn btn-accent wide" data-action="startAdapt" data-id="' + esc(w.id) + '">' + L('Start Adapted', 'Lancer en mode Adapté') + ' <small>(' + esc(sum) + ')</small></button>' +
+        (alt ? '<button type="button" class="btn btn-soft wide" data-action="startRaw" data-id="' + esc(alt.id) + '">' + L('Switch to ', 'Passer sur ') + esc(alt.name) + ' <small>(' + L('fresh', 'frais') + ')</small></button>' : '') +
+        '<button type="button" class="btn btn-ghost wide" data-action="startRaw" data-id="' + esc(w.id) + '">' + L('Start full workout (100%)', 'Lancer en mode normal (100%)') + '</button>' +
+      '</div></div>', true);
+  }
+
+  function startWorkout(id, opts) {
+    opts = opts || {};
+    const baseW = opts.workoutOverride || S.workouts.find((x) => x.id === id);
+    if (!baseW || !baseW.items.length) { toast('Add exercises first'); return; }
+    const rec = getRecovery();
+    let runW = baseW;
+    let isAdapted = !!opts.adapted;
+
+    if (!opts.forceRaw && !opts.adapted && !opts.workoutOverride && rec && window.RECOVERY) {
+      const an = window.RECOVERY.analyzeWorkout(baseW, rec, EX);
+      if (an.status === 'overload') {
+        openSmartAdapt(baseW, rec, an);
+        return;
+      }
+    }
+    if (opts.adapted && rec && window.RECOVERY) {
+      runW = window.RECOVERY.adaptWorkout(baseW, rec, EX).workout;
+      isAdapted = true;
+    }
+
+    const steps = buildSteps(runW);
     if (!steps.length) { toast('Add exercises first'); return; }
     initAudio();
     const workIdxs = steps.reduce((acc, s, idx) => { if (s.kind === 'work') acc.push(idx); return acc; }, []);
-    PL = { w, steps, workIdxs, i: -1, remaining: 10, total: 10, paused: false, elapsed: 0, kcal: 0, done: false, doneSet: new Set(), actuals: {}, lastSec: null, figKey: null, spokeHalf: false, spoke10: false, cueIdx: 0, cueT: 0, musicHidden: false };
-    document.body.dataset.place = w.place;
-    openLayer('player', playerSkeleton(w, workIdxs.length));
+    PL = { w: runW, adapted: isAdapted, sourceWorkoutId: baseW.id, steps, workIdxs, i: -1, remaining: 10, total: 10, paused: false, elapsed: 0, kcal: 0, done: false, doneSet: new Set(), actuals: {}, lastSec: null, figKey: null, spokeHalf: false, spoke10: false, cueIdx: 0, cueT: 0, musicHidden: false };
+    document.body.dataset.place = runW.place;
+    openLayer('player', playerSkeleton(runW, workIdxs.length, isAdapted));
     syncMusicDock(false);
     startPlayerViz();
     acquireWake();
@@ -1389,7 +1555,7 @@
     plTimer = setInterval(plTick, 200);
   }
 
-  function playerSkeleton(w, workCount) {
+  function playerSkeleton(w, workCount, isAdapted) {
     const C = 2 * Math.PI * 58;
     const totalW = Math.max(1, workCount || 1);
     const waveBars = new Array(18).fill('<i></i>').join('');
@@ -1397,13 +1563,13 @@
     const isAnat = S.settings.figStyle !== 'classic';
     return '<div class="pl" data-phase="ready" data-paused="0">' +
       '<div class="pl-top"><button class="icon-btn" data-action="plQuit" aria-label="Quit">' + I.close + '</button>' +
-      '<div class="pl-title"><b>' + esc(w.name) + '</b><div class="pl-tele"><span id="pl-elapsed">00:00</span><i class="pl-sep">·</i><span id="pl-kcal">0 kcal</span><i class="pl-sep">·</i><span id="pl-step-cnt">1/' + totalW + '</span></div></div>' +
+      '<div class="pl-title"><b>' + esc(w.name) + (isAdapted ? ' <span class="pl-adapt-tag">' + L('Adapted', 'Adapté') + '</span>' : '') + '</b><div class="pl-tele"><span id="pl-elapsed">00:00</span><i class="pl-sep">·</i><span id="pl-kcal">0 kcal</span><i class="pl-sep">·</i><span id="pl-step-cnt">1/' + totalW + '</span></div></div>' +
       '<div style="display:flex;gap:8px"><button class="icon-btn" id="pl-music-btn" data-action="plMusic" aria-label="Music">' + I.music + '<span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
       '<button class="icon-btn" data-action="plVoice" id="pl-voice" aria-label="Voice">' + (S.settings.voice ? I.sound : I.mute) + '</button></div></div>' +
       '<div class="pl-segs' + (totalW > 16 ? ' is-dense' : '') + '" id="pl-segs">' + segs + '</div>' +
       '<div class="pl-stage">' +
       '<div class="pl-phase-row"><span class="pl-phase-pill"><i class="pl-phase-dot"></i><span class="pl-phase" id="pl-phase">GET READY</span></span>' +
-      '<button type="button" class="fig-style-pill pl-style-btn" id="pl-fig-style" data-action="plToggleFig" aria-label="Exercise visuals">' + (isAnat ? L('🧬 Anatomy', '🧬 Anatomie') : L('🏃 Minimal', '🏃 Épuré')) + '</button></div>' +
+      '<button type="button" class="fig-style-pill pl-style-btn" id="pl-fig-style" data-action="plToggleFig" aria-label="Exercise visuals">' + (isAnat ? I.dna + L('Anatomy', 'Anatomie') : I.runner + L('Minimal', 'Épuré')) + '</button></div>' +
       '<h2 class="pl-name" id="pl-name"></h2><p class="pl-sub" id="pl-sub"></p>' +
       '<p class="pl-note" id="pl-note" hidden></p>' +
       '<div class="pl-fig" id="pl-fig"></div>' +
@@ -1561,7 +1727,7 @@
     }
     $('#pl-phase').textContent = PL.paused ? L('PAUSED', 'PAUSE') : phaseLbl;
     const styleBtn = $('#pl-fig-style');
-    if (styleBtn) styleBtn.textContent = S.settings.figStyle === 'classic' ? L('🏃 Minimal', '🏃 Épuré') : L('🧬 Anatomy', '🧬 Anatomie');
+    if (styleBtn) styleBtn.innerHTML = S.settings.figStyle === 'classic' ? (I.runner + L('Minimal', 'Épuré')) : (I.dna + L('Anatomy', 'Anatomie'));
     const stepCntEl = $('#pl-step-cnt');
     if (stepCntEl && PL.workIdxs) {
       let curW = 1;
@@ -1702,9 +1868,15 @@
       S.prs[it.ex] = cur;
       S.lastPerf[it.ex] = { value: act.value, kg: act.kg || 0, type: it.type, date: dk() };
     });
+    const actMap = {};
+    PL.doneSet.forEach((idx) => { actMap[idx] = stepActual(idx); });
+    const fatigue = window.RECOVERY
+      ? window.RECOVERY.computeWorkoutFatigue(PL.w, PL.doneSet, PL.steps, actMap, EX)
+      : {};
     const entry = {
       id: uid(), date: new Date().toISOString(), day: dk(), workoutId: PL.w.id, name: PL.w.name, place: PL.w.place,
-      duration: Math.round(PL.elapsed), kcal: Math.round(PL.kcal), sets: PL.doneSet.size, volume: Math.round(volume), groups, feeling: null
+      kind: PL.w.kind || 'workout',
+      duration: Math.round(PL.elapsed), kcal: Math.round(PL.kcal), sets: PL.doneSet.size, volume: Math.round(volume), groups, fatigue, feeling: null
     };
     S.history.unshift(entry);
     const earnedXP = 100 + entry.sets * 5;
@@ -1723,20 +1895,27 @@
     completeQuest('workout');
     save();
     PL.entryId = entry.id;
+    const recAfter = getRecovery();
+    const recNoteHtml = (recAfter && window.RECOVERY && recAfter.fatiguedZones.length)
+      ? '<div class="ch-impact compact">' + recAfter.fatiguedZones.slice(0, 2).map((z) =>
+          '<span class="rec-pill is-fat">' + esc(window.RECOVERY.zoneLabel(z.id, LANG)) + ' ' + z.readiness + '% · ' + window.RECOVERY.formatEta(z.etaH, LANG) + '</span>'
+        ).join('') + '</div>'
+      : (PL.w.kind === 'stretch' ? '<p class="small" style="color:#34d399;margin-top:8px;font-weight:700">' + L('Recovery boost active: +12% faster recovery!', 'Boost récup actif : +12% de récupération !') + '</p>' : '');
     const spIntro = window.SPARK
       ? window.SPARK.finishIntro(Object.assign(sparkCtx(), { newPR }))
       : { mood: 'done', text: L('Mission complete!', 'Mission accomplie !') };
     const pl = $('.pl');
     pl.dataset.phase = 'work';
     pl.innerHTML = '<div class="done"><div class="done-badge">' + I.check + '</div><p class="eyebrow">' + esc(PL.w.name) + '</p><h2>Workout<br>complete!</h2>' +
-      '<p class="muted" style="margin-top:6px">' + L('Streak: ' + streak() + ' day' + (streak() === 1 ? '' : 's'), 'Série : ' + streak() + ' jour' + (streak() === 1 ? '' : 's')) + ' 🔥 · <b style="color:var(--accent)">+' + earnedXP + ' XP</b></p>' +
+      '<p class="muted" style="margin-top:6px">' + L('Streak: ' + streak() + ' day' + (streak() === 1 ? '' : 's'), 'Série : ' + streak() + ' jour' + (streak() === 1 ? '' : 's')) + ' · <b style="color:var(--accent)">+' + earnedXP + ' XP</b></p>' +
       '<div class="done-stats"><div class="card"><p class="eyebrow">Time</p><p class="big">' + mmss(entry.duration) + '</p></div>' +
       '<div class="card"><p class="eyebrow">Kcal</p><p class="big">' + entry.kcal + '</p></div>' +
       '<div class="card"><p class="eyebrow">Sets</p><p class="big">' + entry.sets + '</p></div></div>' +
+      recNoteHtml +
       '<p class="eyebrow">How did it feel?</p><div class="feel">' + FEEL.map((f, i) => '<button data-action="feel" data-v="' + i + '">' + f.e + '<span>' + f.l + '</span></button>').join('') + '</div>' +
       '<div class="done-spark" id="done-spark"><div class="done-spark-fig" id="done-spark-fig">' + mascotSVG(spIntro.mood) + '</div><p id="done-spark-msg">“' + esc(spIntro.text) + '”</p></div>' +
       '<div id="done-prog"></div>' +
-      (!PL.w.kind && S.workouts.some((x) => x.kind === 'stretch') ? '<button class="btn btn-soft wide" style="margin-bottom:10px" data-action="plStretch">🧘 Stretch 3 min</button>' : '') +
+      (!PL.w.kind && S.workouts.some((x) => x.kind === 'stretch') ? '<button class="btn btn-soft wide" style="margin-bottom:10px" data-action="plStretch">' + I.stretch + L('Stretch 3 min', 'Étirements 3 min') + '</button>' : '') +
       '<button class="btn btn-accent btn-lg wide" data-action="plClose">Finish</button></div>';
     fanfare();
     say('done');
@@ -1755,6 +1934,476 @@
       '<div class="row2"><label class="field"><span>Arms (cm)</span><input class="input" id="m-arms" type="number" step="0.1" inputmode="decimal" placeholder="34" value="' + (last.arms || '') + '"></label>' +
       '<label class="field"><span>Thighs (cm)</span><input class="input" id="m-thighs" type="number" step="0.1" inputmode="decimal" placeholder="56" value="' + (last.thighs || '') + '"></label></div>' +
       '<div class="row2" style="margin-top:8px"><button class="btn btn-soft" data-action="closeMeas">Cancel</button><button class="btn btn-accent" data-action="saveMeas">Save (+15 XP)</button></div></div>', true);
+  }
+
+  /* ================= V3.15: Flash Challenges & Pro Timers ================= */
+  let CH = null, chTimer = null;
+
+  function renderChallenge() {
+    if (!CH) return;
+    const ch = CH.ch;
+    const name = LANG === 'fr' ? ch.name.fr : ch.name.en;
+    const desc = LANG === 'fr' ? ch.desc.fr : ch.desc.en;
+    const C = 2 * Math.PI * 58;
+    const pct = ch.target > 0 ? clamp(CH.val / ch.target, 0, 1) : 0;
+    const rec = getRecovery();
+    const pz = window.BONUS ? window.BONUS.primaryZoneOf(ch) : null;
+    const zr = (rec && pz && rec.zones[pz]) ? rec.zones[pz].readiness : 100;
+    const warnHtml = zr < 60 && window.RECOVERY
+      ? '<span class="rec-pill is-fat">' + esc(window.RECOVERY.zoneLabel(pz, LANG)) + ' ' + zr + '% · ' + L('Lighter tier suggested', 'Palier allégé conseillé') + '</span>'
+      : '';
+
+    const tiersHtml = '<div class="ch-tiers">' + ch.tiers.map((t) => {
+      const lbl = ch.type === 'time' ? mmss(t) : t;
+      return '<button type="button" class="chip' + (CH.target === t ? ' on' : '') + '" data-action="chTier" data-v="' + t + '">' + lbl + '</button>';
+    }).join('') + '</div>';
+
+    let ctrlHtml = '';
+    if (ch.type === 'reps') {
+      const incs = (ch.increments || [5, 10, 20, 25]);
+      ctrlHtml = '<div class="ch-inc-grid">' +
+        incs.map((n) => '<button type="button" class="btn btn-soft ch-inc" data-action="chAdd" data-d="' + n + '">+' + n + '</button>').join('') +
+        '</div>' +
+        '<div class="ch-aux-row">' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-action="chAdd" data-d="-5">-5</button>' +
+          '<button type="button" class="btn btn-soft btn-sm" id="ch-rest-btn" data-action="chRest">' + (CH.resting ? L('Rest ', 'Repos ') + CH.restRem + 's' : L('Rest 30s', 'Repos 30s')) + '</button>' +
+        '</div>';
+    } else {
+      ctrlHtml = '<div class="ch-hold-row">' +
+        '<button type="button" class="btn btn-accent btn-lg wide" id="ch-hold-btn" data-action="chToggleHold">' +
+        (CH.running ? (I.pause + L('Pause hold', 'Pause')) : (I.play + (CH.val > 0 ? L('Resume', 'Reprendre') : L('Start timer', 'Démarrer')))) +
+        '</button></div>' +
+        '<p class="muted small" id="ch-rest-line" style="text-align:center;margin-top:8px">' + (CH.running ? L('Hold strong! Auto-saves on finish.', 'Tiens bon ! Enregistrement auto à la fin.') : (CH.val > 0 ? L('Rest: ', 'Repos : ') + mmss(CH.restElapsed) : L('Cumulative timer — pause anytime.', 'Chrono cumulatif — mets en pause librement.'))) + '</p>';
+    }
+
+    const html = '<div class="pl ch-pl" data-phase="' + (CH.running ? 'work' : (CH.resting ? 'rest' : 'ready')) + '">' +
+      '<div class="pl-top"><button class="icon-btn" data-action="chClose" aria-label="Quit">' + I.close + '</button>' +
+      '<div class="pl-title"><b>' + esc(name) + '</b><div class="pl-tele"><span id="ch-elapsed">' + mmss(CH.elapsed) + '</span><i class="pl-sep">·</i><span>+' + ch.xp + ' XP</span></div></div>' +
+      '<span style="width:40px"></span></div>' +
+      '<div class="ch-stage">' +
+        tiersHtml +
+        (warnHtml ? '<div style="margin-top:8px">' + warnHtml + '</div>' : '') +
+        '<div class="pl-fig ch-fig">' + slot(ch.anim, '', ch.group) + '</div>' +
+        '<div class="pl-count">' +
+          '<svg class="pl-ring" viewBox="0 0 140 140"><circle class="ticks" cx="70" cy="70" r="65"/><circle class="bg" cx="70" cy="70" r="58"/><circle class="fg" id="ch-ring" cx="70" cy="70" r="58" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
+          '<div class="pl-num-wrap"><div class="pl-num" id="ch-num">' + (ch.type === 'time' ? mmss(CH.val) : CH.val) + '</div><div class="pl-unit" id="ch-unit">/ ' + (ch.type === 'time' ? mmss(CH.target) : CH.target) + '</div></div>' +
+        '</div>' +
+        '<p class="muted small ch-desc">' + esc(desc) + '</p>' +
+      '</div>' +
+      '<div class="pl-console">' + ctrlHtml +
+        '<button type="button" class="btn btn-accent wide" style="margin-top:10px" data-action="chFinish"' + (CH.val <= 0 ? ' disabled' : '') + '>' + I.check + L('Finish & Log Recovery', 'Terminer & Suivre la récup.') + '</button>' +
+      '</div></div>';
+
+    openLayer('challenge', html);
+  }
+
+  function updateChallengeDynamic() {
+    if (!CH || CH.done) return;
+    const ch = CH.ch;
+    const el = $('#ch-elapsed');
+    if (el) el.textContent = mmss(CH.elapsed);
+    const num = $('#ch-num');
+    if (num) num.textContent = ch.type === 'time' ? mmss(CH.val) : CH.val;
+    const ringEl = $('#ch-ring');
+    if (ringEl) {
+      const C = 2 * Math.PI * 58;
+      const pct = ch.target > 0 ? clamp(CH.val / ch.target, 0, 1) : 0;
+      ringEl.setAttribute('stroke-dashoffset', (C * (1 - pct)).toFixed(1));
+    }
+    const rb = $('#ch-rest-btn');
+    if (rb && ch.type === 'reps') {
+      rb.textContent = CH.resting ? L('Rest ', 'Repos ') + CH.restRem + 's' : L('Rest 30s', 'Repos 30s');
+    }
+    const rl = $('#ch-rest-line');
+    if (rl && ch.type === 'time' && !CH.running && CH.val > 0) {
+      rl.textContent = L('Rest: ', 'Repos : ') + mmss(CH.restElapsed);
+    }
+    const root = $('.ch-pl');
+    if (root) root.dataset.phase = CH.running ? 'work' : (CH.resting ? 'rest' : 'ready');
+  }
+
+  function chTick() {
+    if (!CH || CH.done) return;
+    CH.elapsed += 1;
+    if (CH.ch.type === 'reps') {
+      if (CH.resting) {
+        CH.restRem -= 1;
+        if (CH.restRem <= 3 && CH.restRem > 0 && window.SFX) window.SFX.tick(CH.restRem);
+        if (CH.restRem <= 0) {
+          CH.resting = false;
+          if (window.SFX) window.SFX.work();
+          toast(L('Next set!', 'Série suivante !'));
+        }
+      }
+    } else {
+      if (CH.running) {
+        CH.val += 1;
+        if (CH.val >= CH.target) {
+          CH.val = CH.target;
+          finishChallenge();
+          return;
+        }
+      } else if (CH.val > 0) {
+        CH.restElapsed += 1;
+      }
+    }
+    updateChallengeDynamic();
+  }
+
+  function openChallenge(id) {
+    if (!window.BONUS) return;
+    const ch = window.BONUS.getChallenge(id);
+    if (!ch) return;
+    initAudio();
+    const rec = getRecovery();
+    const target = window.BONUS.recommendedTier(ch, rec, S.profile.level || 'intermediate');
+    CH = { ch, target, val: 0, elapsed: 0, running: false, resting: false, restRem: 0, restElapsed: 0, done: false };
+    acquireWake();
+    renderChallenge();
+    clearInterval(chTimer);
+    chTimer = setInterval(chTick, 1000);
+  }
+
+  function finishChallenge() {
+    if (!CH || CH.done) return;
+    if (CH.val <= 0) { toast(L('Log at least 1 rep or second', 'Ajoute au moins 1 rep ou seconde')); return; }
+    CH.done = true;
+    clearInterval(chTimer);
+    releaseWake();
+    const ch = CH.ch;
+    const achieved = CH.val;
+    const fatigue = window.BONUS.challengeFatigue(ch, achieved);
+    const groups = {};
+    if (ch.group) groups[ch.group] = Math.max(1, Math.round(achieved / (ch.type === 'time' ? 30 : 15)));
+    const kcal = Math.max(5, Math.round(achieved * (ch.kcalPerUnit || 0.4)));
+    const entry = {
+      id: uid(),
+      date: new Date().toISOString(),
+      day: dk(),
+      workoutId: 'challenge-' + ch.id,
+      challengeId: ch.id,
+      kind: 'challenge',
+      name: LANG === 'fr' ? ch.name.fr : ch.name.en,
+      place: S.place || 'home',
+      duration: Math.max(10, Math.round(CH.elapsed)),
+      kcal,
+      sets: ch.type === 'time' ? Math.max(1, Math.round(achieved / 60)) : Math.max(1, Math.round(achieved / 20)),
+      volume: 0,
+      groups,
+      fatigue,
+      feeling: achieved >= CH.target ? 2 : 0
+    };
+    S.history.unshift(entry);
+    S.challenges = S.challenges || {};
+    const prev = S.challenges[ch.id] || { best: 0, count: 0 };
+    S.challenges[ch.id] = { best: Math.max(prev.best || 0, achieved), count: (prev.count || 0) + 1, lastDate: dk() };
+    const ratio = clamp(achieved / (CH.target || 1), 0.25, 1.0);
+    const earnedXP = Math.max(30, Math.round(ch.xp * ratio));
+    addXP(earnedXP, true);
+    completeQuest('workout');
+    save();
+
+    const recAfter = getRecovery();
+    const impacted = Object.keys(fatigue).map((zid) => recAfter && recAfter.zones[zid]).filter(Boolean).sort((a, b) => a.readiness - b.readiness);
+    const impHtml = impacted.map((z) => {
+      const zCls = z.readiness >= 75 ? 'is-fresh' : z.readiness >= 45 ? 'is-rec' : 'is-fat';
+      return '<div class="ch-imp-row"><b>' + esc(window.RECOVERY.zoneLabel(z.id, LANG)) + '</b><div class="rec-bar ' + zCls + '"><i style="width:' + z.readiness + '%"></i></div><span>' + z.readiness + '% · ' + window.RECOVERY.formatEta(z.etaH, LANG) + '</span></div>';
+    }).join('');
+
+    const html = '<div class="pl ch-pl" data-phase="work"><div class="done">' +
+      '<div class="done-badge">' + I.check + '</div>' +
+      '<p class="eyebrow">' + esc(LANG === 'fr' ? ch.name.fr : ch.name.en) + '</p>' +
+      '<h2>' + (achieved >= CH.target ? L('Challenge<br>conquered!', 'Défi<br>validé !') : L('Great<br>effort!', 'Beau<br>combat !')) + '</h2>' +
+      '<p class="muted" style="margin-top:6px"><b style="color:var(--accent)">+' + earnedXP + ' XP</b> · ' + (ch.type === 'time' ? mmss(achieved) : achieved + ' reps') + ' · ~' + kcal + ' kcal</p>' +
+      '<div class="card ch-impact">' +
+        '<p class="eyebrow">' + ic('heartPulse', 'ic-fire ic-gap') + L('Recovery impact', 'Impact récupération') + '</p>' +
+        impHtml +
+        '<p class="muted small" style="margin-top:10px">' + L('Your routine will adapt automatically to protect fatigued muscles.', 'Ta routine s\'adapte automatiquement pour protéger tes muscles fatigués.') + '</p>' +
+      '</div>' +
+      '<button type="button" class="btn btn-soft wide" style="margin-bottom:10px" data-action="chToRecovery">' + I.heartPulse + L('View recovery map', 'Voir la carte de récup.') + '</button>' +
+      '<button type="button" class="btn btn-accent btn-lg wide" data-action="chClose">' + L('Done', 'Terminer') + '</button>' +
+      '</div></div>';
+
+    openLayer('challenge', html);
+    fanfare();
+    confetti();
+  }
+
+  function closeChallenge(fromPop) {
+    clearInterval(chTimer);
+    releaseWake();
+    CH = null;
+    closeLayer('challenge', fromPop);
+    render();
+  }
+
+  /* ---- Pro Interval Timers (Tabata / EMOM / AMRAP) ---- */
+  let PT = null, ptTimer = null;
+
+  function renderProTimerConfig() {
+    if (!PT || !window.BONUS) return;
+    const rec = getRecovery();
+    const tm = window.BONUS.getTimer(PT.mode);
+    const focuses = Object.keys(window.BONUS.TIMER_FOCUSES);
+    const cfg = PT.cfg;
+    const totalSec = PT.mode === 'amrap' ? cfg.work : (cfg.work + cfg.rest) * cfg.rounds;
+
+    const focusHtml = focuses.map((fid) => {
+      const f = window.BONUS.TIMER_FOCUSES[fid];
+      const lbl = LANG === 'fr' ? f.fr : f.en;
+      const zKey = fid === 'upper' ? 'chest' : (fid === 'legs' ? 'legs' : (fid === 'core' ? 'core' : ''));
+      const zr = (zKey && rec && rec.zones[zKey]) ? rec.zones[zKey].readiness : (rec ? rec.overall : 100);
+      const zCls = zr >= 75 ? 'is-fresh' : zr >= 45 ? 'is-rec' : 'is-fat';
+      return '<button type="button" class="chip pt-fchip' + (cfg.focus === fid ? ' on' : '') + '" data-action="ptFocus" data-v="' + fid + '"><span class="rec-dot ' + zCls + '"></span>' + esc(lbl) + '</button>';
+    }).join('');
+
+    let fields = '';
+    if (PT.mode === 'tabata') {
+      fields = '<div class="row2">' +
+        '<label class="field"><span>' + L('Work (sec)', 'Effort (s)') + '</span><input class="input" id="pt-work" type="number" min="5" max="120" value="' + cfg.work + '"></label>' +
+        '<label class="field"><span>' + L('Rest (sec)', 'Repos (s)') + '</span><input class="input" id="pt-rest" type="number" min="0" max="120" value="' + cfg.rest + '"></label>' +
+      '</div><label class="field" style="margin:0"><span>' + L('Rounds', 'Tours') + '</span><input class="input" id="pt-rounds" type="number" min="1" max="30" value="' + cfg.rounds + '"></label>';
+    } else if (PT.mode === 'emom') {
+      fields = '<label class="field" style="margin:0"><span>' + L('Total minutes', 'Minutes au total') + '</span><input class="input" id="pt-rounds" type="number" min="1" max="40" value="' + cfg.rounds + '"></label>';
+    } else {
+      fields = '<label class="field" style="margin:0"><span>' + L('Duration (min)', 'Durée (min)') + '</span><input class="input" id="pt-mins" type="number" min="1" max="45" value="' + Math.round(cfg.work / 60) + '"></label>';
+    }
+
+    const html = '<div class="pl pt-pl" data-phase="ready"><div class="pl-top">' +
+      '<button class="icon-btn" data-action="ptClose" aria-label="Quit">' + I.close + '</button>' +
+      '<div class="pl-title"><b>' + esc(LANG === 'fr' ? tm.name.fr : tm.name.en) + '</b><div class="pl-tele"><span>' + L('Pro Timer', 'Chrono Pro') + '</span><i class="pl-sep">·</i><span>' + mmss(totalSec) + '</span></div></div>' +
+      '<span style="width:40px"></span></div>' +
+      '<div class="pt-cfg">' +
+        '<div class="seg3">' + window.BONUS.TIMERS.map((x) =>
+          '<button type="button" class="' + (PT.mode === x.id ? 'on' : '') + '" data-action="ptMode" data-mode="' + x.id + '">' + esc(x.name.en) + '</button>'
+        ).join('') + '</div>' +
+        '<section class="card settings-card pad" style="margin-top:14px">' + fields + '</section>' +
+        '<div style="margin-top:14px"><p class="eyebrow" style="margin-bottom:8px">' + L('Muscle focus (tracks fatigue)', 'Zone ciblée (suivi récup.)') + '</p><div class="pt-focus-grid">' + focusHtml + '</div></div>' +
+      '</div>' +
+      '<div class="pl-console"><button type="button" class="btn btn-accent btn-lg wide" data-action="ptStart">' + I.play + L('Start Timer', 'Lancer le chrono') + '</button></div></div>';
+    openLayer('protimer', html);
+  }
+
+  function renderProTimerRun() {
+    if (!PT) return;
+    const C = 2 * Math.PI * 58;
+    const phaseLbl = PT.paused ? L('PAUSED', 'PAUSE') : PT.phase === 'ready' ? L('GET READY', 'PRÉPARE-TOI') : PT.phase === 'rest' ? L('REST', 'REPOS') : (PT.mode === 'amrap' ? 'AMRAP' : L('WORK', 'EFFORT'));
+    const roundLbl = PT.mode === 'amrap'
+      ? L('Rounds completed: ', 'Tours validés : ') + PT.amrapRounds
+      : L('Round ', 'Tour ') + PT.round + '/' + PT.cfg.rounds;
+    const pct = PT.total > 0 ? clamp(PT.rem / PT.total, 0, 1) : 1;
+
+    const html = '<div class="pl pt-pl" data-phase="' + (PT.phase === 'rest' ? 'rest' : PT.phase === 'work' ? 'work' : 'ready') + '" data-paused="' + (PT.paused ? '1' : '0') + '">' +
+      '<div class="pl-top"><button class="icon-btn" data-action="ptClose" aria-label="Quit">' + I.close + '</button>' +
+      '<div class="pl-title"><b>' + esc(PT.mode.toUpperCase()) + '</b><div class="pl-tele"><span id="pt-elapsed">' + mmss(PT.elapsed) + '</span><i class="pl-sep">·</i><span id="pt-round-lbl">' + esc(roundLbl) + '</span></div></div>' +
+      '<span style="width:40px"></span></div>' +
+      '<div class="pl-stage">' +
+        '<div class="pl-phase-row"><span class="pl-phase-pill"><i class="pl-phase-dot"></i><span class="pl-phase" id="pt-phase">' + phaseLbl + '</span></span></div>' +
+        '<div class="pl-count" style="margin-top:24px">' +
+          '<svg class="pl-ring" viewBox="0 0 140 140"><circle class="ticks" cx="70" cy="70" r="65"/><circle class="bg" cx="70" cy="70" r="58"/><circle class="fg" id="pt-ring" cx="70" cy="70" r="58" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
+          '<div class="pl-num-wrap"><div class="pl-num" id="pt-num">' + (PT.mode === 'amrap' && PT.phase === 'work' ? mmss(PT.rem) : Math.ceil(PT.rem)) + '</div><div class="pl-unit" id="pt-unit">' + (PT.mode === 'amrap' && PT.phase === 'work' ? 'min' : 'sec') + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pl-console">' +
+        (PT.mode === 'amrap' ? '<button type="button" class="btn btn-soft wide" style="margin-bottom:10px" data-action="ptAddRound">' + I.plus + L('1 Round', '1 Tour') + ' (<span id="pt-amrap-cnt">' + PT.amrapRounds + '</span>)</button>' : '') +
+        '<div class="pl-controls">' +
+          '<button class="ctl" data-action="ptFinish" aria-label="Finish">' + I.check + '</button>' +
+          '<button class="ctl main" id="pt-main" data-action="ptPause" aria-label="Pause">' + (PT.paused ? I.play : I.pause) + '</button>' +
+          '<button class="ctl" data-action="ptNext" aria-label="Next">' + I.next + '</button>' +
+        '</div>' +
+      '</div></div>';
+    openLayer('protimer', html);
+  }
+
+  function updateProTimerUI() {
+    if (!PT || PT.done || !PT.started) return;
+    const root = $('.pt-pl');
+    if (root) {
+      root.dataset.phase = PT.phase === 'rest' ? 'rest' : PT.phase === 'work' ? 'work' : 'ready';
+      root.dataset.paused = PT.paused ? '1' : '0';
+    }
+    const ph = $('#pt-phase');
+    if (ph) ph.textContent = PT.paused ? L('PAUSED', 'PAUSE') : PT.phase === 'ready' ? L('GET READY', 'PRÉPARE-TOI') : PT.phase === 'rest' ? L('REST', 'REPOS') : (PT.mode === 'amrap' ? 'AMRAP' : L('WORK', 'EFFORT'));
+    const num = $('#pt-num');
+    if (num) num.textContent = (PT.mode === 'amrap' && PT.phase === 'work') ? mmss(PT.rem) : Math.ceil(Math.max(0, PT.rem));
+    const unit = $('#pt-unit');
+    if (unit) unit.textContent = (PT.mode === 'amrap' && PT.phase === 'work') ? 'min' : 'sec';
+    const el = $('#pt-elapsed');
+    if (el) el.textContent = mmss(PT.elapsed);
+    const rl = $('#pt-round-lbl');
+    if (rl) rl.textContent = PT.mode === 'amrap' ? (L('Rounds completed: ', 'Tours validés : ') + PT.amrapRounds) : (L('Round ', 'Tour ') + PT.round + '/' + PT.cfg.rounds);
+    const ringEl = $('#pt-ring');
+    if (ringEl) {
+      const C = 2 * Math.PI * 58;
+      const pct = PT.total > 0 ? clamp(PT.rem / PT.total, 0, 1) : 0;
+      ringEl.setAttribute('stroke-dashoffset', (C * (1 - pct)).toFixed(1));
+    }
+    const mb = $('#pt-main');
+    if (mb) mb.innerHTML = PT.paused ? I.play : I.pause;
+  }
+
+  function advanceProTimer() {
+    if (!PT) return;
+    if (PT.phase === 'ready') {
+      PT.phase = 'work';
+      PT.total = PT.rem = PT.cfg.work;
+      if (window.SFX) window.SFX.work();
+    } else if (PT.mode === 'amrap') {
+      finishProTimer();
+      return;
+    } else if (PT.mode === 'emom') {
+      if (PT.round >= PT.cfg.rounds) { finishProTimer(); return; }
+      PT.round += 1;
+      PT.total = PT.rem = 60;
+      if (window.SFX) window.SFX.work();
+    } else if (PT.phase === 'work') {
+      if (PT.round >= PT.cfg.rounds) { finishProTimer(); return; }
+      if (PT.cfg.rest > 0) {
+        PT.phase = 'rest';
+        PT.total = PT.rem = PT.cfg.rest;
+        if (window.SFX) window.SFX.rest();
+      } else {
+        PT.round += 1;
+        PT.total = PT.rem = PT.cfg.work;
+        if (window.SFX) window.SFX.work();
+      }
+    } else {
+      PT.round += 1;
+      PT.phase = 'work';
+      PT.total = PT.rem = PT.cfg.work;
+      if (window.SFX) window.SFX.work();
+    }
+    PT.lastSec = null;
+    updateProTimerUI();
+  }
+
+  function ptTick() {
+    if (!PT || PT.done || !PT.started || PT.paused) return;
+    PT.elapsed += 1;
+    if (PT.phase === 'work') PT.activeSec += 1;
+    PT.rem -= 1;
+    const sc = Math.ceil(PT.rem);
+    if (sc <= 3 && sc > 0 && sc !== PT.lastSec) {
+      PT.lastSec = sc;
+      if (window.SFX) window.SFX.tick(sc);
+    }
+    if (PT.rem <= 0) {
+      advanceProTimer();
+      return;
+    }
+    updateProTimerUI();
+  }
+
+  function openProTimer(mode) {
+    if (!window.BONUS) return;
+    const tm = window.BONUS.getTimer(mode || 'tabata');
+    PT = {
+      mode: tm.id,
+      cfg: Object.assign({}, tm.defaults),
+      started: false,
+      paused: false,
+      done: false,
+      phase: 'ready',
+      round: 1,
+      amrapRounds: 0,
+      rem: 5,
+      total: 5,
+      elapsed: 0,
+      activeSec: 0,
+      lastSec: null
+    };
+    renderProTimerConfig();
+  }
+
+  function startProTimer() {
+    if (!PT) return;
+    if (PT.mode === 'tabata') {
+      const wEl = $('#pt-work'), rEl = $('#pt-rest'), nEl = $('#pt-rounds');
+      if (wEl) PT.cfg.work = clamp(parseInt(wEl.value, 10) || 20, 5, 120);
+      if (rEl) PT.cfg.rest = clamp(parseInt(rEl.value, 10) || 0, 0, 120);
+      if (nEl) PT.cfg.rounds = clamp(parseInt(nEl.value, 10) || 8, 1, 30);
+    } else if (PT.mode === 'emom') {
+      const nEl = $('#pt-rounds');
+      PT.cfg.work = 60; PT.cfg.rest = 0;
+      if (nEl) PT.cfg.rounds = clamp(parseInt(nEl.value, 10) || 10, 1, 40);
+    } else {
+      const mEl = $('#pt-mins');
+      PT.cfg.work = clamp(parseInt(mEl && mEl.value, 10) || 10, 1, 45) * 60;
+      PT.cfg.rest = 0; PT.cfg.rounds = 1;
+    }
+    initAudio();
+    PT.started = true;
+    PT.phase = 'ready';
+    PT.rem = PT.total = 5;
+    acquireWake();
+    renderProTimerRun();
+    clearInterval(ptTimer);
+    ptTimer = setInterval(ptTick, 1000);
+  }
+
+  function finishProTimer() {
+    if (!PT || PT.done) return;
+    PT.done = true;
+    clearInterval(ptTimer);
+    releaseWake();
+    const active = Math.max(10, PT.activeSec || PT.elapsed);
+    const fatigue = window.BONUS.timerFatigue(PT.mode, PT.cfg.focus, active);
+    const kcal = Math.max(10, Math.round((active / 60) * 9.5));
+    const roundsDone = PT.mode === 'amrap' ? Math.max(1, PT.amrapRounds) : PT.round;
+    const focusObj = window.BONUS.TIMER_FOCUSES[PT.cfg.focus] || window.BONUS.TIMER_FOCUSES.full;
+    const groups = {};
+    if (PT.cfg.focus === 'legs') groups.legs = roundsDone;
+    else if (PT.cfg.focus === 'upper') groups.upper = roundsDone;
+    else if (PT.cfg.focus === 'core') groups.core = roundsDone;
+    else groups.cardio = roundsDone;
+
+    const entry = {
+      id: uid(),
+      date: new Date().toISOString(),
+      day: dk(),
+      workoutId: 'timer-' + PT.mode,
+      kind: 'timer',
+      name: PT.mode.toUpperCase() + ' · ' + (LANG === 'fr' ? focusObj.fr : focusObj.en),
+      place: S.place || 'home',
+      duration: Math.max(10, Math.round(PT.elapsed || active)),
+      kcal,
+      sets: roundsDone,
+      volume: 0,
+      groups,
+      fatigue,
+      feeling: 2
+    };
+    S.history.unshift(entry);
+    const earnedXP = Math.max(40, Math.round(50 + (active / 60) * 8));
+    addXP(earnedXP, true);
+    completeQuest('workout');
+    save();
+
+    const recAfter = getRecovery();
+    const impacted = Object.keys(fatigue).map((zid) => recAfter && recAfter.zones[zid]).filter(Boolean).sort((a, b) => a.readiness - b.readiness).slice(0, 3);
+    const impHtml = impacted.map((z) => {
+      const zCls = z.readiness >= 75 ? 'is-fresh' : z.readiness >= 45 ? 'is-rec' : 'is-fat';
+      return '<div class="ch-imp-row"><b>' + esc(window.RECOVERY.zoneLabel(z.id, LANG)) + '</b><div class="rec-bar ' + zCls + '"><i style="width:' + z.readiness + '%"></i></div><span>' + z.readiness + '% · ' + window.RECOVERY.formatEta(z.etaH, LANG) + '</span></div>';
+    }).join('');
+
+    openLayer('protimer', '<div class="pl pt-pl" data-phase="work"><div class="done">' +
+      '<div class="done-badge">' + I.check + '</div>' +
+      '<p class="eyebrow">' + esc(entry.name) + '</p>' +
+      '<h2>' + L('Timer<br>complete!', 'Chrono<br>terminé !') + '</h2>' +
+      '<p class="muted" style="margin-top:6px"><b style="color:var(--accent)">+' + earnedXP + ' XP</b> · ' + mmss(entry.duration) + ' · ~' + kcal + ' kcal</p>' +
+      (impHtml ? '<div class="card ch-impact"><p class="eyebrow">' + ic('heartPulse', 'ic-fire ic-gap') + L('Recovery impact', 'Impact récupération') + '</p>' + impHtml + '</div>' : '') +
+      '<button type="button" class="btn btn-accent btn-lg wide" data-action="ptClose">' + L('Done', 'Terminer') + '</button>' +
+      '</div></div>');
+    fanfare();
+    confetti();
+  }
+
+  function closeProTimer(fromPop) {
+    clearInterval(ptTimer);
+    releaseWake();
+    PT = null;
+    closeLayer('protimer', fromPop);
+    render();
   }
 
 
@@ -2161,6 +2810,123 @@
       const wu = S.workouts.find((x) => x.kind === 'warmup');
       if (wu) startWorkout(wu.id);
     },
+    quickStretch: () => {
+      const stW = S.workouts.find((x) => x.kind === 'stretch');
+      if (stW) startWorkout(stW.id, { forceRaw: true });
+    },
+    openRecovery: () => {
+      if (window.SFX) window.SFX.tap();
+      S.tab = 'progress';
+      progTab = 'body';
+      save();
+      render();
+    },
+    cycleSoreness: (el) => {
+      if (window.SFX) window.SFX.tap();
+      const z = el.dataset.zone;
+      if (!z) return;
+      S.soreness = S.soreness || {};
+      const cur = S.soreness[z] ? S.soreness[z].lvl : 0;
+      const order = [0, 2, -1];
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      if (next === 0) delete S.soreness[z];
+      else S.soreness[z] = { lvl: next, ts: Date.now() };
+      save();
+      render(true);
+    },
+    startAdapt: (el) => {
+      if (window.SFX) window.SFX.tap();
+      if ($('.layer-adapt')) closeLayer('adapt');
+      startWorkout(el.dataset.id, { adapted: true });
+    },
+    startRaw: (el) => {
+      if (window.SFX) window.SFX.tap();
+      if ($('.layer-adapt')) closeLayer('adapt');
+      startWorkout(el.dataset.id, { forceRaw: true });
+    },
+    openChallenge: (el) => {
+      if (window.SFX) window.SFX.tap();
+      openChallenge(el.dataset.id);
+    },
+    chTier: (el) => {
+      if (!CH || CH.done) return;
+      if (window.SFX) window.SFX.tap();
+      CH.target = parseInt(el.dataset.v, 10) || CH.target;
+      renderChallenge();
+    },
+    chAdd: (el) => {
+      if (!CH || CH.done) return;
+      if (window.SFX) window.SFX.tap();
+      const d = parseInt(el.dataset.d, 10) || 0;
+      CH.val = clamp(CH.val + d, 0, Math.max(CH.target * 2, 500));
+      if (CH.val >= CH.target && d > 0) {
+        finishChallenge();
+        return;
+      }
+      renderChallenge();
+    },
+    chRest: () => {
+      if (!CH || CH.done) return;
+      if (window.SFX) window.SFX.tap();
+      if (CH.resting) { CH.resting = false; CH.restRem = 0; }
+      else { CH.resting = true; CH.restRem = 30; }
+      updateChallengeDynamic();
+    },
+    chToggleHold: () => {
+      if (!CH || CH.done) return;
+      if (window.SFX) window.SFX.tap();
+      CH.running = !CH.running;
+      renderChallenge();
+    },
+    chFinish: () => finishChallenge(),
+    chToRecovery: () => {
+      if (window.SFX) window.SFX.tap();
+      S.tab = 'progress';
+      progTab = 'body';
+      save();
+      closeChallenge();
+    },
+    chClose: () => closeChallenge(),
+    openProTimer: (el) => {
+      if (window.SFX) window.SFX.tap();
+      openProTimer(el.dataset.mode);
+    },
+    ptMode: (el) => {
+      if (!PT || !window.BONUS) return;
+      if (window.SFX) window.SFX.tap();
+      const tm = window.BONUS.getTimer(el.dataset.mode);
+      PT.mode = tm.id;
+      PT.cfg = Object.assign({}, tm.defaults, { focus: PT.cfg.focus });
+      renderProTimerConfig();
+    },
+    ptFocus: (el) => {
+      if (!PT) return;
+      if (window.SFX) window.SFX.tap();
+      PT.cfg.focus = el.dataset.v || 'full';
+      renderProTimerConfig();
+    },
+    ptStart: () => startProTimer(),
+    ptPause: () => {
+      if (!PT || PT.done) return;
+      if (window.SFX) window.SFX.tap();
+      PT.paused = !PT.paused;
+      updateProTimerUI();
+    },
+    ptNext: () => {
+      if (!PT || PT.done) return;
+      if (window.SFX) window.SFX.tap();
+      advanceProTimer();
+    },
+    ptAddRound: () => {
+      if (!PT || PT.done) return;
+      if (window.SFX) window.SFX.success();
+      PT.amrapRounds += 1;
+      const c = $('#pt-amrap-cnt');
+      if (c) c.textContent = PT.amrapRounds;
+      updateProTimerUI();
+    },
+    ptFinish: () => finishProTimer(),
+    ptClose: () => closeProTimer(),
     coachStyle: (el) => { if (window.SFX) window.SFX.tap(); S.settings.coachStyle = el.dataset.v; save(); render(true); toast('Spark updated ✨'); },
     water: (el) => {
       if (window.SFX) window.SFX.tap();
@@ -2696,6 +3462,10 @@
           return;
         }
         closePlayer(true);
+      } else if (top === 'challenge') {
+        closeChallenge(true);
+      } else if (top === 'protimer') {
+        closeProTimer(true);
       } else {
         closeLayer(top, true);
       }
