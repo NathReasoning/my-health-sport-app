@@ -9,6 +9,7 @@
   var CHALLENGES = [
     {
       id: 'squat-200',
+      place: 'home',
       icon: 'flameDt',
       anim: 'squat',
       group: 'legs',
@@ -28,6 +29,7 @@
     },
     {
       id: 'pushup-100',
+      place: 'home',
       icon: 'muscle',
       anim: 'pushup',
       group: 'upper',
@@ -47,6 +49,7 @@
     },
     {
       id: 'plank-300',
+      place: 'home',
       icon: 'shield',
       anim: 'plank',
       group: 'core',
@@ -65,6 +68,7 @@
     },
     {
       id: 'burpee-100',
+      place: 'home',
       icon: 'boltDt',
       anim: 'burpee',
       group: 'cardio',
@@ -84,6 +88,7 @@
     },
     {
       id: 'wallsit-300',
+      place: 'home',
       icon: 'target',
       anim: 'wallsit',
       group: 'legs',
@@ -98,6 +103,89 @@
       desc: {
         en: 'Cumulative isometric quad burn against the wall.',
         fr: 'Gainage cuisses cumulatif dos au mur.'
+      }
+    },
+    {
+      id: 'rower-2000',
+      place: 'gym',
+      icon: 'repeat',
+      anim: 'rower',
+      group: 'cardio',
+      type: 'reps',
+      unit: 'm',
+      name: { en: '2,000m Row Challenge', fr: 'Défi Rameur 2 000 m' },
+      short: { en: '2,000m Row', fr: 'Rameur 2 000 m' },
+      tiers: [1000, 1500, 2000],
+      defaultTier: 2000,
+      increments: [100, 250, 500],
+      xp: 180,
+      kcalPerUnit: 0.068,
+      baseFatigue: { back: 72, legs: 68, arms: 42, core: 35 },
+      desc: {
+        en: 'Classic rowing benchmark. Track distance split by split.',
+        fr: 'Test classique sur rameur. Ajoute ta distance palier par palier.'
+      }
+    },
+    {
+      id: 'treadmill-5k',
+      place: 'gym',
+      icon: 'runner',
+      anim: 'treadmill',
+      group: 'cardio',
+      type: 'reps',
+      unit: 'm',
+      name: { en: '5K Treadmill Run', fr: 'Défi Tapis 5 km' },
+      short: { en: '5K Treadmill', fr: 'Tapis 5 km' },
+      tiers: [2000, 3500, 5000],
+      defaultTier: 5000,
+      increments: [250, 500, 1000],
+      xp: 200,
+      kcalPerUnit: 0.065,
+      baseFatigue: { legs: 80, core: 22 },
+      desc: {
+        en: 'Endurance benchmark on the treadmill at your own pace.',
+        fr: 'Test d’endurance sur tapis de course à ton rythme.'
+      }
+    },
+    {
+      id: 'stair-100',
+      place: 'gym',
+      icon: 'flameDt',
+      anim: 'stair',
+      group: 'legs',
+      type: 'reps',
+      unit: 'floors',
+      name: { en: '100 Floors Climb', fr: 'Défi 100 Étages' },
+      short: { en: '100 Floors', fr: '100 Étages' },
+      tiers: [40, 70, 100],
+      defaultTier: 100,
+      increments: [5, 10, 20],
+      xp: 185,
+      kcalPerUnit: 2.2,
+      baseFatigue: { legs: 86, core: 24 },
+      desc: {
+        en: 'Stair climber vertical challenge. Heavy quad & glute burn.',
+        fr: 'Défi vertical sur escalier. Gros travail quadriceps & fessiers.'
+      }
+    },
+    {
+      id: 'deadlift-50',
+      place: 'gym',
+      icon: 'barbell',
+      anim: 'deadlift',
+      group: 'legs',
+      type: 'reps',
+      name: { en: '50 Deadlifts Challenge', fr: 'Défi 50 Deadlifts' },
+      short: { en: '50 Deadlifts', fr: '50 Deadlifts' },
+      tiers: [25, 40, 50],
+      defaultTier: 50,
+      increments: [5, 10, 15],
+      xp: 175,
+      kcalPerUnit: 0.72,
+      baseFatigue: { legs: 76, back: 74, arms: 38, core: 45 },
+      desc: {
+        en: 'Posterior-chain volume challenge. Keep your back neutral.',
+        fr: 'Défi volume chaîne postérieure. Garde le dos bien plat.'
       }
     }
   ];
