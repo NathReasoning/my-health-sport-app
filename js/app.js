@@ -724,17 +724,26 @@
   }
 
   let libFilter = 'all';
-  function libraryList(place, filter, action) {
-    return Object.keys(EX).filter((id) => {
+  let libQuery = '';
+  let libEquip = 'all';
+  function libraryList(place, filter, action, query, equip) {
+    const q = (query || '').trim().toLowerCase();
+    const eq = equip || 'all';
+    const items = Object.keys(EX).filter((id) => {
       const e = EX[id];
       if (place === 'home' && e.place === 'gym') return false;
       if (place === 'gym' && e.place === 'home') return false;
-      return filter === 'all' || e.group === filter;
+      if (filter !== 'all' && e.group !== filter) return false;
+      if (eq === 'body' && e.equip) return false;
+      if (eq === 'equip' && !e.equip) return false;
+      if (q && (e.name + ' ' + (e.muscles || '')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
     }).map((id) => {
       const e = EX[id];
       return '<button class="card lib-item" data-action="' + action + '" data-ex="' + id + '">' + slot(e.anim, '', e.group) +
         '<div class="mini-body"><b>' + esc(e.name) + '</b><span>' + esc(e.muscles) + '</span></div></button>';
-    }).join('');
+    });
+    return items.length ? items.join('') : '<div class="card empty" style="grid-column:1/-1;padding:22px">' + L('No matching exercise.', 'Aucun exercice trouvé.') + '</div>';
   }
 
   function filterChips(current, action) {
@@ -817,8 +826,14 @@
     html += '<div class="lib-head-row"><h2 class="section-title">Exercise library</h2><div class="lib-head-acts">' +
       (isPro ? '<button type="button" class="fig-style-pill" data-action="openCustomEx" aria-label="Create custom exercise">' + I.plus + L('Custom', 'Perso') + '</button>' : '') +
       figStylePill() + '</div></div>';
+    html += '<div class="lib-search-wrap">' + I.search +
+      '<input class="input lib-search" id="lib-search" type="search" placeholder="' + L('Search exercise or muscle…', 'Rechercher un exercice ou muscle…') + '" value="' + esc(libQuery) + '"></div>';
     html += filterChips(libFilter, 'libFilter');
-    html += '<div class="lib-grid">' + libraryList(S.place, libFilter, 'exInfo') + '</div>';
+    html += '<div class="chips lib-eq-chips">' +
+      [['all', L('All gear', 'Tout matériel')], ['body', L('Bodyweight', 'Poids du corps')], ['equip', L('Weights / Gear', 'Charge / Matériel')]]
+        .map(([v, lbl]) => '<button type="button" class="chip sm' + (libEquip === v ? ' on' : '') + '" data-action="libEquip" data-v="' + v + '">' + lbl + '</button>').join('') +
+      '</div>';
+    html += '<div class="lib-grid" id="lib-grid">' + libraryList(S.place, libFilter, 'exInfo', libQuery, libEquip) + '</div>';
     return html;
   }
 
@@ -1114,7 +1129,8 @@
           const d = new Date(h.date);
           return '<div class="card hist-item"><div class="hist-em">' + (h.feeling != null ? FEEL[h.feeling].e : I.checkCircle) + '</div><div class="hist-body"><b><i class="place-dot" style="background:var(--' + h.place + ')"></i>' + esc(h.name) + '</b>' +
             '<span>' + d.toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + mmss(h.duration) + ' · ' + h.kcal + ' kcal</span></div>' +
-            '<button class="icon-btn sm" data-action="delHist" data-id="' + h.id + '" aria-label="Delete">' + I.trash + '</button></div>';
+            '<div class="hist-acts"><button class="icon-btn sm" data-action="shareHist" data-id="' + h.id + '" aria-label="' + L('Share', 'Partager') + '">' + I.share + '</button>' +
+            '<button class="icon-btn sm" data-action="delHist" data-id="' + h.id + '" aria-label="Delete">' + I.trash + '</button></div></div>';
         }).join('') + '</div>';
       }
     }
@@ -1334,6 +1350,7 @@
         '<p class="muted small">Everything stays private on this phone. Export a backup from time to time.</p>' +
         '<div class="row2"><button class="btn btn-soft" data-action="export">Export</button><button class="btn btn-soft" data-action="import">Import</button></div>' +
         '<button class="btn btn-soft" data-action="resetPresets">Restore default workouts</button>' +
+        '<button class="btn btn-soft" data-action="openPrivacy">' + I.shield + L('Privacy & Local Data', 'Confidentialité & Données') + '</button>' +
         '<button class="btn btn-danger" data-action="eraseAll">Erase all data</button>' +
         '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
@@ -1342,8 +1359,8 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.20 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
-        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Private local data · 30 tiered badges.', 'PWA hors-ligne · Données privées locales · 30 badges à paliers.') + '</p></section>';
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.21 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p></section>';
     }
 
     return html;
@@ -2996,6 +3013,127 @@
       '<button type="button" class="btn btn-accent wide" style="margin-top:16px" data-action="closeSciInfo">' + L('Got it', 'Compris') + '</button></div>', true);
   }
 
+  /* ================= V3.21: Strava-like Share Card & Privacy Sheet ================= */
+  let lastShareDataUrl = '';
+  let lastShareTitle = 'My Health Sport';
+
+  function openPrivacy() {
+    openLayer('privacy', '<div class="panel"><div class="grabber"></div>' +
+      '<p class="eyebrow">' + L('Privacy & Data', 'Confidentialité & Données') + '</p>' +
+      '<h2 class="hero-title" style="margin:4px 0 10px">' + L('Your data stays yours.', 'Tes données restent à toi.') + '</h2>' +
+      '<div class="priv-list">' +
+        '<div><b>' + ic('shield', 'ic-accent ic-gap') + L('100% Local Storage', 'Stockage 100 % local') + '</b><p class="muted small">' + L('All workouts, weights, measurements, PRs, and photos stay strictly on this device (localStorage & IndexedDB).', 'Séances, poids, mensurations, PRs et réglages restent strictement sur ton téléphone (localStorage & IndexedDB).') + '</p></div>' +
+        '<div><b>' + ic('lock', 'ic-accent ic-gap') + L('Zero Tracking · Zero Ads', 'Zéro traceur · Zéro pub') + '</b><p class="muted small">' + L('No analytics SDK, no advertising cookies, no account required, no hidden uploads.', 'Aucun SDK de suivi, aucun cookie pub, aucun compte requis, aucun envoi caché.') + '</p></div>' +
+        '<div><b>' + ic('checkCircle', 'ic-accent ic-gap') + L('Full Control', 'Contrôle total') + '</b><p class="muted small">' + L('Export a JSON backup anytime or permanently erase everything from Data & Backup.', 'Exporte une sauvegarde JSON à tout moment ou efface tout définitivement depuis Données & Sauvegarde.') + '</p></div>' +
+      '</div>' +
+      '<button type="button" class="btn btn-accent wide" style="margin-top:16px" data-action="closePrivacy">' + L('Got it', 'Compris') + '</button></div>', true);
+  }
+
+  function renderShareCanvas(canvas, entry) {
+    const W = 720, H = 900;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#ff5e3a';
+
+    // Aerospace obsidian background + subtle radial glow
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#070a10');
+    bg.addColorStop(1, '#111827');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W * 0.82, H * 0.16, 20, W * 0.82, H * 0.16, 360);
+    glow.addColorStop(0, accent + '44');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Border frame
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+
+    // Brand eyebrow
+    ctx.fillStyle = accent;
+    ctx.font = '700 22px "Space Grotesk", system-ui, sans-serif';
+    ctx.fillText('MY HEALTH SPORT', 76, 108);
+
+    const d = new Date(entry.date || Date.now());
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 20px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(d.toLocaleDateString(LOC, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), 76, 148);
+
+    // Workout title
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 54px "Plus Jakarta Sans", system-ui, sans-serif';
+    const title = String(entry.name || 'Workout').slice(0, 24);
+    ctx.fillText(title, 76, 250);
+
+    // Accent bar
+    ctx.fillStyle = accent;
+    ctx.fillRect(76, 282, 92, 6);
+
+    // 2x2 KPI telemetry blocks
+    const thirdKpi = entry.kind === 'machine' && entry.met
+      ? { lbl: 'INTENSITY', val: entry.met + ' MET' }
+      : (entry.volume > 0 ? { lbl: 'VOLUME', val: (U ? U.fmtTotalVol(entry.volume, LOC) : entry.volume + ' kg') } : { lbl: 'SETS', val: String(entry.sets || 1) });
+    const kpis = [
+      { lbl: L('DURATION', 'DURÉE'), val: mmss(entry.duration || 0) },
+      { lbl: L('CALORIES', 'CALORIES'), val: (entry.kcal || 0) + ' kcal' },
+      thirdKpi,
+      { lbl: L('STREAK', 'SÉRIE'), val: streak() + ' ' + L('days', 'jours') }
+    ];
+    kpis.forEach((k, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const x = 76 + col * 300;
+      const y = 370 + row * 170;
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fillRect(x, y, 268, 134);
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, 268, 134);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 17px "Space Grotesk", system-ui, sans-serif';
+      ctx.fillText(k.lbl, x + 24, y + 44);
+      ctx.fillStyle = i === 1 ? accent : '#f8fafc';
+      ctx.font = '700 38px "Space Grotesk", system-ui, sans-serif';
+      ctx.fillText(k.val, x + 24, y + 98);
+    });
+
+    // Athlete footer
+    const rk = rankInfo(S.xp);
+    const ath = (S.profile.name || L('Athlete', 'Athlète'));
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 28px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(ath, 76, 770);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 20px "Space Grotesk", system-ui, sans-serif';
+    ctx.fillText('Lv ' + (rk.idx + 1) + ' · ' + rk.cur.name + ' · ' + fmtNum(S.xp) + ' XP', 76, 808);
+    ctx.fillStyle = accent;
+    ctx.font = '700 18px "Space Grotesk", system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(entry.place === 'gym' ? L('GYM', 'SALLE') : L('HOME', 'MAISON'), W - 76, 808);
+    ctx.textAlign = 'left';
+  }
+
+  function openShareCard(entry) {
+    if (!entry) return;
+    lastShareTitle = entry.name || 'My Health Sport';
+    const canNative = !!(navigator.share && navigator.canShare);
+    openLayer('share', '<div class="panel share-panel"><div class="grabber"></div>' +
+      '<p class="eyebrow">' + L('Share workout', 'Partager la séance') + '</p>' +
+      '<div class="share-preview"><canvas id="share-canvas"></canvas></div>' +
+      '<div class="row2" style="margin-top:14px">' +
+        '<button type="button" class="btn btn-soft" data-action="shareDownload">' + L('Download PNG', 'Télécharger PNG') + '</button>' +
+        (canNative ? '<button type="button" class="btn btn-accent" data-action="shareNative">' + I.share + L('Share', 'Partager') + '</button>' : '<button type="button" class="btn btn-accent" data-action="closeShare">' + L('Done', 'Fermer') + '</button>') +
+      '</div></div>', true);
+    const cv = $('#share-canvas');
+    if (cv) {
+      renderShareCanvas(cv, entry);
+      try { lastShareDataUrl = cv.toDataURL('image/png'); } catch (e) { lastShareDataUrl = ''; }
+    }
+  }
+
   let MC = null, mcTimer = null;
 
   function machineCurWeight() {
@@ -3750,6 +3888,35 @@
     progFilter: (el) => { if (window.SFX) window.SFX.tap(); progPlaceFilter = el.dataset.v; openProgramsPage(); },
     chFilter: (el) => { if (window.SFX) window.SFX.tap(); chPlaceFilter = el.dataset.v; openChallengesPage(); },
     badgeCat: (el) => { if (window.SFX) window.SFX.tap(); badgeCat = el.dataset.v || 'all'; render(true); },
+    libEquip: (el) => { if (window.SFX) window.SFX.tap(); libEquip = el.dataset.v || 'all'; render(true); },
+    openPrivacy: () => { if (window.SFX) window.SFX.tap(); openPrivacy(); },
+    closePrivacy: () => closeLayer('privacy'),
+    shareHist: (el) => {
+      const h = S.history.find((x) => x.id === el.dataset.id);
+      if (h) { if (window.SFX) window.SFX.tap(); openShareCard(h); }
+    },
+    closeShare: () => closeLayer('share'),
+    shareDownload: () => {
+      if (!lastShareDataUrl) return;
+      const a = document.createElement('a');
+      a.href = lastShareDataUrl;
+      a.download = 'my-health-sport-' + dk() + '.png';
+      a.click();
+      toast(L('Image saved ✓', 'Image enregistrée ✓'));
+    },
+    shareNative: async () => {
+      const cv = $('#share-canvas');
+      if (!cv || !navigator.share) return;
+      try {
+        const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+        const file = new File([blob], 'my-health-sport-' + dk() + '.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: lastShareTitle, text: 'My Health Sport — ' + lastShareTitle, files: [file] });
+        } else {
+          A.shareDownload();
+        }
+      } catch (e) { /* user canceled */ }
+    },
     openCustomProg: () => { if (window.SFX) window.SFX.tap(); openCustomProg(); },
     closeCustomProg: () => closeLayer('customprog'),
     saveCustomProg: () => {
@@ -4209,6 +4376,8 @@
       else if (e.target.classList.contains('layer-customex')) closeLayer('customex');
       else if (e.target.classList.contains('layer-customprog')) closeLayer('customprog');
       else if (e.target.classList.contains('layer-sciinfo')) closeLayer('sciinfo');
+      else if (e.target.classList.contains('layer-share')) closeLayer('share');
+      else if (e.target.classList.contains('layer-privacy')) closeLayer('privacy');
     }
   });
 
@@ -4218,6 +4387,12 @@
   }
   document.addEventListener('input', (e) => {
     const el = e.target;
+    if (el.id === 'lib-search') {
+      libQuery = el.value || '';
+      const grid = $('#lib-grid');
+      if (grid) grid.innerHTML = libraryList(S.place, libFilter, 'exInfo', libQuery, libEquip);
+      return;
+    }
     if (el.dataset && el.dataset.bind === 'settings.rate') { $('#rate-val').textContent = (+el.value).toFixed(1) + '×'; }
     if (el.dataset && el.dataset.bind === 'settings.musicVol') {
       const v = parseFloat(el.value);
