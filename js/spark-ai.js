@@ -736,9 +736,97 @@
     };
   }
 
+  var apiToken = '';
+  var ALLOWED_CLOUD_ACTIONS = [
+    'adapt-today', 'quick-15', 'build-abs', 'build-plan',
+    'activate-program', 'rest-day', 'set-reminder', 'log-water',
+    'launch-warmup', 'launch-cardio'
+  ];
+
+  function setToken(tok) { apiToken = String(tok || '').trim(); }
+  function isCloudReady() { return /^https:\/\//i.test(apiEndpoint) || /^http:\/\/localhost\b/i.test(apiEndpoint); }
+
   function ask(input, ctx, presetId) {
     var intent = detectIntent(input, ctx || {}, presetId);
     return buildResponse(intent, input, ctx || {});
+  }
+
+  function sanitizeCloudAction(cloudAct, rawText, ctx) {
+    if (!cloudAct || typeof cloudAct !== 'object') return null;
+    if (ALLOWED_CLOUD_ACTIONS.indexOf(cloudAct.type) < 0) return null;
+    var hint = rawText || '';
+    if (cloudAct.type === 'set-reminder' && cloudAct.params && cloudAct.params.time) hint = 'rappel ' + cloudAct.params.time;
+    if (cloudAct.type === 'log-water' && cloudAct.params && cloudAct.params.glasses) hint = 'eau ' + cloudAct.params.glasses;
+    if (cloudAct.type === 'launch-cardio' && cloudAct.params && cloudAct.params.machineId) hint = String(cloudAct.params.machineId);
+    var local = buildResponse(cloudAct.type, hint, ctx || {});
+    if (!local || !local.action) return null;
+    return {
+      type: local.action.type,
+      isLaunch: !!local.action.isLaunch,
+      title: String(cloudAct.title || local.action.title).slice(0, 80),
+      summaryLines: (Array.isArray(cloudAct.summaryLines) && cloudAct.summaryLines.length)
+        ? cloudAct.summaryLines.slice(0, 4).map(function (s) { return String(s).slice(0, 120); })
+        : local.action.summaryLines,
+      params: local.action.params
+    };
+  }
+
+  async function askAsync(input, ctx, presetId, history) {
+    ctx = ctx || {};
+    // Presets execute instantly & deterministically with zero latency/cost
+    if (presetId && getPreset(presetId)) {
+      return Object.assign({ source: 'local' }, ask(input, ctx, presetId));
+    }
+    if (!isCloudReady() || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      return Object.assign({ source: 'local' }, ask(input, ctx, presetId));
+    }
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    try {
+      var headers = { 'Content-Type': 'application/json' };
+      if (apiToken) {
+        headers.Authorization = 'Bearer ' + apiToken;
+        headers.apikey = apiToken;
+      }
+      var res = await fetch(apiEndpoint, {
+        method: 'POST',
+        headers: headers,
+        signal: ctrl ? ctrl.signal : undefined,
+        body: JSON.stringify({
+          message: String(input || '').slice(0, 1200),
+          lang: ctx.lang === 'fr' ? 'fr' : 'en',
+          history: Array.isArray(history) ? history.slice(-8) : [],
+          context: {
+            name: ctx.name || '',
+            place: ctx.place || 'home',
+            level: ctx.level || 'intermediate',
+            goalType: ctx.goalType || 'fit',
+            weeklyGoal: ctx.weeklyGoal || 4,
+            streak: ctx.streak || 0,
+            readiness: ctx.readiness != null ? ctx.readiness : 100,
+            fatiguedMuscles: ctx.fatiguedMuscles || [],
+            water: ctx.water || 0,
+            waterGoal: ctx.waterGoal || 8,
+            reminderTime: ctx.reminderTime || '',
+            science: ctx.science || null
+          }
+        })
+      });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var data = await res.json();
+      if (!data || !data.reply) throw new Error('Invalid cloud response');
+      return {
+        source: 'cloud',
+        mood: data.mood || 'happy',
+        reply: String(data.reply),
+        action: sanitizeCloudAction(data.action, input, ctx),
+        suggestions: Array.isArray(data.suggestions) ? data.suggestions.slice(0, 3) : null
+      };
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      return Object.assign({ source: 'local', cloudFallback: true }, ask(input, ctx, presetId));
+    }
   }
 
   window.SPARK_AI = {
@@ -746,9 +834,12 @@
     PRESETS: PRESETS,
     setEndpoint: setEndpoint,
     getEndpoint: getEndpoint,
+    setToken: setToken,
+    isCloudReady: isCloudReady,
     localizedPresets: localizedPresets,
     contextualChips: contextualChips,
     matchPrompts: matchPrompts,
-    ask: ask
+    ask: ask,
+    askAsync: askAsync
   };
 })();
