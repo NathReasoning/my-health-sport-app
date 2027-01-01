@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Privacy Policy — My Health Sport</title>
+  <meta name="theme-color" content="#06080c" />
+  <style>
+    :root {
+      --bg: #06080c;
+      --card: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6fb;
+      --muted: #98a2b3;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 18px 56px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 42%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main { max-width: 720px; margin: 0 auto; }
+    header { margin-bottom: 24px; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .lang-toggle {
+      display: inline-flex;
+      gap: 6px;
+      margin-top: 16px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .lang-toggle button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .lang-toggle button.active { background: var(--accent); color: #05121d; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 8px; font-size: 16px; color: var(--text); }
+    p, li { margin: 6px 0; color: var(--muted); font-size: 14px; }
+    ul { padding-left: 18px; margin: 6px 0; }
+    a { color: var(--accent); }
+    footer { margin-top: 24px; text-align: center; font-size: 12px; color: var(--muted); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">My Health Sport · Privacy</span>
+      <h1 id="title">Privacy Policy</h1>
+      <p class="sub" id="updated">Last updated: January 2027</p>
+      <div class="lang-toggle" role="tablist" aria-label="Language">
+        <button type="button" id="btn-en" class="active">English</button>
+        <button type="button" id="btn-fr">Français</button>
+      </div>
+    </header>
+
+    <div id="lang-en">
+      <section>
+        <h2>1. Local-First &amp; Zero Account Required</h2>
+        <p><strong>My Health Sport</strong> is designed as an offline-first training application. You do not need to create an account to use the app, and we do <strong>not</strong> operate a central server that collects your workout or health data.</p>
+      </section>
+      <section>
+        <h2>2. Data Stored on Your Device</h2>
+        <p>All app data stays exclusively on your device using local browser/app storage (<code>localStorage</code> and <code>IndexedDB</code>):</p>
+        <ul>
+          <li>Profile preferences (name/nickname, goal, level, language, units, theme).</li>
+          <li>Optional body metrics (weight, height, biological sex, measurements) used strictly on-device for BMI, BMR/TDEE, hydration, and calorie formulas.</li>
+          <li>Workout history, custom workouts, custom exercises, programs, personal records, XP, badges, and recovery status.</li>
+          <li>Optional audio files you explicitly import from your device for offline workout music.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>3. No Tracking, No Ads, No Data Sales</h2>
+        <p>My Health Sport contains <strong>no advertising SDKs, no third-party analytics trackers, and no data brokers</strong>. We do not sell, rent, or share your personal information with anyone.</p>
+      </section>
+      <section>
+        <h2>4. Optional External Services</h2>
+        <p>If you choose to open embedded music links (Spotify or YouTube / YouTube Music) or load Google Fonts when online, those external services operate under their own privacy policies.</p>
+      </section>
+      <section>
+        <h2>5. Data Export &amp; Complete Deletion</h2>
+        <p>You stay in full control of your data at all times inside <strong>Me → Other → Data &amp; Backup</strong>:</p>
+        <ul>
+          <li><strong>Export:</strong> download a JSON backup of all your local data.</li>
+          <li><strong>Erase all:</strong> permanently delete all stored workouts, metrics, and preferences from your device immediately. Uninstalling the app also deletes all local data.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>6. Children’s Privacy</h2>
+        <p>My Health Sport is not directed at children under 13 and does not knowingly collect personal information from children.</p>
+      </section>
+      <section>
+        <h2>7. Contact</h2>
+        <p>For questions about this privacy policy or the app, please open an issue on the project repository: <a href="https://github.com/NathReasoning/my-health-sport-app">github.com/NathReasoning/my-health-sport-app</a>.</p>
+      </section>
+    </div>
+
+    <div id="lang-fr" hidden>
+      <section>
+        <h2>1. Local-First &amp; Sans Compte</h2>
+        <p><strong>My Health Sport</strong> est conçue comme une application d’entraînement hors-ligne. Aucun compte n’est requis, et nous n’exploitons <strong>aucun serveur central</strong> collectant vos données sportives ou de santé.</p>
+      </section>
+      <section>
+        <h2>2. Données stockées sur votre appareil</h2>
+        <p>Toutes les données restent exclusivement sur votre appareil via le stockage local (<code>localStorage</code> et <code>IndexedDB</code>) :</p>
+        <ul>
+          <li>Préférences de profil (prénom/pseudo, objectif, niveau, langue, unités, thème).</li>
+          <li>Mesures corporelles optionnelles (poids, taille, sexe biologique, mensurations) utilisées uniquement localement pour les calculs d’IMC, BMR/TDEE, hydratation et calories.</li>
+          <li>Historique de séances, entraînements et exercices personnalisés, programmes, records, XP, badges et récupération.</li>
+          <li>Fichiers audio que vous importez volontairement depuis votre appareil pour la musique hors-ligne.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>3. Zéro traceur, zéro pub, zéro vente de données</h2>
+        <p>My Health Sport ne contient <strong>aucune publicité, aucun traceur analytique tiers et aucun courtier de données</strong>. Nous ne vendons ni ne partageons vos informations personnelles.</p>
+      </section>
+      <section>
+        <h2>4. Services externes optionnels</h2>
+        <p>Si vous choisissez d’ouvrir des liens musicaux intégrés (Spotify ou YouTube / YouTube Music) ou de charger les polices Google Fonts en ligne, ces services appliquent leurs propres politiques de confidentialité.</p>
+      </section>
+      <section>
+        <h2>5. Export et suppression complète</h2>
+        <p>Vous gardez le contrôle total dans <strong>Moi → Autre → Données &amp; Sauvegarde</strong> :</p>
+        <ul>
+          <li><strong>Exporter :</strong> téléchargez une sauvegarde JSON de toutes vos données locales.</li>
+          <li><strong>Tout effacer :</strong> supprime immédiatement et définitivement toutes les séances, mesures et préférences stockées sur l’appareil. Désinstaller l’application supprime également toutes les données locales.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>6. Protection des mineurs</h2>
+        <p>My Health Sport ne s’adresse pas aux enfants de moins de 13 ans et ne collecte sciemment aucune donnée personnelle les concernant.</p>
+      </section>
+      <section>
+        <h2>7. Contact</h2>
+        <p>Pour toute question concernant cette politique ou l’application, vous pouvez ouvrir un ticket sur : <a href="https://github.com/NathReasoning/my-health-sport-app">github.com/NathReasoning/my-health-sport-app</a>.</p>
+      </section>
+    </div>
+
+    <footer>My Health Sport · Offline-First Fitness App</footer>
+  </main>
+
+  <script>
+    const setLang = (lang) => {
+      const fr = lang === 'fr';
+      document.documentElement.lang = fr ? 'fr' : 'en';
+      document.getElementById('lang-en').hidden = fr;
+      document.getElementById('lang-fr').hidden = !fr;
+      document.getElementById('btn-en').classList.toggle('active', !fr);
+      document.getElementById('btn-fr').classList.toggle('active', fr);
+      document.getElementById('title').textContent = fr ? 'Politique de confidentialité' : 'Privacy Policy';
+      document.getElementById('updated').textContent = fr ? 'Dernière mise à jour : janvier 2027' : 'Last updated: January 2027';
+    };
+    document.getElementById('btn-en').addEventListener('click', () => setLang('en'));
+    document.getElementById('btn-fr').addEventListener('click', () => setLang('fr'));
+    if ((navigator.language || '').toLowerCase().startsWith('fr')) setLang('fr');
+  </script>
+</body>
+</html>
