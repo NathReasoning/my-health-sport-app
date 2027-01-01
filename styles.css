@@ -741,6 +741,7 @@ body[data-theme="crimson"] { --home: #ff3b5c; --gym: #6ee7ff; --accent-ink: #1a0
 .mob-pill small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
 .mob-card { padding: 10px 12px 12px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
 .mob-card .fig-slot { height: 96px; }
+.mob-card .mini-body b { font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; }
 
 /* ---------- V3: Weekly Planner ---------- */
 .plan-card { padding: 16px 18px; margin-bottom: 12px; }
