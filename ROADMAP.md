@@ -21,7 +21,7 @@
 - **100% Sport & Santé Focus**: removed English-learning modules (Word of the Day & English Quiz) and replaced the 3rd daily quest with logging weight/measurements
 - **Full Bilingual App (FR / EN)**: switch the entire app interface, exercises, and coach between Français and English
 - **Improved Voice Coach**: smart natural-voice ranking (Neural/Enhanced/Premium/Google voices) + in-app voice selector per language
-- **Spotify / Music Launcher**: paste your Spotify/YouTube Music/Apple Music playlist link and open the compact player right from a workout
+- **Hybrid Music Player & Audio Waves**: offline local MP3/M4A library (IndexedDB) with real-time Web Audio FFT equalizer, beat halo & voice-coach auto-ducking; YouTube / YouTube Music full-track dock; persistent Spotify dock with companion background waves
 - **Guided Warm-up & Stretching**: 3-min pre-workout warm-up & post-workout stretch routines (with 1-tap launch on Today & post-workout screen)
 - **Expanded Library (40 exercises, 11 presets)**: low-impact / no-jump home cardio, more dumbbell, core & mobility moves with animated SVG figures
 - **Weekly Planner & Reminders**: assign workouts or rest days to each weekday + optional daily reminder notifications
