@@ -556,6 +556,21 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  let confirmCb = null;
+  function uiConfirm(msg, onYes, opts) {
+    opts = opts || {};
+    confirmCb = onYes;
+    const yesLbl = opts.yes || L('Confirm', 'Confirmer');
+    const noLbl = opts.no || L('Cancel', 'Annuler');
+    const title = opts.title || L('Please confirm', 'Confirmation');
+    const danger = opts.danger !== false;
+    openLayer('confirm', '<div class="panel"><div class="grabber"></div>' +
+      '<p class="eyebrow">' + esc(title) + '</p>' +
+      '<p style="font-size:15px;font-weight:700;line-height:1.4;margin:8px 0 18px">' + esc(msg) + '</p>' +
+      '<div class="row2"><button type="button" class="btn btn-soft" data-action="confirmCancel">' + esc(noLbl) + '</button>' +
+      '<button type="button" class="btn ' + (danger ? 'btn-danger' : 'btn-accent') + '" data-action="confirmOk">' + esc(yesLbl) + '</button></div></div>', true);
+  }
+
   function valueLabel(it) {
     return it.type === 'time' ? it.value + 's' : it.value + ' reps';
   }
@@ -759,13 +774,23 @@
       '<div class="top-chips">' + modePill() +
       '<button class="icon-btn accent" data-action="newWorkout" aria-label="New workout">' + I.plus + '</button></div></header>';
     html += placeSwitch();
-    // Compact weekly planner strip
+    // Compact weekly planner strip (supports workouts & cardio machines)
     const td = todayDow();
-    html += '<section class="card plan-card"><div class="plan-head"><div><p class="eyebrow">Weekly planner</p><p class="muted small">' + (S.plan[td] === 'rest' ? 'Rest day' : S.plan[td] && S.workouts.find((x) => x.id === S.plan[td]) ? esc(S.workouts.find((x) => x.id === S.plan[td]).name) : 'Plan your week') + '</p></div>' +
+    const planLabel = (v) => {
+      if (v === 'rest') return L('Rest day', 'Jour de repos');
+      if (v && String(v).indexOf('machine:') === 0 && SCI) {
+        const m = SCI.getMachine(String(v).slice(8));
+        return m ? (LANG === 'fr' ? m.name.fr : m.name.en) : '';
+      }
+      const pw = v ? S.workouts.find((x) => x.id === v) : null;
+      return pw ? T(pw.name) : '';
+    };
+    const todayPlanLbl = planLabel(S.plan[td]);
+    html += '<section class="card plan-card"><div class="plan-head"><div><p class="eyebrow">Weekly planner</p><p class="muted small">' + (todayPlanLbl ? esc(todayPlanLbl) : 'Plan your week') + '</p></div>' +
       '<button class="btn btn-soft btn-sm" data-action="openPlan">' + I.calendar + 'Edit plan</button></div>' +
       '<div class="plan-strip">' + SHORT_DAYS.map((d, idx) => {
         const v = S.plan[idx];
-        const hasW = v && v !== 'rest' && S.workouts.some((x) => x.id === v);
+        const hasW = v && v !== 'rest' && ((String(v).indexOf('machine:') === 0 && !!SCI) || S.workouts.some((x) => x.id === v));
         return '<button class="plan-day ' + (idx === td ? 'today ' : '') + (hasW ? 'has' : v === 'rest' ? 'rest' : '') + '" data-action="openPlan"><span>' + d + '</span><i>' + (hasW ? '●' : v === 'rest' ? I.moon : '—') + '</i></button>';
       }).join('') + '</div></section>';
 
@@ -842,14 +867,6 @@
   }
 
   const FEEL = [{ e: '😮‍💨', l: 'Brutal' }, { e: '😅', l: 'Hard' }, { e: '🙂', l: 'Good' }, { e: '😎', l: 'Easy' }, { e: '🔥', l: 'On fire' }];
-  const BADGES = [
-    { icon: I.sprout, name: 'First step', desc: '1 workout', test: (t) => t.total >= 1 },
-    { icon: I.flameDt, name: 'On fire', desc: '3-day streak', test: (t) => t.best >= 3 },
-    { icon: I.boltDt, name: 'Unstoppable', desc: '7-day streak', test: (t) => t.best >= 7 },
-    { icon: I.muscle, name: 'Committed', desc: '10 workouts', test: (t) => t.total >= 10 },
-    { icon: I.target, name: 'Donut melter', desc: '2,000 kcal', test: (t) => t.kcal >= 2000 },
-    { icon: I.trophy, name: 'Beast mode', desc: '30 workouts', test: (t) => t.total >= 30 }
-  ];
 
   function heatmap() {
     const counts = {};
@@ -1059,9 +1076,6 @@
               '<div class="b-prog"><i style="width:' + b.pct + '%"></i></div>' +
               '<small class="b-meta">' + esc(progTxt) + '</small></div>';
           }).join('') + '</div>';
-      } else {
-        html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
-          BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : 'locked') + '"><div class="em badge-icon">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
       }
     } else if (progTab === 'body') {
       const rec = getRecovery();
@@ -1131,8 +1145,9 @@
       } else {
         html += '<div class="hist">' + S.history.slice(0, 30).map((h) => {
           const d = new Date(h.date);
+          const kcalTxt = h.kcal > 0 ? (h.kcal + ' kcal') : L('Free', 'Libre');
           return '<div class="card hist-item"><div class="hist-em">' + (h.feeling != null ? FEEL[h.feeling].e : I.checkCircle) + '</div><div class="hist-body"><b><i class="place-dot" style="background:var(--' + h.place + ')"></i>' + esc(h.name) + '</b>' +
-            '<span>' + d.toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + mmss(h.duration) + ' · ' + h.kcal + ' kcal</span></div>' +
+            '<span>' + d.toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + mmss(h.duration) + ' · ' + kcalTxt + '</span></div>' +
             '<div class="hist-acts"><button class="icon-btn sm" data-action="shareHist" data-id="' + h.id + '" aria-label="' + L('Share', 'Partager') + '">' + I.share + '</button>' +
             '<button class="icon-btn sm" data-action="delHist" data-id="' + h.id + '" aria-label="Delete">' + I.trash + '</button></div></div>';
         }).join('') + '</div>';
@@ -1198,8 +1213,8 @@
       const curGoal = p.goalType || 'fit';
       const gCur = goalMeta[curGoal] || goalMeta.fit;
       const _bs = window.BADGES_SYS ? window.BADGES_SYS.summary(S, t) : null;
-      const badgeCount = _bs ? _bs.unlocked : BADGES.filter((b) => b.test(t)).length;
-      const badgeTotal = _bs ? _bs.total : BADGES.length;
+      const badgeCount = _bs ? _bs.unlocked : 0;
+      const badgeTotal = _bs ? _bs.total : 0;
       const prCount = Object.keys(S.prs || {}).length;
       const wg = clamp(Math.round(p.waterGoal) || 8, 4, 20);
       const avMap = { bolt: 'boltDt', flame: 'flameDt', target: 'target', rocket: 'rocket', trophy: 'trophy', crown: 'crown' };
@@ -1363,7 +1378,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.21 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.22 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p></section>';
     }
 
@@ -2088,14 +2103,15 @@
     pl.innerHTML = '<div class="done"><div class="done-badge">' + I.check + '</div><p class="eyebrow">' + esc(PL.w.name) + '</p><h2>Workout<br>complete!</h2>' +
       '<p class="muted" style="margin-top:6px">' + L('Streak: ' + streak() + ' day' + (streak() === 1 ? '' : 's'), 'Série : ' + streak() + ' jour' + (streak() === 1 ? '' : 's')) + ' · <b style="color:var(--accent)">+' + earnedXP + ' XP</b></p>' +
       '<div class="done-stats"><div class="card"><p class="eyebrow">Time</p><p class="big">' + mmss(entry.duration) + '</p></div>' +
-      '<div class="card"><p class="eyebrow">Kcal</p><p class="big">' + entry.kcal + '</p></div>' +
+      '<div class="card"><p class="eyebrow">' + (entry.kcal > 0 ? 'Kcal' : L('Mode', 'Mode')) + '</p><p class="big">' + (entry.kcal > 0 ? entry.kcal : L('Free', 'Libre')) + '</p></div>' +
       '<div class="card"><p class="eyebrow">Sets</p><p class="big">' + entry.sets + '</p></div></div>' +
       recNoteHtml +
       '<p class="eyebrow">How did it feel?</p><div class="feel">' + FEEL.map((f, i) => '<button data-action="feel" data-v="' + i + '">' + f.e + '<span>' + f.l + '</span></button>').join('') + '</div>' +
       '<div class="done-spark" id="done-spark"><div class="done-spark-fig" id="done-spark-fig">' + mascotSVG(spIntro.mood) + '</div><p id="done-spark-msg">“' + esc(spIntro.text) + '”</p></div>' +
       '<div id="done-prog"></div>' +
       (!PL.w.kind && S.workouts.some((x) => x.kind === 'stretch') ? '<button class="btn btn-soft wide" style="margin-bottom:10px" data-action="plStretch">' + I.stretch + L('Stretch 3 min', 'Étirements 3 min') + '</button>' : '') +
-      '<button class="btn btn-accent btn-lg wide" data-action="plClose">Finish</button></div>';
+      '<div class="row2"><button class="btn btn-soft btn-lg" data-action="shareHist" data-id="' + esc(entry.id) + '">' + I.share + L('Share', 'Partager') + '</button>' +
+      '<button class="btn btn-accent btn-lg" data-action="plClose">Finish</button></div></div>';
     fanfare();
     say('done');
     confetti();
@@ -2812,16 +2828,18 @@
   /* ================= V3: Weekly Planner sheet ================= */
   function openPlan() {
     const opts = S.workouts.filter((w) => !w.kind);
+    const machOpts = SCI ? SCI.MACHINES : [];
     const rows = FULL_DAYS.map((dayName, idx) => {
       const cur = S.plan[idx] || '';
       return '<label class="plan-row"><span>' + dayName + '</span><select class="input" data-plan-day="' + idx + '">' +
-        '<option value="">None</option>' +
-        '<option value="rest"' + (cur === 'rest' ? ' selected' : '') + '>💤 ' + T('Rest day') + '</option>' +
-        opts.map((w) => '<option value="' + esc(w.id) + '"' + (cur === w.id ? ' selected' : '') + '>' + (w.place === 'gym' ? '🏋️ ' : '🏠 ') + esc(T(w.name)) + '</option>').join('') +
+        '<option value="">' + L('None', 'Aucun') + '</option>' +
+        '<option value="rest"' + (cur === 'rest' ? ' selected' : '') + '>' + L('Rest day', 'Jour de repos') + '</option>' +
+        opts.map((w) => '<option value="' + esc(w.id) + '"' + (cur === w.id ? ' selected' : '') + '>' + (w.place === 'gym' ? '🏋 ' : '🏠 ') + esc(T(w.name)) + '</option>').join('') +
+        machOpts.map((m) => { const mv = 'machine:' + m.id; return '<option value="' + esc(mv) + '"' + (cur === mv ? ' selected' : '') + '>⏱ ' + esc(LANG === 'fr' ? m.name.fr : m.name.en) + '</option>'; }).join('') +
         '</select></label>';
     }).join('');
     openLayer('plan', '<div class="panel"><div class="grabber"></div><p class="eyebrow">Weekly planner</p><h2 class="hero-title" style="margin:4px 0 6px">Plan your week</h2>' +
-      '<p class="muted small" style="margin-bottom:12px">Tap a day to assign a workout or rest.</p>' +
+      '<p class="muted small" style="margin-bottom:12px">' + L('Assign a workout, cardio machine, or rest day.', 'Assigne une séance, une machine cardio ou un jour de repos.') + '</p>' +
       '<div class="plan-form">' + rows + '</div>' +
       '<div class="row2" style="margin-top:14px"><button class="btn btn-soft" data-action="closePlan">Cancel</button><button class="btn btn-accent" data-action="savePlan">Save</button></div></div>', true);
   }
@@ -2858,7 +2876,12 @@
     const desc = typeof pg.desc === 'string' ? pg.desc : (LANG === 'fr' ? pg.desc.fr : pg.desc.en);
     const lvl = pg.level ? (typeof pg.level === 'string' ? pg.level : (LANG === 'fr' ? pg.level.fr : pg.level.en)) : L('Custom', 'Perso');
     const sched = FULL_DAYS.map((dn, idx) => {
-      return '<div class="prog-srow"><span>' + dn + '</span><b>' + placeSlotLabel(pg.schedule && pg.schedule[idx]) + '</b></div>';
+      const slotId = pg.schedule && pg.schedule[idx];
+      if (slotId && String(slotId).indexOf('machine:') === 0 && SCI) {
+        const mid = String(slotId).slice(8);
+        return '<div class="prog-srow"><span>' + dn + '</span><button type="button" class="prog-slot-btn" data-action="openMachine" data-id="' + esc(mid) + '">' + placeSlotLabel(slotId) + ' ›</button></div>';
+      }
+      return '<div class="prog-srow"><span>' + dn + '</span><b>' + placeSlotLabel(slotId) + '</b></div>';
     }).join('');
     let progBar = '';
     if (pr) {
@@ -3369,6 +3392,17 @@
     S.history.unshift(entry);
     const earnedXP = clamp(Math.round(35 + (durSec / 60) * 3.5), 35, 220);
     addXP(earnedXP, true);
+    if (S.program && window.PROGRAMS) {
+      const before = window.PROGRAMS.progress(S.program, S.customPrograms);
+      if (before && !before.finished) {
+        S.program.completed = (S.program.completed || 0) + 1;
+        const after = window.PROGRAMS.progress(S.program, S.customPrograms);
+        if (after && after.finished) {
+          addXP(200, true);
+          setTimeout(() => { confetti(); toast(L('Program complete! +200 XP 🏆', 'Programme terminé ! +200 XP 🏆')); }, 600);
+        }
+      }
+    }
     completeQuest('workout');
     save();
 
@@ -3384,7 +3418,8 @@
       '<h2>' + L('Cardio<br>logged!', 'Cardio<br>enregistré !') + '</h2>' +
       '<p class="muted" style="margin-top:6px"><b style="color:var(--accent)">+' + earnedXP + ' XP</b> · ' + mmss(durSec) + ' · ' + gross + ' kcal (' + L('net ', 'net ') + net + ')</p>' +
       (impHtml ? '<div class="card ch-impact"><p class="eyebrow">' + ic('heartPulse', 'ic-fire ic-gap') + L('Recovery impact', 'Impact récupération') + '</p>' + impHtml + '</div>' : '') +
-      '<button type="button" class="btn btn-accent btn-lg wide" data-action="closeMachine">' + L('Done', 'Terminer') + '</button>' +
+      '<div class="row2"><button type="button" class="btn btn-soft btn-lg" data-action="shareHist" data-id="' + esc(entry.id) + '">' + I.share + L('Share', 'Partager') + '</button>' +
+      '<button type="button" class="btn btn-accent btn-lg" data-action="closeMachine">' + L('Done', 'Terminer') + '</button></div>' +
       '</div></div>');
     fanfare();
     confetti();
@@ -3746,9 +3781,19 @@
       const w = clone(E); delete w.__isNew; w.id = uid(); w.name = (E.name || L('Workout', 'Séance')) + L(' (copy)', ' (copie)');
       S.workouts.push(w); save(); closeLayer('editor'); render(true); toast('Duplicated ✓');
     },
+    confirmOk: () => {
+      const cb = confirmCb; confirmCb = null;
+      closeLayer('confirm');
+      if (cb) cb();
+    },
+    confirmCancel: () => {
+      confirmCb = null;
+      closeLayer('confirm');
+    },
     delWorkout: () => {
-      if (!confirm(L('Delete "' + E.name + '"?', 'Supprimer « ' + E.name + ' » ?'))) return;
-      S.workouts = S.workouts.filter((w) => w.id !== E.id); save(); closeLayer('editor'); render(true); toast('Deleted');
+      uiConfirm(L('Delete "' + E.name + '"?', 'Supprimer « ' + E.name + ' » ?'), () => {
+        S.workouts = S.workouts.filter((w) => w.id !== E.id); save(); closeLayer('editor'); render(true); toast('Deleted');
+      }, { yes: L('Delete', 'Supprimer') });
     },
 
     // V3.8: Training mode, Programs & Custom exercises
@@ -3960,14 +4005,15 @@
       toast(L('Program created ✓', 'Programme créé ✓'));
     },
     delCustomProg: (el) => {
-      if (!confirm(L('Delete this custom program?', 'Supprimer ce programme perso ?'))) return;
       const id = el.dataset.id;
-      S.customPrograms = (S.customPrograms || []).filter((p) => p.id !== id);
-      if (S.program && S.program.id === id) S.program = null;
-      save();
-      closeLayer('prog');
-      if ($('.layer-progpage')) openProgramsPage();
-      render(true);
+      uiConfirm(L('Delete this custom program?', 'Supprimer ce programme perso ?'), () => {
+        S.customPrograms = (S.customPrograms || []).filter((p) => p.id !== id);
+        if (S.program && S.program.id === id) S.program = null;
+        save();
+        closeLayer('prog');
+        if ($('.layer-progpage')) openProgramsPage();
+        render(true);
+      }, { yes: L('Delete', 'Supprimer') });
     },
     openProg: (el) => openProg(el.dataset.id),
     closeProg: () => closeLayer('prog'),
@@ -4036,13 +4082,14 @@
     },
     delCustomEx: (el) => {
       const id = el.dataset.ex;
-      if (!confirm(L('Delete this custom exercise?', 'Supprimer cet exercice perso ?'))) return;
-      S.customExercises = S.customExercises.filter((c) => c.id !== id);
-      syncCustomExercises();
-      save();
-      closeLayer('info');
-      render(true);
-      toast('Deleted');
+      uiConfirm(L('Delete this custom exercise?', 'Supprimer cet exercice perso ?'), () => {
+        S.customExercises = S.customExercises.filter((c) => c.id !== id);
+        syncCustomExercises();
+        save();
+        closeLayer('info');
+        render(true);
+        toast(L('Deleted', 'Supprimé'));
+      }, { yes: L('Delete', 'Supprimer') });
     },
     plLive: (el) => {
       if (!PL || PL.done) return;
@@ -4109,7 +4156,10 @@
       toast(S.settings.voice ? 'Coach voice on' : 'Coach voice off');
     },
     plQuit: () => {
-      if (PL && !PL.done && PL.elapsed > 5 && !confirm(L('End this workout? It won\'t be saved.', 'Arrêter la séance ? Elle ne sera pas enregistrée.'))) return;
+      if (PL && !PL.done && PL.elapsed > 5) {
+        uiConfirm(L('End this workout? It won\'t be saved.', 'Arrêter la séance ? Elle ne sera pas enregistrée.'), () => closePlayer(), { yes: L('End workout', 'Arrêter') });
+        return;
+      }
       closePlayer();
     },
     plClose: () => closePlayer(),
@@ -4287,8 +4337,12 @@
       save(); render(true); if (!lv) { if (window.SFX) window.SFX.success(); toast(L('Weight logged! +15 XP ✓', 'Poids enregistré ! +15 XP ✓')); }
     },
     delHist: (el) => {
-      if (!confirm(L('Delete this workout from history?', 'Supprimer cette séance de l\'historique ?'))) return;
-      S.history = S.history.filter((h) => h.id !== el.dataset.id); save(); render(true);
+      const id = el.dataset.id;
+      uiConfirm(L('Delete this workout from history?', 'Supprimer cette séance de l\'historique ?'), () => {
+        S.history = S.history.filter((h) => h.id !== id);
+        save();
+        render(true);
+      }, { yes: L('Delete', 'Supprimer') });
     },
 
     // settings
@@ -4313,14 +4367,22 @@
     },
     import: () => $('#import-file').click(),
     resetPresets: () => {
-      if (!confirm(L('Restore default workouts? Your custom workouts are kept.', 'Restaurer les séances par défaut ? Tes séances perso sont conservées.'))) return;
-      const ids = PRESETS.map((p) => p.id);
-      S.workouts = clone(PRESETS).concat(S.workouts.filter((w) => ids.indexOf(w.id) < 0));
-      save(); toast('Default workouts restored');
+      uiConfirm(L('Restore default workouts? Your custom workouts are kept.', 'Restaurer les séances par défaut ? Tes séances perso sont conservées.'), () => {
+        const ids = PRESETS.map((p) => p.id);
+        S.workouts = clone(PRESETS).concat(S.workouts.filter((w) => ids.indexOf(w.id) < 0));
+        save();
+        toast(L('Default workouts restored', 'Séances par défaut restaurées'));
+      }, { yes: L('Restore', 'Restaurer'), danger: false });
     },
     eraseAll: () => {
-      if (!confirm(L('Erase ALL data (history, weights, workouts)? This cannot be undone.', 'Effacer TOUTES les données (historique, poids, séances) ? Action irréversible.'))) return;
-      localStorage.removeItem(KEY); S = defaults(); if (U) U.set(S.settings.units); syncCustomExercises(); render(); openOnboarding();
+      uiConfirm(L('Erase ALL data (history, weights, workouts)? This cannot be undone.', 'Effacer TOUTES les données (historique, poids, séances) ? Action irréversible.'), () => {
+        localStorage.removeItem(KEY);
+        S = defaults();
+        if (U) U.set(S.settings.units);
+        syncCustomExercises();
+        render();
+        openOnboarding();
+      }, { yes: L('Erase all', 'Tout effacer') });
     },
 
     // onboarding
@@ -4382,6 +4444,7 @@
       else if (e.target.classList.contains('layer-sciinfo')) closeLayer('sciinfo');
       else if (e.target.classList.contains('layer-share')) closeLayer('share');
       else if (e.target.classList.contains('layer-privacy')) closeLayer('privacy');
+      else if (e.target.classList.contains('layer-confirm')) { confirmCb = null; closeLayer('confirm'); }
     }
   });
 
@@ -4457,11 +4520,15 @@
     if (layerStack.length) {
       const top = layerStack[layerStack.length - 1];
       if (top === 'player') {
-        if (PL && !PL.done && PL.elapsed > 5 && !confirm(L('End this workout? It won\'t be saved.', 'Arrêter la séance ? Elle ne sera pas enregistrée.'))) {
+        if (PL && !PL.done && PL.elapsed > 5) {
           try { history.pushState({ mhs: 'layer', name: 'player' }, ''); } catch (e) { /* ignore */ }
+          uiConfirm(L('End this workout? It won\'t be saved.', 'Arrêter la séance ? Elle ne sera pas enregistrée.'), () => closePlayer(), { yes: L('End workout', 'Arrêter') });
           return;
         }
         closePlayer(true);
+      } else if (top === 'confirm') {
+        confirmCb = null;
+        closeLayer('confirm', true);
       } else if (top === 'challenge') {
         closeChallenge(true);
       } else if (top === 'protimer') {
