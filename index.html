@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>My Health Sport</title>
+  <meta name="description" content="Nathan's personal training app: home & gym workouts, animated exercises, voice coach, progress tracking." />
+  <meta name="theme-color" content="#0a0b0d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MyHealth" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-place="home">
+  <main class="app">
+    <div id="view" class="view"></div>
+  </main>
+
+  <nav class="nav" aria-label="Main">
+    <button data-action="tab" data-tab="today" id="nav-today">
+      <svg class="i" viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg>Today
+    </button>
+    <button data-action="tab" data-tab="workouts" id="nav-workouts">
+      <svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Workouts
+    </button>
+    <button data-action="tab" data-tab="progress" id="nav-progress">
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Progress
+    </button>
+    <button data-action="tab" data-tab="settings" id="nav-settings">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Me
+    </button>
+  </nav>
+
+  <div id="layers"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/figure.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
