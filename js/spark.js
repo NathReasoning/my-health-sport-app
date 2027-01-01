@@ -208,8 +208,9 @@
     var st = ctx.streak || 0;
     var q = ctx.quests || {};
     var wat = ctx.water || 0;
+    var wg = ctx.waterGoal || 8;
     var hour = typeof ctx.hour === 'number' ? ctx.hour : new Date().getHours();
-    var vars = { name: name, streak: st, hour: hour, left: Math.max(0, 8 - wat), plan: ctx.plannedName || '', goal: ctx.goalWeight || '' };
+    var vars = { name: name, streak: st, hour: hour, left: Math.max(0, wg - wat), plan: ctx.plannedName || '', goal: ctx.goalWeight || '' };
 
     function out(mood, en, fr, cta) {
       return { mood: mood, badge: badgeOf(mood, lang), text: fill(pick(lang, en, fr), vars), cta: cta || null };
@@ -245,8 +246,8 @@
       return out('proud', 'Perfect day, {name}! All 3 quests done — I\'m shining right now ✨', 'Journée parfaite, {name} ! Les 3 quêtes sont bouclées — je brille là ✨');
     }
 
-    // 3. Hydration almost complete (5..7 glasses)
-    if (wat >= 5 && wat < 8 && !q.water) {
+    // 3. Hydration almost complete
+    if (wat >= Math.max(1, wg - 3) && wat < wg && !q.water) {
       var moodW = ctx.todayDone ? 'done' : (st >= 2 ? 'streak' : 'ready');
       var bonus = (q.workout && q.track) ? ' (+80 XP)' : ' (+30 XP)';
       if (style === 'strict') return out(moodW, '{left} more glass(es) of water to lock your quest' + bonus + '.', 'Encore {left} verre(s) d\'eau pour valider ta quête' + bonus + '.');
@@ -259,6 +260,31 @@
       if (style === 'strict') return out('done', 'Log your weight or measurements. Claim your +80 XP bonus.', 'Note ton poids ou tes mensurations. Prends ton bonus +80 XP.');
       if (style === 'funny') return out('done', 'Just step on the scale (or grab a tape) and boom: +80 XP bonus!', 'Juste une pesée ou une mensuration et boum : bonus +80 XP !');
       return out('done', 'One quest left for the 3/3 bonus: log your weight or measurements (+80 XP)!', 'Plus qu\'une quête pour le bonus 3/3 : note ton poids ou tes mensurations (+80 XP) !');
+    }
+
+    // 4.5 Recovery-aware coaching when muscles are fatigued
+    if (!ctx.todayDone && ctx.fatiguedMuscles && ctx.fatiguedMuscles.length) {
+      vars.muscles = ctx.fatiguedMuscles.slice(0, 2).join(lang === 'fr' ? ' et ' : ' & ');
+      vars.trigger = ctx.recentTrigger ? (lang === 'fr' ? ' après ' + ctx.recentTrigger : ' after ' + ctx.recentTrigger) : '';
+      var recCta = ctx.hasStretch
+        ? { action: 'quickStretch', label: pick(lang, '3-min recovery stretch', 'Étirements récup 3 min') }
+        : null;
+      if (style === 'strict') {
+        return out('done',
+          '{muscles} recovering{trigger}. Train fresh muscles or run active recovery.',
+          '{muscles} en récup{trigger}. Travaille un groupe frais ou récup active.',
+          recCta);
+      }
+      if (style === 'funny') {
+        return out('done',
+          'Your {muscles} are still recovering{trigger}! I adapted your pick to spare them.',
+          'Tes {muscles} récupèrent encore{trigger} ! J\'ai adapté ta séance pour les épargner.',
+          recCta);
+      }
+      return out('done',
+        'Your {muscles} are fatigued{trigger}. Focus on fresh muscles or stretch 3 min to recover faster.',
+        '{muscles} en récupération{trigger}. Mieux vaut cibler d\'autres muscles ou t\'étirer 3 min.',
+        recCta);
     }
 
     // 5. Planned workout today
