@@ -60,7 +60,7 @@
       tab: 'today',
       place: 'home',
       profile: { name: 'Nathan', weight: 80, goalWeight: 72, weeklyGoal: 4 },
-      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false },
+      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy' },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -99,6 +99,7 @@
         const st = out.settings;
         st.proMode = !!st.proMode;
         st.haptics = st.haptics !== false;
+        if (st.figStyle !== 'classic' && st.figStyle !== 'anatomy') st.figStyle = 'anatomy';
         if (st.theme === 'violet') st.theme = 'emerald';
         if (st.musicUrl) {
           if (!st.spotifyUrl && /spotify\.com/i.test(st.musicUrl)) st.spotifyUrl = st.musicUrl;
@@ -123,6 +124,7 @@
   let S = load();
   S.settings.lang = LANG; S.settings.voiceLang = LANG;
   if (window.SFX) window.SFX.configure({ sounds: () => S.settings.sounds !== false, haptics: () => S.settings.haptics !== false });
+  if (window.FIG && window.FIG.setStyle) window.FIG.setStyle(S.settings.figStyle);
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
 
   function syncCustomExercises() {
@@ -501,12 +503,18 @@
   }
 
   /* ================= UI bits ================= */
-  const slot = (anim, cls) => '<div class="fig-slot ' + (cls || '') + '" data-anim="' + esc(anim) + '"></div>';
+  const slot = (anim, cls, group) => '<div class="fig-slot ' + (cls || '') + '" data-anim="' + esc(anim) + '"' + (group ? ' data-group="' + esc(group) + '"' : '') + '></div>';
+
+  function figStylePill(exId) {
+    const isAnat = S.settings.figStyle !== 'classic';
+    return '<button type="button" class="fig-style-pill" data-action="toggleFigStyle"' + (exId ? ' data-ex="' + esc(exId) + '"' : '') + '>' +
+      (isAnat ? L('🧬 Anatomy', '🧬 Anatomie') : L('🏃 Minimal', '🏃 Épuré')) + '</button>';
+  }
 
   function mountFigures(root) {
     $$('.fig-slot', root).forEach((s) => {
       if (s.firstChild) return;
-      s.appendChild(window.FIG.create(s.dataset.anim));
+      s.appendChild(window.FIG.create(s.dataset.anim, { group: s.dataset.group || '' }));
     });
   }
 
@@ -653,7 +661,7 @@
       return filter === 'all' || e.group === filter;
     }).map((id) => {
       const e = EX[id];
-      return '<button class="card lib-item" data-action="' + action + '" data-ex="' + id + '">' + slot(e.anim) +
+      return '<button class="card lib-item" data-action="' + action + '" data-ex="' + id + '">' + slot(e.anim, '', e.group) +
         '<div class="mini-body"><b>' + esc(e.name) + '</b><span>' + esc(e.muscles) + '</span></div></button>';
     }).join('');
   }
@@ -693,7 +701,7 @@
     }
     html += '<div class="wlist">' + list.map((w) => {
       const e = estimate(w);
-      return '<article class="card wcard">' + slot((EX[(w.items[0] || {}).ex] || {}).anim || 'squat') +
+      return '<article class="card wcard">' + slot((EX[(w.items[0] || {}).ex] || {}).anim || 'squat', '', (EX[(w.items[0] || {}).ex] || {}).group || '') +
         '<div class="wcard-body"><h3>' + esc(w.name) + '</h3>' +
         '<div class="meta"><span>' + I.clock + e.min + ' min</span><span>' + I.flame + '~' + e.kcal + ' kcal</span><span>' + w.items.length + ' moves' + ((w.rounds || 1) > 1 ? ' × ' + w.rounds : '') + '</span></div>' +
         '<div class="wcard-foot"><div class="tags">' + musclesOf(w).map((m) => '<span class="tag">' + esc(m) + '</span>').join('') + '</div>' +
@@ -710,7 +718,7 @@
             '<div class="mini-body"><b>' + esc(m.name) + '</b><span>' + e.min + ' min · ' + m.items.length + ' moves</span></div></button>';
         }).join('') + '</div>';
     }
-    html += '<h2 class="section-title">Exercise library <small>tap to learn</small></h2>';
+    html += '<div class="lib-head-row"><h2 class="section-title">Exercise library</h2>' + figStylePill() + '</div>';
     html += filterChips(libFilter, 'libFilter');
     html += '<button class="btn btn-soft btn-sm" style="margin:0 0 10px" data-action="openCustomEx">' + I.plus + 'Create custom exercise</button>';
     html += '<div class="lib-grid">' + libraryList(S.place, libFilter, 'exInfo') + '</div>';
@@ -925,9 +933,12 @@
     html += '<h2 class="section-title" style="margin-top:4px">Language</h2><section class="card settings-card"><div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div></section>';
 
     const isPro = !!s.proMode;
+    const isAnat = s.figStyle !== 'classic';
     html += '<h2 class="section-title">Training mode</h2><section class="card settings-card"><div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Guided vs Pro Control', 'Mode Guidé vs Contrôle Pro') + '</b><span>' +
       L('Pro unlocks custom exercises, notes, tempo, supersets & live kg/reps logging.', 'Pro débloque les exos perso, notes, tempo, supersets et saisie kg/reps en séance.') + '</span></div>' +
-      '<div class="seg small ' + (isPro ? 'is-right' : '') + '"><button class="' + (!isPro ? 'on' : '') + '" data-action="proMode" data-v="0">🧭 Guided</button><button class="' + (isPro ? 'on' : '') + '" data-action="proMode" data-v="1">🎛️ Pro</button><i class="seg-thumb"></i></div></div></section>';
+      '<div class="seg small ' + (isPro ? 'is-right' : '') + '"><button class="' + (!isPro ? 'on' : '') + '" data-action="proMode" data-v="0">🧭 Guided</button><button class="' + (isPro ? 'on' : '') + '" data-action="proMode" data-v="1">🎛️ Pro</button><i class="seg-thumb"></i></div></div>' +
+      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Exercise visuals</b><span>Switch between clean minimal figures and sculpted anatomy with active muscles.</span></div>' +
+      '<div class="seg small ' + (isAnat ? 'is-right' : '') + '"><button class="' + (!isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="classic">🏃 Minimal</button><button class="' + (isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="anatomy">🧬 Anatomy</button><i class="seg-thumb"></i></div></div></section>';
 
     const cStyle = s.coachStyle || 'friendly';
     html += '<h2 class="section-title">Coach</h2><section class="card settings-card">' +
@@ -986,7 +997,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.9 · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.10 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -1066,9 +1077,17 @@
     const e = EX[id]; if (!e) return;
     const where = e.place === 'both' ? 'Home & Gym' : e.place === 'home' ? 'Home' : 'Gym';
     const delBtn = e.custom ? '<button class="btn btn-danger wide" style="margin-top:10px" data-action="delCustomEx" data-ex="' + esc(id) + '">' + I.trash + 'Delete</button>' : '';
-    openLayer('info', '<div class="panel"><div class="grabber"></div><div class="sheet-fig">' + slot(e.anim) + '</div>' +
+    let legend = '';
+    if (S.settings.figStyle !== 'classic' && window.ANATOMY) {
+      const m = window.ANATOMY.musclesFor(e.anim, e.group);
+      const pri = (m.p || []).map((k) => '<span class="m-pill pri"><i></i>' + esc(window.ANATOMY.label(k, LANG)) + ' <small>' + L('Primary', 'Primaire') + '</small></span>');
+      const sec = (m.s || []).map((k) => '<span class="m-pill sec"><i></i>' + esc(window.ANATOMY.label(k, LANG)) + ' <small>' + L('Secondary', 'Secondaire') + '</small></span>');
+      if (pri.length || sec.length) legend = '<div class="muscle-legend">' + pri.concat(sec).join('') + '</div>';
+    }
+    openLayer('info', '<div class="panel"><div class="grabber"></div><div class="sheet-fig">' + figStylePill(id) + slot(e.anim, '', e.group) + '</div>' +
       '<p class="eyebrow">' + where + ' · ' + esc(e.muscles) + (e.custom ? ' · ' + L('Custom', 'Perso') : '') + '</p><h2 class="hero-title" style="margin:6px 0 0">' + esc(e.name) + '</h2>' +
       '<p class="muted small">Default: ' + (e.type === 'time' ? e.value + ' seconds' : e.value + ' reps') + (e.kg ? ' · ' + e.kg + ' kg' : '') + '</p>' +
+      legend +
       '<ul class="cues">' + e.cues.map((c, i) => '<li><b>' + (i + 1) + '</b><span>' + esc(c) + '</span></li>').join('') + '</ul>' +
       '<div class="row2"><button class="btn btn-soft" data-action="hearEx" data-ex="' + id + '">' + I.sound + 'Listen</button><button class="btn btn-accent" data-action="closeInfo">Got it</button></div>' +
       delBtn + '</div>', true);
@@ -1399,19 +1418,19 @@
     const pl = $('.pl'); if (!pl) return;
     const phase = st.kind === 'ready' ? 'ready' : st.kind;
     pl.dataset.phase = phase;
-    let name = '', sub = '', noteTxt = '', figAnim, unit = 'sec';
+    let name = '', sub = '', noteTxt = '', figAnim, figGroup = '', unit = 'sec';
     const R = PL.w.rounds || 1;
     if (st.kind === 'ready') {
       const ex = EX[PL.steps[0].it.ex];
       $('#pl-phase').textContent = 'GET READY';
-      name = ex.name; sub = 'First exercise'; figAnim = ex.anim;
+      name = ex.name; sub = 'First exercise'; figAnim = ex.anim; figGroup = ex.group || '';
     } else if (st.kind === 'work') {
       const ex = EX[st.it.ex];
       const act = stepActual(PL.i);
       $('#pl-phase').textContent = L('WORK', 'EFFORT') + (st.superset ? ' · SUPERSET' : '');
       name = ex.name;
       sub = 'Set ' + st.set + ' of ' + st.it.sets + (R > 1 ? ' · Round ' + st.round + '/' + R : '') + ((ex.equip || act.kg > 0) && act.kg ? ' · ' + act.kg + ' kg' : '');
-      figAnim = ex.anim;
+      figAnim = ex.anim; figGroup = ex.group || '';
       unit = st.it.type === 'time' ? 'sec' : 'reps';
       const nParts = [];
       if (st.it.note) nParts.push(st.it.note);
@@ -1427,7 +1446,7 @@
       $('#pl-phase').textContent = 'REST';
       name = 'Next: ' + ex.name;
       sub = 'Set ' + nx.set + ' of ' + nx.it.sets + ' · ' + valueLabel(nx.it) + (ex.equip && nx.it.kg ? ' · ' + nx.it.kg + ' kg' : '');
-      figAnim = ex.anim;
+      figAnim = ex.anim; figGroup = ex.group || '';
     }
     $('#pl-name').textContent = name;
     $('#pl-sub').textContent = sub;
@@ -1437,11 +1456,12 @@
       noteEl.hidden = !noteTxt;
     }
     $('#pl-unit').textContent = unit;
-    if (PL.figKey !== figAnim) {
-      PL.figKey = figAnim;
+    const figKey = (S.settings.figStyle || 'anatomy') + ':' + figAnim + ':' + figGroup;
+    if (PL.figKey !== figKey) {
+      PL.figKey = figKey;
       const box = $('#pl-fig');
       box.innerHTML = '';
-      box.appendChild(window.FIG.create(figAnim));
+      box.appendChild(window.FIG.create(figAnim, { group: figGroup }));
     }
     const fig = $('#pl-fig svg');
     if (fig) window.FIG.setFrozen(fig, PL.paused);
@@ -2062,6 +2082,24 @@
       S.settings.proMode = el.dataset.v === '1';
       save(); render(true);
       toast(S.settings.proMode ? L('Pro Control enabled 🎛️', 'Mode Contrôle Pro activé 🎛️') : L('Guided mode enabled 🧭', 'Mode Guidé activé 🧭'));
+    },
+    setFigStyle: (el) => {
+      const next = el.dataset.v === 'classic' ? 'classic' : 'anatomy';
+      if (S.settings.figStyle === next) return;
+      if (window.SFX) window.SFX.tap();
+      S.settings.figStyle = next;
+      if (window.FIG && window.FIG.setStyle) window.FIG.setStyle(next);
+      save(); render(true);
+      toast(next === 'anatomy' ? L('Anatomical Pro visuals 🧬', 'Visuels Anatomie Pro 🧬') : L('Minimal visuals 🏃', 'Visuels Épuré 🏃'));
+    },
+    toggleFigStyle: (el) => {
+      const next = S.settings.figStyle === 'classic' ? 'anatomy' : 'classic';
+      if (window.SFX) window.SFX.tap();
+      S.settings.figStyle = next;
+      if (window.FIG && window.FIG.setStyle) window.FIG.setStyle(next);
+      save(); render(true);
+      if (el.dataset.ex && $('.layer-info')) openExInfo(el.dataset.ex);
+      toast(next === 'anatomy' ? L('Anatomical Pro visuals 🧬', 'Visuels Anatomie Pro 🧬') : L('Minimal visuals 🏃', 'Visuels Épuré 🏃'));
     },
     openProg: (el) => openProg(el.dataset.id),
     closeProg: () => closeLayer('prog'),
