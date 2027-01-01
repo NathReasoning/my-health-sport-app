@@ -1,0 +1,208 @@
+// My Health Sport — V4.2 Supabase Edge Function: Spark IA Proxy (Gemini Flash)
+// Keeps GEMINI_API_KEY strictly on the server and enforces structured JSON output.
+// Deploy with: supabase functions deploy spark-ai --no-verify-jwt (or with JWT for authenticated quotas)
+
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const ALLOWED_ACTIONS = [
+  "adapt-today",
+  "quick-15",
+  "build-abs",
+  "build-plan",
+  "activate-program",
+  "rest-day",
+  "set-reminder",
+  "log-water",
+  "launch-warmup",
+  "launch-cardio",
+];
+
+const FREE_DAILY_LIMIT = Number(Deno.env.get("SPARK_FREE_DAILY_LIMIT") || "20");
+
+const SYSTEM_PROMPT = `You are Spark IA, the motivating hybrid sport & health coach inside the "My Health Sport" app.
+Rules:
+1. Reply strictly in the user's language ("fr" = French, "en" = English).
+2. Stay 100% focused on sport, training, recovery, hydration, mobility, and general healthy habits (no medical diagnosis).
+3. Keep answers crisp, structured, warm, and actionable (max ~120 words).
+4. You may optionally propose ONE structured action ONLY from this allowlist: ${ALLOWED_ACTIONS.join(", ")}.
+5. Never claim an action is already done — always ask permission because the app enforces a 2-step Authorize -> Confirm flow.
+6. For "set-reminder", include params.time in HH:MM format. For "log-water", include params.glasses (1-8). For "launch-cardio", optionally include params.machineId (treadmill, bike, rower, elliptical, stair).`;
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
+
+  try {
+    const body = await req.json();
+    const message = String(body.message || "").trim().slice(0, 1200);
+    const lang = body.lang === "fr" ? "fr" : "en";
+    const context = body.context || {};
+    const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+
+    if (!message) {
+      return new Response(JSON.stringify({ error: "Empty message" }), {
+        status: 400,
+        headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    }
+
+    // Optional authenticated per-user quota check
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const authHeader = req.headers.get("Authorization") || "";
+    if (supabaseUrl && serviceKey && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.slice(7);
+      const sb = createClient(supabaseUrl, serviceKey);
+      const { data: userData } = await sb.auth.getUser(token);
+      if (userData?.user?.id) {
+        const day = new Date().toISOString().slice(0, 10);
+        const { data: used } = await sb.rpc("increment_spark_usage", {
+          p_user_id: userData.user.id,
+          p_day: day,
+        });
+        if (typeof used === "number" && used > FREE_DAILY_LIMIT) {
+          return new Response(
+            JSON.stringify({
+              reply: lang === "fr"
+                ? `Quota quotidien atteint (${FREE_DAILY_LIMIT} messages). Reviens demain ou passe à Pro !`
+                : `Daily limit reached (${FREE_DAILY_LIMIT} messages). Come back tomorrow or upgrade to Pro!`,
+              mood: "comeback",
+              action: null,
+              suggestions: ["recovery-check", "quick-15"],
+            }),
+            { status: 429, headers: { ...CORS, "Content-Type": "application/json" } },
+          );
+        }
+      }
+    }
+
+    const apiKey = Deno.env.get("GEMINI_API_KEY");
+    if (!apiKey) {
+      return new Response(JSON.stringify({ error: "Missing GEMINI_API_KEY secret" }), {
+        status: 500,
+        headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    }
+
+    const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash-lite";
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    const ctxBlock = JSON.stringify({
+      lang,
+      name: context.name || "",
+      place: context.place || "home",
+      level: context.level || "intermediate",
+      goalType: context.goalType || "fit",
+      weeklyGoal: context.weeklyGoal || 4,
+      streak: context.streak || 0,
+      readiness: context.readiness ?? 100,
+      fatiguedMuscles: context.fatiguedMuscles || [],
+      water: context.water || 0,
+      waterGoal: context.waterGoal || 8,
+      reminderTime: context.reminderTime || "",
+      science: context.science || null,
+    });
+
+    const contents = [
+      ...history.map((m: { role?: string; text?: string }) => ({
+        role: m.role === "spark" ? "model" : "user",
+        parts: [{ text: String(m.text || "").slice(0, 600) }],
+      })),
+      {
+        role: "user",
+        parts: [{ text: `User context: ${ctxBlock}\n\nUser message: ${message}` }],
+      },
+    ];
+
+    const gemRes = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents,
+        generationConfig: {
+          temperature: 0.55,
+          maxOutputTokens: 450,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              reply: { type: "STRING" },
+              mood: { type: "STRING", enum: ["happy", "fire", "proud", "comeback", "done", "streak"] },
+              action: {
+                type: "OBJECT",
+                nullable: true,
+                properties: {
+                  type: { type: "STRING" },
+                  title: { type: "STRING" },
+                  summaryLines: { type: "ARRAY", items: { type: "STRING" } },
+                  time: { type: "STRING", nullable: true },
+                  glasses: { type: "INTEGER", nullable: true },
+                  machineId: { type: "STRING", nullable: true },
+                },
+              },
+              suggestions: { type: "ARRAY", items: { type: "STRING" } },
+            },
+            required: ["reply", "mood"],
+          },
+        },
+      }),
+    });
+
+    if (!gemRes.ok) {
+      const errTxt = await gemRes.text();
+      return new Response(JSON.stringify({ error: "Gemini API error", detail: errTxt.slice(0, 300) }), {
+        status: 502,
+        headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    }
+
+    const gemJson = await gemRes.json();
+    const rawText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const parsed = JSON.parse(rawText);
+
+    // Enforce server-side action allowlist
+    let safeAction = null;
+    if (parsed.action && ALLOWED_ACTIONS.includes(parsed.action.type)) {
+      safeAction = {
+        type: parsed.action.type,
+        title: String(parsed.action.title || parsed.action.type).slice(0, 80),
+        summaryLines: Array.isArray(parsed.action.summaryLines)
+          ? parsed.action.summaryLines.slice(0, 4).map((x: unknown) => String(x).slice(0, 120))
+          : [],
+        params: {
+          time: parsed.action.time || undefined,
+          glasses: parsed.action.glasses || undefined,
+          machineId: parsed.action.machineId || undefined,
+        },
+      };
+    }
+
+    return new Response(
+      JSON.stringify({
+        reply: String(parsed.reply || ""),
+        mood: parsed.mood || "happy",
+        action: safeAction,
+        suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions.slice(0, 3) : null,
+      }),
+      { headers: { ...CORS, "Content-Type": "application/json" } },
+    );
+  } catch (err) {
+    return new Response(JSON.stringify({ error: String(err) }), {
+      status: 500,
+      headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
+});
