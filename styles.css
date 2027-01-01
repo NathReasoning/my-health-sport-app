@@ -3353,4 +3353,34 @@ body.fab-hidden .spark-fab {
 }
 .sai-send:active { transform: scale(0.91); }
 
+.sai-beta.is-cloud {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.42);
+}
+.sai-mic {
+  width: 36px;
+  height: 36px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  transition: transform 0.16s var(--ease-spring), background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.sai-mic .i { width: 17px; height: 17px; }
+.sai-mic:active { transform: scale(0.92); color: var(--text); }
+.sai-mic.is-live {
+  background: rgba(239, 68, 68, 0.22);
+  color: #f87171;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+  animation: saiMicPulse 1.3s ease-out infinite;
+}
+@keyframes saiMicPulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
 
