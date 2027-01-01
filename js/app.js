@@ -59,7 +59,7 @@
       onboarded: false,
       tab: 'today',
       place: 'home',
-      profile: { name: 'Nathan', weight: 80, goalWeight: 72, weeklyGoal: 4 },
+      profile: { name: 'Nathan', weight: 80, goalWeight: 72, weeklyGoal: 4, height: 175, age: 25, bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
       settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy' },
       workouts: clone(PRESETS),
       history: [],
@@ -96,6 +96,7 @@
           customExercises: Array.isArray(s.customExercises) ? s.customExercises : [],
           lastPerf: s.lastPerf && typeof s.lastPerf === 'object' ? s.lastPerf : {}
         });
+        out.profile.waterGoal = clamp(Math.round(out.profile.waterGoal) || 8, 4, 20);
         const st = out.settings;
         st.proMode = !!st.proMode;
         st.haptics = st.haptics !== false;
@@ -620,17 +621,18 @@
     }
 
     // Unified Daily Habits & Hydration card (clean iOS divider rows, zero card-in-card nesting)
+    const wg = clamp(Math.round(p.waterGoal) || 8, 4, 20);
     const qRow = (done, label, xp) => '<div class="quest-row ' + (done ? 'is-done' : '') + '"><span class="quest-chk">' + (done ? I.check : '') + '</span><span class="quest-txt">' + label + '</span><span class="quest-xp">' + (done ? '✓' : '+' + xp + ' XP') + '</span></div>';
     html += '<section class="card habits-card"><div class="quests-head"><p class="eyebrow">Daily quests · ' + qDone + '/3</p><span class="quests-bonus">' + (q.bonus ? 'Bonus claimed ✓' : '3/3 → +50 XP') + '</span></div>' +
       '<div class="quest-list">' +
       qRow(q.workout, 'Finish 1 workout', 30) +
-      qRow(q.water, 'Drink 8 glasses of water', 30) +
+      qRow(q.water, 'Drink ' + wg + ' glasses of water', 30) +
       qRow(q.track, 'Log your weight or measurements', 30) +
       '</div>' +
-      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">Hydration 💧</p><p class="water-val">' + wat + ' <small>/ 8 glasses (' + watL + ' L)</small></p></div>' +
+      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">Hydration 💧</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' glasses (' + watL + ' L)</small></p></div>' +
       '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass">' + I.minus + '</button>' +
       '<button class="water-btn" data-action="water" data-d="1">' + I.plus + '1 glass</button></div></div>' +
-      '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / 8) * 100)) + '%"></i></div></div></section>';
+      '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / wg) * 100)) + '%"></i></div></div></section>';
 
     // Unified Weekly Activity card (Ring + 7-day dots + Minutes & Burned telemetry)
     html += '<section class="card week"><div class="week-row"><div class="ring-wrap">' + ring(wk.count, p.weeklyGoal, 76) + '<div class="ring-label">' + Math.min(100, Math.round((wk.count / (p.weeklyGoal || 1)) * 100)) + '%</div></div>' +
@@ -931,85 +933,191 @@
     return html + '</div>';
   }
 
+  let meTab = 'profile';
   function viewSettings() {
     const p = S.profile, s = S.settings;
     const sw = (bind, on) => '<label class="switch"><input type="checkbox" data-bind="' + bind + '" ' + (on ? 'checked' : '') + '><i></i></label>';
-    let html = '<header class="top"><div><p class="eyebrow">Make it yours</p><h1 class="title">Settings</h1></div></header>';
+    let html = '<header class="top"><div><p class="eyebrow">' + L('Athlete hub', 'Espace athlète') + '</p><h1 class="title">' + L('Me', 'Moi') + '</h1></div></header>';
 
-    html += '<h2 class="section-title">Profile</h2><section class="card settings-card pad">' +
-      '<label class="field"><span>Name</span><input class="input" data-bind="profile.name" value="' + esc(p.name) + '"></label>' +
-      '<div class="row2"><label class="field"><span>Weight (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.weight" value="' + p.weight + '"></label>' +
-      '<label class="field"><span>Goal (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.goalWeight" value="' + p.goalWeight + '"></label></div>' +
-      '<label class="field" style="margin:0"><span>Weekly goal (workouts)</span><input class="input" type="number" min="1" max="14" inputmode="numeric" data-bind="profile.weeklyGoal" value="' + p.weeklyGoal + '"></label></section>';
+    html += '<div class="seg3 me-tabs">' +
+      '<button class="' + (meTab === 'profile' ? 'on' : '') + '" data-action="meTab" data-v="profile">' + L('Profile', 'Profil') + '</button>' +
+      '<button class="' + (meTab === 'settings' ? 'on' : '') + '" data-action="meTab" data-v="settings">' + L('Settings', 'Réglages') + '</button>' +
+      '<button class="' + (meTab === 'other' ? 'on' : '') + '" data-action="meTab" data-v="other">' + L('Other', 'Autre') + '</button>' +
+      '</div>';
 
-    html += '<h2 class="section-title" style="margin-top:4px">Language</h2><section class="card settings-card"><div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div></section>';
+    if (meTab === 'profile') {
+      const t = totals();
+      const st = streak();
+      const rk = rankInfo(S.xp);
+      const ws = S.weights.slice().sort((a, b) => a.date.localeCompare(b.date));
+      const curW = ws.length ? ws[ws.length - 1].kg : (p.weight || 80);
+      const ht = p.height || 175;
+      const bmi = ht > 80 ? curW / Math.pow(ht / 100, 2) : 0;
+      const bmiLabel = !bmi ? '—' : bmi < 18.5 ? L('Underweight', 'Léger') : bmi < 25 ? L('Optimal', 'Optimal') : bmi < 30 ? L('Overweight', 'Élevé') : L('High', 'Haut');
+      const initials = (p.name || 'N').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'N';
+      const avShow = p.avatar || initials;
+      const lvlMap = { beginner: L('Beginner', 'Débutant'), intermediate: L('Intermediate', 'Intermédiaire'), advanced: L('Advanced', 'Avancé') };
+      const goalMap = {
+        cut: L('🔥 Lose fat', '🔥 Sèche'),
+        muscle: L('💪 Build muscle', '💪 Muscle'),
+        fit: L('⚡ Fitness', '⚡ Forme'),
+        strength: L('🏋️ Strength', '🏋️ Force')
+      };
+      const curLvl = p.level || 'intermediate';
+      const curGoal = p.goalType || 'fit';
+      const badgeCount = BADGES.filter((b) => b.test(t)).length;
+      const prCount = Object.keys(S.prs || {}).length;
+      const wg = clamp(Math.round(p.waterGoal) || 8, 4, 20);
 
-    const isPro = !!s.proMode;
-    const isAnat = s.figStyle !== 'classic';
-    html += '<h2 class="section-title">Training mode</h2><section class="card settings-card"><div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Guided vs Pro Control', 'Mode Guidé vs Contrôle Pro') + '</b><span>' +
-      L('Pro unlocks custom exercises, notes, tempo, supersets & live kg/reps logging.', 'Pro débloque les exos perso, notes, tempo, supersets et saisie kg/reps en séance.') + '</span></div>' +
-      '<div class="seg small ' + (isPro ? 'is-right' : '') + '"><button class="' + (!isPro ? 'on' : '') + '" data-action="proMode" data-v="0">🧭 Guided</button><button class="' + (isPro ? 'on' : '') + '" data-action="proMode" data-v="1">🎛️ Pro</button><i class="seg-thumb"></i></div></div>' +
-      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Exercise visuals</b><span>Switch between clean minimal figures and sculpted anatomy with active muscles.</span></div>' +
-      '<div class="seg small ' + (isAnat ? 'is-right' : '') + '"><button class="' + (!isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="classic">🏃 Minimal</button><button class="' + (isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="anatomy">🧬 Anatomy</button><i class="seg-thumb"></i></div></div></section>';
+      // Athlete ID Hero Card
+      html += '<section class="card me-hero">' +
+        '<div class="me-id-row">' +
+          '<div class="me-avatar' + (p.avatar ? ' is-em' : '') + '">' + esc(avShow) + '</div>' +
+          '<div class="me-id-meta">' +
+            '<h2 class="me-name">' + esc(p.name || 'Nathan') + '</h2>' +
+            '<p class="me-sub">' + esc(lvlMap[curLvl] || lvlMap.intermediate) + ' · ' + esc(goalMap[curGoal] || goalMap.fit) + '</p>' +
+            (p.bio ? '<p class="me-bio">“' + esc(p.bio) + '”</p>' : '') +
+          '</div>' +
+          '<div class="me-spark" title="Spark">' + mascotSVG('happy') + '</div>' +
+        '</div>' +
+        '<div class="me-rank">' +
+          '<div class="me-rank-top"><span>' + rk.cur.icon + ' Lv ' + (rk.idx + 1) + ' · ' + rk.cur.name + '</span><span class="muted small">' + fmtNum(S.xp) + ' XP' + (rk.next ? ' / ' + fmtNum(rk.next.min) : ' · MAX') + '</span></div>' +
+          '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div>' +
+        '</div>' +
+        '<div class="prog-kpis">' +
+          '<div><span class="eyebrow">' + L('BMI', 'IMC') + '</span><b>' + (bmi ? bmi.toFixed(1) : '—') + '<small> ' + bmiLabel + '</small></b></div>' +
+          '<div><span class="eyebrow">' + L('Streak', 'Série') + '</span><b>' + st + '<small> ' + L('d', 'j') + '</small></b></div>' +
+          '<div><span class="eyebrow">' + L('Workouts', 'Séances') + '</span><b>' + t.total + '<small> · ' + t.min + 'm</small></b></div>' +
+        '</div></section>';
 
-    const cStyle = s.coachStyle || 'friendly';
-    html += '<h2 class="section-title">Coach</h2><section class="card settings-card">' +
-      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Spark\'s personality</b><span>How your mini coach talks to you</span></div>' +
-      '<div class="seg3">' +
-      '<button class="' + (cStyle === 'friendly' ? 'on' : '') + '" data-action="coachStyle" data-v="friendly">😊 Friendly</button>' +
-      '<button class="' + (cStyle === 'strict' ? 'on' : '') + '" data-action="coachStyle" data-v="strict">🫡 Strict</button>' +
-      '<button class="' + (cStyle === 'funny' ? 'on' : '') + '" data-action="coachStyle" data-v="funny">😂 Funny</button></div></div>' +
-      '<div class="toggle-row"><div><b>Voice coach</b><span>Announces exercises, sets and rest</span></div>' + sw('settings.voice', s.voice) + '</div>' +
-      voicePicker() +
-      '<div class="toggle-row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Speech speed</b><span id="rate-val">' + (+s.rate).toFixed(1) + '×</span></div><input type="range" min="0.6" max="1.4" step="0.1" data-bind="settings.rate" value="' + s.rate + '"></div>' +
-      '<div class="toggle-row"><div><b>Sound effects</b><span>Telemetry tones, countdown & completions</span></div>' + sw('settings.sounds', s.sounds) + '</div>' +
-      '<div class="toggle-row"><div><b>Haptic feedback</b><span>Subtle vibration on actions & timers</span></div>' + sw('settings.haptics', s.haptics !== false) + '</div>' +
-      '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>';
+      // Identity & Biometrics
+      const avatars = [
+        { id: '', label: initials },
+        { id: '⚡', label: '⚡' },
+        { id: '🔥', label: '🔥' },
+        { id: '🦁', label: '🦁' },
+        { id: '🚀', label: '🚀' },
+        { id: '🏆', label: '🏆' }
+      ];
+      html += '<h2 class="section-title">' + L('Identity & Biometrics', 'Identité & Biométrie') + '</h2>' +
+        '<section class="card settings-card pad">' +
+        '<div class="field"><span>' + L('Avatar', 'Avatar') + '</span><div class="me-av-row">' +
+        avatars.map((a) => '<button type="button" class="me-av-opt' + ((p.avatar || '') === a.id ? ' on' : '') + '" data-action="setAvatar" data-v="' + esc(a.id) + '">' + esc(a.label) + '</button>').join('') +
+        '</div></div>' +
+        '<label class="field"><span>' + L('Name', 'Prénom') + '</span><input class="input" data-bind="profile.name" value="' + esc(p.name) + '"></label>' +
+        '<label class="field"><span>' + L('Personal motto', 'Devise / Bio') + '</span><input class="input" maxlength="60" placeholder="' + L('e.g. Discipline > Motivation', 'ex. Discipline > Motivation') + '" data-bind="profile.bio" value="' + esc(p.bio || '') + '"></label>' +
+        '<div class="row2">' +
+          '<label class="field"><span>' + L('Age', 'Âge') + '</span><input class="input" type="number" min="10" max="100" inputmode="numeric" data-bind="profile.age" value="' + (p.age || 25) + '"></label>' +
+          '<label class="field"><span>' + L('Height (cm)', 'Taille (cm)') + '</span><input class="input" type="number" min="100" max="250" inputmode="numeric" data-bind="profile.height" value="' + ht + '"></label>' +
+        '</div>' +
+        '<div class="row2">' +
+          '<label class="field" style="margin:0"><span>Weight (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.weight" value="' + p.weight + '"></label>' +
+          '<label class="field" style="margin:0"><span>Goal (kg)</span><input class="input" type="number" step="0.1" inputmode="decimal" data-bind="profile.goalWeight" value="' + p.goalWeight + '"></label>' +
+        '</div></section>';
 
-    html += '<h2 class="section-title">Themes & Spark</h2><section class="card settings-card">' +
-      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>App theme</b><span>Unlock with XP as you level up</span></div>' +
-      '<div class="swatch-row">' + THEMES.map((th) => {
-        const unlocked = (S.xp || 0) >= th.xp;
-        const on = (s.theme || 'default') === th.id;
-        return '<button class="swatch ' + (on ? 'on ' : '') + (unlocked ? '' : 'locked') + '" data-action="setTheme" data-v="' + th.id + '">' +
-          '<span class="sw-dot" style="background:linear-gradient(135deg,' + th.sw[0] + ',' + th.sw[1] + ')"></span>' +
-          '<b>' + th.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + th.xp + ' XP') + '</small></button>';
-      }).join('') + '</div></div>' +
-      '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Spark outfit</b><span>Unlock with XP as you level up</span></div>' +
-      '<div class="swatch-row">' + OUTFITS.map((of) => {
-        const unlocked = (S.xp || 0) >= of.xp;
-        const on = (s.outfit || 'none') === of.id;
-        return '<button class="swatch ' + (on ? 'on ' : '') + (unlocked ? '' : 'locked') + '" data-action="setOutfit" data-v="' + of.id + '">' +
-          '<span class="sw-em">' + of.icon + '</span><b>' + of.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + of.xp + ' XP') + '</small></button>';
-      }).join('') + '</div></div></section>';
+      // Fitness Goals & Level
+      html += '<h2 class="section-title">' + L('Goals & Level', 'Objectifs & Niveau') + '</h2>' +
+        '<section class="card settings-card pad">' +
+        '<div class="field"><span>' + L('Primary goal', 'Objectif principal') + '</span><div class="me-goal-grid">' +
+        Object.keys(goalMap).map((k) => '<button type="button" class="me-goal-btn' + (curGoal === k ? ' on' : '') + '" data-action="setGoalType" data-v="' + k + '">' + goalMap[k] + '</button>').join('') +
+        '</div></div>' +
+        '<div class="field"><span>' + L('Fitness level', 'Niveau sportif') + '</span><div class="seg3">' +
+        Object.keys(lvlMap).map((k) => '<button type="button" class="' + (curLvl === k ? 'on' : '') + '" data-action="setLevel" data-v="' + k + '">' + lvlMap[k] + '</button>').join('') +
+        '</div></div>' +
+        '<div class="row2">' +
+          '<label class="field" style="margin:0"><span>' + L('Weekly workouts', 'Séances / sem.') + '</span><input class="input" type="number" min="1" max="14" inputmode="numeric" data-bind="profile.weeklyGoal" value="' + p.weeklyGoal + '"></label>' +
+          '<label class="field" style="margin:0"><span>' + L('Water (glasses/d)', 'Eau (verres/j)') + '</span><input class="input" type="number" min="4" max="20" inputmode="numeric" data-bind="profile.waterGoal" value="' + wg + '"></label>' +
+        '</div></section>';
 
-    const mState = window.MUSIC ? window.MUSIC.getState() : { tracks: [] };
-    const mParts = [];
-    if (mState.tracks.length) mParts.push(mState.tracks.length + ' ' + L(mState.tracks.length === 1 ? 'MP3 track' : 'MP3 tracks', mState.tracks.length === 1 ? 'titre MP3' : 'titres MP3'));
-    if (s.youtubeUrl) mParts.push('YouTube');
-    if (s.spotifyUrl) mParts.push('Spotify');
-    const mSummary = mParts.length ? mParts.join(' · ') : 'MP3, YouTube or Spotify';
-    html += '<h2 class="section-title">Workout music</h2><section class="card settings-card">' +
-      '<div class="toggle-row"><div><b>Audio waves</b><span>Animated equalizer & glow during workouts</span></div>' + sw('settings.musicWaves', s.musicWaves !== false) + '</div>' +
-      '<div class="toggle-row" style="display:block"><p class="muted small" style="margin-bottom:10px">' + esc(mSummary) + '</p>' +
-      '<button class="btn btn-soft wide" data-action="plMusic">' + I.music + 'Configure music</button></div></section>';
+      // Quick Milestones
+      html += '<h2 class="section-title">' + L('Milestones', 'Palmarès') + '</h2>' +
+        '<section class="card settings-card pad me-miles">' +
+        '<div class="me-mile-grid">' +
+          '<div><span class="eyebrow">Badges</span><b>' + badgeCount + '<small>/' + BADGES.length + '</small></b></div>' +
+          '<div><span class="eyebrow">' + L('Records', 'Records') + '</span><b>' + prCount + '</b></div>' +
+          '<div><span class="eyebrow">' + L('Freezes', 'Gels') + '</span><b>❄️ ' + (S.freezes || 0) + '</b></div>' +
+        '</div>' +
+        '<button class="btn btn-soft wide" data-action="goProgress">' + L('Open full Progress →', 'Voir tous mes Progrès →') + '</button></section>';
+    } else if (meTab === 'settings') {
+      const isPro = !!s.proMode;
+      const isAnat = s.figStyle !== 'classic';
+      const cStyle = s.coachStyle || 'friendly';
+      const mState = window.MUSIC ? window.MUSIC.getState() : { tracks: [] };
+      const mParts = [];
+      if (mState.tracks.length) mParts.push(mState.tracks.length + ' ' + L(mState.tracks.length === 1 ? 'MP3 track' : 'MP3 tracks', mState.tracks.length === 1 ? 'titre MP3' : 'titres MP3'));
+      if (s.youtubeUrl) mParts.push('YouTube');
+      if (s.spotifyUrl) mParts.push('Spotify');
+      const mSummary = mParts.length ? mParts.join(' · ') : 'MP3, YouTube or Spotify';
 
-    html += '<h2 class="section-title">Daily reminder</h2><section class="card settings-card pad" style="display:grid;gap:10px">' +
-      '<label class="field" style="margin:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
-      '<button class="btn btn-soft" data-action="enableNotif">🔔 Enable notifications</button></section>';
+      // Training & Visuals
+      html += '<h2 class="section-title">' + L('Training & Visuals', 'Entraînement & Visuels') + '</h2><section class="card settings-card">' +
+        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Guided vs Pro Control', 'Mode Guidé vs Contrôle Pro') + '</b><span>' +
+        L('Pro unlocks custom exercises, notes, tempo, supersets & live kg/reps logging.', 'Pro débloque les exos perso, notes, tempo, supersets et saisie kg/reps en séance.') + '</span></div>' +
+        '<div class="seg small ' + (isPro ? 'is-right' : '') + '"><button class="' + (!isPro ? 'on' : '') + '" data-action="proMode" data-v="0">🧭 Guided</button><button class="' + (isPro ? 'on' : '') + '" data-action="proMode" data-v="1">🎛️ Pro</button><i class="seg-thumb"></i></div></div>' +
+        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Exercise visuals</b><span>Switch between clean minimal figures and sculpted anatomy with active muscles.</span></div>' +
+        '<div class="seg small ' + (isAnat ? 'is-right' : '') + '"><button class="' + (!isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="classic">🏃 Minimal</button><button class="' + (isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="anatomy">🧬 Anatomy</button><i class="seg-thumb"></i></div></div>' +
+        '<div class="toggle-row" style="display:block"><label class="field" style="margin:0"><span>Default rest for new exercises (sec)</span><input class="input" type="number" min="0" max="300" step="5" inputmode="numeric" data-bind="settings.defaultRest" value="' + s.defaultRest + '"></label></div></section>';
 
-    html += '<h2 class="section-title">Defaults</h2><section class="card settings-card pad">' +
-      '<label class="field" style="margin:0"><span>Default rest for new exercises (sec)</span><input class="input" type="number" min="0" max="300" step="5" inputmode="numeric" data-bind="settings.defaultRest" value="' + s.defaultRest + '"></label></section>';
+      // Coach & Audio
+      html += '<h2 class="section-title">' + L('Coach & Audio', 'Coach & Audio') + '</h2><section class="card settings-card">' +
+        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Spark\'s personality</b><span>How your mini coach talks to you</span></div>' +
+        '<div class="seg3">' +
+        '<button class="' + (cStyle === 'friendly' ? 'on' : '') + '" data-action="coachStyle" data-v="friendly">😊 Friendly</button>' +
+        '<button class="' + (cStyle === 'strict' ? 'on' : '') + '" data-action="coachStyle" data-v="strict">🫡 Strict</button>' +
+        '<button class="' + (cStyle === 'funny' ? 'on' : '') + '" data-action="coachStyle" data-v="funny">😂 Funny</button></div></div>' +
+        '<div class="toggle-row"><div><b>Voice coach</b><span>Announces exercises, sets and rest</span></div>' + sw('settings.voice', s.voice) + '</div>' +
+        voicePicker() +
+        '<div class="toggle-row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Speech speed</b><span id="rate-val">' + (+s.rate).toFixed(1) + '×</span></div><input type="range" min="0.6" max="1.4" step="0.1" data-bind="settings.rate" value="' + s.rate + '"></div>' +
+        '<div class="toggle-row"><div><b>Sound effects</b><span>Telemetry tones, countdown & completions</span></div>' + sw('settings.sounds', s.sounds) + '</div>' +
+        '<div class="toggle-row"><div><b>Haptic feedback</b><span>Subtle vibration on actions & timers</span></div>' + sw('settings.haptics', s.haptics !== false) + '</div>' +
+        '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>';
 
-    html += '<h2 class="section-title">Data</h2><section class="card settings-card pad" style="display:grid;gap:10px">' +
-      '<p class="muted small">Everything stays private on this phone. Export a backup from time to time.</p>' +
-      '<div class="row2"><button class="btn btn-soft" data-action="export">Export</button><button class="btn btn-soft" data-action="import">Import</button></div>' +
-      '<button class="btn btn-soft" data-action="resetPresets">Restore default workouts</button>' +
-      '<button class="btn btn-danger" data-action="eraseAll">Erase all data</button>' +
-      '<input type="file" id="import-file" accept="application/json" hidden></section>';
+      // Workout Music
+      html += '<h2 class="section-title">Workout music</h2><section class="card settings-card">' +
+        '<div class="toggle-row"><div><b>Audio waves</b><span>Animated equalizer & glow during workouts</span></div>' + sw('settings.musicWaves', s.musicWaves !== false) + '</div>' +
+        '<div class="toggle-row" style="display:block"><p class="muted small" style="margin-bottom:10px">' + esc(mSummary) + '</p>' +
+        '<button class="btn btn-soft wide" data-action="plMusic">' + I.music + 'Configure music</button></div></section>';
 
-    html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.12 · built for Nathan · 2027</p>';
+      // Language & Reminders
+      html += '<h2 class="section-title">' + L('Language & Reminders', 'Langue & Rappels') + '</h2><section class="card settings-card">' +
+        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div>' +
+        '<div class="toggle-row" style="display:grid;gap:10px"><label class="field" style="margin:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
+        '<button class="btn btn-soft" data-action="enableNotif">🔔 Enable notifications</button></div></section>';
+    } else {
+      // Other: Appearance & Spark, Data & Backup, Install, About
+      html += '<h2 class="section-title">Themes & Spark</h2><section class="card settings-card">' +
+        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>App theme</b><span>Unlock with XP as you level up</span></div>' +
+        '<div class="swatch-row">' + THEMES.map((th) => {
+          const unlocked = (S.xp || 0) >= th.xp;
+          const on = (s.theme || 'default') === th.id;
+          return '<button class="swatch ' + (on ? 'on ' : '') + (unlocked ? '' : 'locked') + '" data-action="setTheme" data-v="' + th.id + '">' +
+            '<span class="sw-dot" style="background:linear-gradient(135deg,' + th.sw[0] + ',' + th.sw[1] + ')"></span>' +
+            '<b>' + th.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + th.xp + ' XP') + '</small></button>';
+        }).join('') + '</div></div>' +
+        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Spark outfit</b><span>Unlock with XP as you level up</span></div>' +
+        '<div class="swatch-row">' + OUTFITS.map((of) => {
+          const unlocked = (S.xp || 0) >= of.xp;
+          const on = (s.outfit || 'none') === of.id;
+          return '<button class="swatch ' + (on ? 'on ' : '') + (unlocked ? '' : 'locked') + '" data-action="setOutfit" data-v="' + of.id + '">' +
+            '<span class="sw-em">' + of.icon + '</span><b>' + of.name + '</b><small>' + (unlocked ? (on ? '✓' : '') : '🔒 ' + of.xp + ' XP') + '</small></button>';
+        }).join('') + '</div></div></section>';
+
+      html += '<h2 class="section-title">' + L('Data & Backup', 'Données & Sauvegarde') + '</h2><section class="card settings-card pad" style="display:grid;gap:10px">' +
+        '<p class="muted small">Everything stays private on this phone. Export a backup from time to time.</p>' +
+        '<div class="row2"><button class="btn btn-soft" data-action="export">Export</button><button class="btn btn-soft" data-action="import">Import</button></div>' +
+        '<button class="btn btn-soft" data-action="resetPresets">Restore default workouts</button>' +
+        '<button class="btn btn-danger" data-action="eraseAll">Erase all data</button>' +
+        '<input type="file" id="import-file" accept="application/json" hidden></section>';
+
+      html += '<h2 class="section-title">Install on your phone</h2><section class="card settings-card pad">' +
+        '<p class="small muted">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
+
+      html += '<section class="card settings-card pad me-about">' +
+        '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v3.13 · built for Nathan · 2027</p>' +
+        '<p class="muted small" style="margin-top:4px">' + L('100% offline-first PWA · Local-only private data · 40 exercises.', 'PWA 100% hors-ligne · Données privées locales · 40 exercices.') + '</p></section>';
+    }
+
     return html;
   }
 
@@ -2081,9 +2189,10 @@
     water: (el) => {
       if (window.SFX) window.SFX.tap();
       const day = dk();
+      const wg = clamp(Math.round(S.profile.waterGoal) || 8, 4, 20);
       const next = clamp((S.water[day] || 0) + (+el.dataset.d), 0, 20);
       S.water[day] = next;
-      if (next >= 8) completeQuest('water');
+      if (next >= wg) completeQuest('water');
       save();
       render(true);
     },
@@ -2431,12 +2540,38 @@
       }
     },
 
-    // progress
+    // progress & me
     progTab: (el) => {
       if (progTab === el.dataset.v) return;
       if (window.SFX) window.SFX.tap();
       progTab = el.dataset.v;
       render(true);
+    },
+    meTab: (el) => {
+      if (meTab === el.dataset.v) return;
+      if (window.SFX) window.SFX.tap();
+      meTab = el.dataset.v;
+      render(true);
+    },
+    setAvatar: (el) => {
+      if (window.SFX) window.SFX.tap();
+      S.profile.avatar = el.dataset.v || '';
+      save(); render(true);
+    },
+    setGoalType: (el) => {
+      if (window.SFX) window.SFX.tap();
+      S.profile.goalType = el.dataset.v || 'fit';
+      save(); render(true);
+    },
+    setLevel: (el) => {
+      if (window.SFX) window.SFX.tap();
+      S.profile.level = el.dataset.v || 'intermediate';
+      save(); render(true);
+    },
+    goProgress: () => {
+      if (window.SFX) window.SFX.tap();
+      S.tab = 'progress';
+      save(); render();
     },
     logWeight: () => {
       const v = parseFloat($('#wt-input').value);
@@ -2562,12 +2697,16 @@
     else if (el.type === 'number' || el.type === 'range') v = parseFloat(el.value) || 0;
     else v = el.value;
     if (el.dataset.bind === 'profile.weeklyGoal') v = clamp(Math.round(v) || 1, 1, 14);
+    if (el.dataset.bind === 'profile.waterGoal') v = clamp(Math.round(v) || 8, 4, 20);
+    if (el.dataset.bind === 'profile.height') v = clamp(Math.round(v) || 175, 100, 250);
+    if (el.dataset.bind === 'profile.age') v = clamp(Math.round(v) || 25, 10, 100);
     if (el.dataset.bind === 'settings.musicVol' && window.MUSIC) window.MUSIC.setVolume(v);
     if (el.dataset.bind === 'settings.musicWaves') {
       const waveEl = $('#pl-wave'); if (waveEl) waveEl.hidden = !v;
     }
     setPath(el.dataset.bind, v);
     save();
+    if (S.tab === 'settings' && meTab === 'profile' && el.dataset.bind.indexOf('profile.') === 0) render(true);
   });
 
   window.addEventListener('popstate', () => {
