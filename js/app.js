@@ -568,7 +568,7 @@
       '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>day' + (st === 1 ? '' : 's') + '</span></div></div></header>';
     html += placeSwitch();
 
-    // Mini Coach ("Spark 2.0") + XP bar
+    // Spark 2.0 Spotlight + slim XP telemetry
     currentSparkText = cs.text;
     html += '<section class="card coach-card"><div class="coach-top">' +
       '<button type="button" class="mascot-wrap mood-' + cs.mood + '" id="spark-btn" data-action="pokeSpark" aria-label="' + L('Tap Spark', 'Toucher Spark') + '">' + mascotSVG(cs.mood) + '</button>' +
@@ -598,11 +598,12 @@
 
     if (w) {
       const e = estimate(w);
-      const firstAnim = (EX[w.items[0].ex] || {}).anim || 'squat';
+      const firstEx = EX[w.items[0].ex] || {};
+      const firstAnim = firstEx.anim || 'squat';
       const isPlanned = S.plan && S.plan[todayDow()] === w.id;
       const isRestDay = S.plan && S.plan[todayDow()] === 'rest';
-      html += '<section class="card hero"><div class="hero-fig">' + slot(firstAnim) + '</div><div class="hero-body">' +
-        '<p class="eyebrow">' + (isPlanned ? 'Planned for today' : isRestDay ? 'Rest day' : 'Today\'s pick') + ' · ' + (w.place === 'gym' ? 'Gym' : 'Home') + '</p>' +
+      const pickTag = isPlanned ? 'Planned for today' : isRestDay ? 'Rest day' : 'Today\'s pick';
+      html += '<section class="card hero"><div class="hero-fig"><span class="hero-tag">' + pickTag + ' · ' + (w.place === 'gym' ? 'Gym' : 'Home') + '</span>' + slot(firstAnim, '', firstEx.group || '') + '</div><div class="hero-body">' +
         '<h2 class="hero-title">' + esc(w.name) + '</h2>' +
         '<div class="meta"><span>' + I.clock + e.min + ' min</span><span>' + I.flame + '~' + e.kcal + ' kcal</span><span>' + I.layers + w.items.length + ' moves' + ((w.rounds || 1) > 1 ? ' × ' + w.rounds : '') + '</span></div>' +
         '<button class="btn btn-accent btn-lg" data-action="start" data-id="' + w.id + '">' + I.play + 'Start workout</button></div></section>';
@@ -610,42 +611,41 @@
       const stW = S.workouts.find((x) => x.kind === 'stretch');
       if (wu || stW) {
         html += '<div class="mob-bar">' +
-          (wu ? '<button class="card mob-pill" data-action="start" data-id="' + wu.id + '"><span>🔥</span><div><b>Warm-up 3 min</b><small>3 min · Mobility</small></div></button>' : '') +
-          (stW ? '<button class="card mob-pill" data-action="start" data-id="' + stW.id + '"><span>🧘</span><div><b>Stretch 3 min</b><small>3 min · Mobility</small></div></button>' : '') +
+          (wu ? '<button class="mob-chip" data-action="start" data-id="' + wu.id + '"><span>🔥</span><b>Warm-up 3 min</b></button>' : '') +
+          (stW ? '<button class="mob-chip" data-action="start" data-id="' + stW.id + '"><span>🧘</span><b>Stretch 3 min</b></button>' : '') +
           '</div>';
       }
     } else {
       html += '<section class="card empty">No ' + S.place + ' workout yet.<br><br><button class="btn btn-accent" data-action="newWorkout">' + I.plus + 'Create one</button></section>';
     }
 
-    // Daily Quests
+    // Unified Daily Habits & Hydration card (clean iOS divider rows, zero card-in-card nesting)
     const qRow = (done, label, xp) => '<div class="quest-row ' + (done ? 'is-done' : '') + '"><span class="quest-chk">' + (done ? I.check : '') + '</span><span class="quest-txt">' + label + '</span><span class="quest-xp">' + (done ? '✓' : '+' + xp + ' XP') + '</span></div>';
-    html += '<section class="card quests-card"><div class="quests-head"><p class="eyebrow">Daily quests · ' + qDone + '/3</p><span class="quests-bonus">' + (q.bonus ? 'Bonus claimed ✓' : '3/3 → +50 XP') + '</span></div>' +
+    html += '<section class="card habits-card"><div class="quests-head"><p class="eyebrow">Daily quests · ' + qDone + '/3</p><span class="quests-bonus">' + (q.bonus ? 'Bonus claimed ✓' : '3/3 → +50 XP') + '</span></div>' +
       '<div class="quest-list">' +
       qRow(q.workout, 'Finish 1 workout', 30) +
       qRow(q.water, 'Drink 8 glasses of water', 30) +
       qRow(q.track, 'Log your weight or measurements', 30) +
-      '</div></section>';
-
-    // Hydration tracker
-    html += '<section class="card water-card"><div class="water-top"><div><p class="eyebrow">Hydration 💧</p><p class="water-val">' + wat + ' <small>/ 8 glasses (' + watL + ' L)</small></p></div>' +
+      '</div>' +
+      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">Hydration 💧</p><p class="water-val">' + wat + ' <small>/ 8 glasses (' + watL + ' L)</small></p></div>' +
       '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass">' + I.minus + '</button>' +
       '<button class="water-btn" data-action="water" data-d="1">' + I.plus + '1 glass</button></div></div>' +
-      '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / 8) * 100)) + '%"></i></div></section>';
+      '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / 8) * 100)) + '%"></i></div></div></section>';
 
+    // Unified Weekly Activity card (Ring + 7-day dots + Minutes & Burned telemetry)
     html += '<section class="card week"><div class="week-row"><div class="ring-wrap">' + ring(wk.count, p.weeklyGoal, 76) + '<div class="ring-label">' + Math.min(100, Math.round((wk.count / (p.weeklyGoal || 1)) * 100)) + '%</div></div>' +
       '<div><p class="eyebrow">Weekly goal</p><p class="big">' + wk.count + '<small> / ' + p.weeklyGoal + '</small></p><p class="muted small">workouts this week</p></div></div>' +
-      '<div class="week-dots">' + wk.days.map((d) => '<span class="' + (d.done ? 'done ' : '') + (d.today ? 'today' : '') + '">' + d.l + '</span>').join('') + '</div></section>';
-
-    html += '<section class="grid2"><div class="card stat"><p class="eyebrow">Minutes</p><p class="big">' + wk.min + '<small> min</small></p><p class="muted small">this week</p></div>' +
-      '<div class="card stat"><p class="eyebrow">Burned</p><p class="big">' + fmtNum(wk.kcal) + '<small> kcal</small></p><p class="muted small">this week</p></div></section>';
+      '<div class="week-dots">' + wk.days.map((d) => '<span class="' + (d.done ? 'done ' : '') + (d.today ? 'today' : '') + '">' + d.l + '</span>').join('') + '</div>' +
+      '<div class="week-tele"><div><span class="eyebrow">Minutes</span><b>' + wk.min + '<small> min</small></b></div>' +
+      '<div><span class="eyebrow">Burned</span><b>' + fmtNum(wk.kcal) + '<small> kcal</small></b></div></div></section>';
 
     const others = placeWorkouts().filter((x) => !w || x.id !== w.id);
     if (others.length) {
       html += '<h2 class="section-title">More workouts <small>' + (S.place === 'home' ? 'Home' : 'Gym') + '</small></h2><div class="hscroll">' +
         others.map((o) => {
           const e = estimate(o);
-          return '<button class="card mini" data-action="start" data-id="' + o.id + '">' + slot((EX[(o.items[0] || {}).ex] || {}).anim || 'squat') +
+          const fex = EX[(o.items[0] || {}).ex] || {};
+          return '<button class="card mini" data-action="start" data-id="' + o.id + '">' + slot(fex.anim || 'squat', '', fex.group || '') +
             '<div class="mini-body"><b>' + esc(o.name) + '</b><span>' + e.min + ' min · ' + o.items.length + ' moves</span></div></button>';
         }).join('') + '</div>';
     }
@@ -699,6 +699,7 @@
             '<b>' + esc(nm) + '</b><span class="prog-meta">' + esc(meta) + '</span></button>';
         }).join('') + '</div>';
     }
+    html += '<h2 class="section-title">Your workouts <small>' + (S.place === 'home' ? 'Home' : 'Gym') + '</small></h2>';
     html += '<div class="wlist">' + list.map((w) => {
       const e = estimate(w);
       return '<article class="card wcard">' + slot((EX[(w.items[0] || {}).ex] || {}).anim || 'squat', '', (EX[(w.items[0] || {}).ex] || {}).group || '') +
@@ -718,9 +719,10 @@
             '<div class="mini-body"><b>' + esc(m.name) + '</b><span>' + e.min + ' min · ' + m.items.length + ' moves</span></div></button>';
         }).join('') + '</div>';
     }
-    html += '<div class="lib-head-row"><h2 class="section-title">Exercise library</h2>' + figStylePill() + '</div>';
+    html += '<div class="lib-head-row"><h2 class="section-title">Exercise library</h2><div class="lib-head-acts">' +
+      '<button type="button" class="fig-style-pill" data-action="openCustomEx" aria-label="Create custom exercise">' + I.plus + L('Custom', 'Perso') + '</button>' +
+      figStylePill() + '</div></div>';
     html += filterChips(libFilter, 'libFilter');
-    html += '<button class="btn btn-soft btn-sm" style="margin:0 0 10px" data-action="openCustomEx">' + I.plus + 'Create custom exercise</button>';
     html += '<div class="lib-grid">' + libraryList(S.place, libFilter, 'exInfo') + '</div>';
     return html;
   }
@@ -803,17 +805,15 @@
       return '<span class="delta ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '+' : '') + d + '</span>';
     };
 
-    let html = '<h2 class="section-title">Advanced stats</h2>';
-    // Month vs last month
-    html += '<section class="card stat" style="margin-bottom:12px"><p class="eyebrow">This month vs last</p>' +
+    let html = '<section class="card stat insights-card"><p class="eyebrow">This month vs last</p>' +
       '<div class="mom-grid">' +
       '<div><span class="muted small">Workouts</span><b>' + curM.n + ' ' + diffBadge(curM.n, prevM.n) + '</b><small class="muted">' + prevM.n + ' last</small></div>' +
       '<div><span class="muted small">Minutes</span><b>' + Math.round(curM.min) + ' ' + diffBadge(curM.min, prevM.min) + '</b><small class="muted">' + Math.round(prevM.min) + ' last</small></div>' +
       '<div><span class="muted small">Volume</span><b>' + (totalVol >= 1000 ? (totalVol / 1000).toFixed(1) + ' t' : fmtNum(totalVol) + ' kg') + '</b><small class="muted">Total lifted</small></div>' +
-      '</div></section>';
+      '</div>';
 
     // Muscle balance
-    html += '<section class="card stat" style="margin-bottom:12px"><p class="eyebrow">Muscle balance</p>';
+    html += '<div class="ins-div"><p class="eyebrow">Muscle balance</p>';
     if (!grpSum) {
       html += '<p class="muted small" style="margin-top:8px">No workouts yet this month.</p>';
     } else {
@@ -822,11 +822,11 @@
         return '<div class="bal-row"><span>' + lbl + '</span><div class="bal-bar"><i style="width:' + pct + '%"></i></div><b>' + pct + '%</b></div>';
       }).join('') + '</div>';
     }
-    html += '</section>';
+    html += '</div>';
 
     // Personal records
     const prKeys = Object.keys(S.prs || {}).filter((id) => EX[id]);
-    html += '<section class="card stat" style="margin-bottom:12px"><p class="eyebrow">Personal records</p>';
+    html += '<div class="ins-div"><p class="eyebrow">Personal records</p>';
     if (!prKeys.length) {
       html += '<p class="muted small" style="margin-top:8px">Complete weighted workouts to track volume & PRs.</p>';
     } else {
@@ -836,10 +836,11 @@
         return '<div class="pr-item"><span>' + esc(ex.name) + '</span><b>' + val + '</b></div>';
       }).join('') + '</div>';
     }
-    html += '</section>';
+    html += '</div></section>';
     return html;
   }
 
+  let progTab = 'overview';
   function viewProgress() {
     const t = totals();
     const st = streak();
@@ -863,41 +864,52 @@
         '<p class="meas-delta" style="color:' + (v == null || d === 0 ? 'var(--muted)' : good ? 'var(--gym)' : 'var(--home)') + '">' + dTxt + '</p></div>';
     };
 
-    let html = '<header class="top"><div><p class="eyebrow">Keep the fire burning</p><h1 class="title">Progress</h1></div></header>';
-    html += '<section class="card stat" style="margin-bottom:12px"><div class="xp-head" style="margin-bottom:8px"><span class="xp-rank">' + rk.cur.icon + ' <b>' + rk.cur.name + '</b></span>' +
-      '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
-      '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div>' +
-      '<p class="muted small" style="margin-top:8px">❄️ ' + (S.freezes || 0) + ' Streak Freeze' + ((S.freezes || 0) === 1 ? '' : 's') + ' available · earn +1 every level up</p></section>';
+    let html = '<header class="top"><div><p class="eyebrow">Keep the fire burning</p><h1 class="title">Progress</h1></div>' +
+      '<div class="freeze-chip" title="Streak Freezes">❄️ ' + (S.freezes || 0) + '</div></header>';
 
-    html += '<section class="grid2"><div class="card stat"><p class="eyebrow">Streak</p><p class="big">' + st + '<small> ' + (st === 1 ? 'day' : 'days') + '</small></p><p class="muted small">Best: ' + t.best + '</p></div>' +
-      '<div class="card stat"><p class="eyebrow">Workouts</p><p class="big">' + t.total + '</p><p class="muted small">' + fmtNum(t.min) + ' min · ' + fmtNum(t.kcal) + ' kcal</p></div></section>';
+    html += '<div class="seg3 prog-tabs">' +
+      '<button class="' + (progTab === 'overview' ? 'on' : '') + '" data-action="progTab" data-v="overview">' + L('Overview', 'Bilan') + '</button>' +
+      '<button class="' + (progTab === 'body' ? 'on' : '') + '" data-action="progTab" data-v="body">' + L('Body', 'Corps') + '</button>' +
+      '<button class="' + (progTab === 'history' ? 'on' : '') + '" data-action="progTab" data-v="history">' + L('History', 'Historique') + '</button>' +
+      '</div>';
 
-    html += '<section class="card stat" style="margin-bottom:12px"><p class="eyebrow">Last 5 weeks</p>' + heatmap() + '</section>';
+    if (progTab === 'overview') {
+      // Unified Rank + Telemetry KPI Hero Card
+      html += '<section class="card stat prog-hero"><div class="xp-head" style="margin-bottom:8px"><span class="xp-rank">' + rk.cur.icon + ' <b>' + rk.cur.name + '</b></span>' +
+        '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
+        '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div>' +
+        '<div class="prog-kpis">' +
+        '<div><span class="eyebrow">Streak</span><b>' + st + '<small> ' + (st === 1 ? 'day' : 'days') + '</small></b><span class="muted small">Best: ' + t.best + '</span></div>' +
+        '<div><span class="eyebrow">Workouts</span><b>' + t.total + '</b><span class="muted small">' + fmtNum(t.min) + ' min</span></div>' +
+        '<div><span class="eyebrow">Burned</span><b>' + fmtNum(t.kcal) + '</b><span class="muted small">kcal</span></div>' +
+        '</div></section>';
 
-    html += '<section class="card stat" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><p class="eyebrow">Weight</p><p class="big">' + (+cur).toFixed(1) + '<small> kg</small></p></div>' +
-      '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + (diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg</p><p class="muted small">' + (S.profile.goalWeight ? (toGoal > 0 ? toGoal.toFixed(1) + ' kg to goal' : 'Goal reached 🎉') : '') + '</p></div></div>' +
-      weightChart() +
-      '<div class="weight-log"><input class="input" id="wt-input" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="Today\'s weight (kg)" value=""><button class="btn btn-accent" data-action="logWeight">Log</button></div></section>';
+      html += '<section class="card stat" style="margin-bottom:14px"><p class="eyebrow">Last 5 weeks</p>' + heatmap() + '</section>';
 
-    // Body Measurements (cm)
-    html += '<section class="card stat" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><p class="eyebrow">Body measurements</p><p class="muted small">' + (latestM ? 'Last: ' + latestM.date : 'Track fat loss & muscle gain') + '</p></div>' +
-      '<button class="btn btn-soft btn-sm" data-action="openMeas">' + I.plus + 'Log</button></div>' +
-      '<div class="meas-grid">' + mBox('Waist', 'waist', true) + mBox('Chest', 'chest', false) + mBox('Arms', 'arms', false) + mBox('Thighs', 'thighs', false) + '</div></section>';
+      html += '<h2 class="section-title">Advanced stats</h2>' + advancedStats();
 
-    html += advancedStats();
-    html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
-      BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : '') + '"><div class="em">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
+      html += '<h2 class="section-title">Badges <small>' + BADGES.filter((b) => b.test(t)).length + '/' + BADGES.length + '</small></h2><div class="badges">' +
+        BADGES.map((b) => '<div class="card badge ' + (b.test(t) ? 'got' : '') + '"><div class="em">' + b.icon + '</div><b>' + b.name + '</b><span>' + b.desc + '</span></div>').join('') + '</div>';
+    } else if (progTab === 'body') {
+      html += '<section class="card stat" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><p class="eyebrow">Weight</p><p class="big">' + (+cur).toFixed(1) + '<small> kg</small></p></div>' +
+        '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + (diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg</p><p class="muted small">' + (S.profile.goalWeight ? (toGoal > 0 ? toGoal.toFixed(1) + ' kg to goal' : 'Goal reached 🎉') : '') + '</p></div></div>' +
+        weightChart() +
+        '<div class="weight-log"><input class="input" id="wt-input" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="Today\'s weight (kg)" value=""><button class="btn btn-accent" data-action="logWeight">Log</button></div></section>';
 
-    html += '<h2 class="section-title">History</h2>';
-    if (!S.history.length) {
-      html += '<div class="card empty">Your finished workouts will show up here.<br>Go crush your first one 💪</div>';
+      html += '<section class="card stat"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><p class="eyebrow">Body measurements</p><p class="muted small">' + (latestM ? 'Last: ' + latestM.date : 'Track fat loss & muscle gain') + '</p></div>' +
+        '<button class="btn btn-soft btn-sm" data-action="openMeas">' + I.plus + 'Log</button></div>' +
+        '<div class="meas-grid">' + mBox('Waist', 'waist', true) + mBox('Chest', 'chest', false) + mBox('Arms', 'arms', false) + mBox('Thighs', 'thighs', false) + '</div></section>';
     } else {
-      html += '<div class="hist">' + S.history.slice(0, 30).map((h) => {
-        const d = new Date(h.date);
-        return '<div class="card hist-item"><div class="hist-em">' + (h.feeling != null ? FEEL[h.feeling].e : '✅') + '</div><div class="hist-body"><b><i class="place-dot" style="background:var(--' + h.place + ')"></i>' + esc(h.name) + '</b>' +
-          '<span>' + d.toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + mmss(h.duration) + ' · ' + h.kcal + ' kcal</span></div>' +
-          '<button class="icon-btn sm" data-action="delHist" data-id="' + h.id + '" aria-label="Delete">' + I.trash + '</button></div>';
-      }).join('') + '</div>';
+      if (!S.history.length) {
+        html += '<div class="card empty">Your finished workouts will show up here.<br>Go crush your first one 💪</div>';
+      } else {
+        html += '<div class="hist">' + S.history.slice(0, 30).map((h) => {
+          const d = new Date(h.date);
+          return '<div class="card hist-item"><div class="hist-em">' + (h.feeling != null ? FEEL[h.feeling].e : '✅') + '</div><div class="hist-body"><b><i class="place-dot" style="background:var(--' + h.place + ')"></i>' + esc(h.name) + '</b>' +
+            '<span>' + d.toLocaleDateString(LOC, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + mmss(h.duration) + ' · ' + h.kcal + ' kcal</span></div>' +
+            '<button class="icon-btn sm" data-action="delHist" data-id="' + h.id + '" aria-label="Delete">' + I.trash + '</button></div>';
+        }).join('') + '</div>';
+      }
     }
     return html;
   }
@@ -997,7 +1009,7 @@
       '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
     html += '<section class="card settings-card pad" style="margin-top:12px"><p class="eyebrow">Install on your phone</p><p class="small muted" style="margin-top:6px">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
-    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.11 · built for Nathan · 2027</p>';
+    html += '<p class="muted small" style="text-align:center;margin-top:20px">My Health Sport v3.12 · built for Nathan · 2027</p>';
     return html;
   }
 
@@ -2420,6 +2432,12 @@
     },
 
     // progress
+    progTab: (el) => {
+      if (progTab === el.dataset.v) return;
+      if (window.SFX) window.SFX.tap();
+      progTab = el.dataset.v;
+      render(true);
+    },
     logWeight: () => {
       const v = parseFloat($('#wt-input').value);
       if (!v || v < 30 || v > 250) { toast('Enter a valid weight'); return; }
