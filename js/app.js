@@ -769,23 +769,27 @@
         return '<button class="plan-day ' + (idx === td ? 'today ' : '') + (hasW ? 'has' : v === 'rest' ? 'rest' : '') + '" data-action="openPlan"><span>' + d + '</span><i>' + (hasW ? '●' : v === 'rest' ? I.moon : '—') + '</i></button>';
       }).join('') + '</div></section>';
 
-    // Square Hub Tiles -> dedicated full-screen pages (2 in Guided, 3 in Pro)
+    const isGym = S.place === 'gym';
     const pr = (S.program && window.PROGRAMS) ? window.PROGRAMS.progress(S.program, S.customPrograms) : null;
-    const progSub = pr ? (pr.pct + '% · ' + L('Wk ', 'Sem. ') + pr.week) : ((window.PROGRAMS ? window.PROGRAMS.all(S.customPrograms).length : 0) + ' ' + L('plans', 'plans'));
-    const totalCh = window.BONUS ? window.BONUS.CHALLENGES.length : 0;
-    const doneCh = window.BONUS ? window.BONUS.CHALLENGES.filter((ch) => S.challenges && S.challenges[ch.id]).length : 0;
+    const placeProgs = window.PROGRAMS ? window.PROGRAMS.all(S.customPrograms).filter((pg) => pg.place === 'both' || pg.place === S.place).length : 0;
+    const progSub = pr ? (pr.pct + '% · ' + L('Wk ', 'Sem. ') + pr.week) : (placeProgs + ' ' + L('plans', 'plans'));
+    const placeChList = window.BONUS ? window.BONUS.CHALLENGES.filter((ch) => !ch.place || ch.place === 'both' || ch.place === S.place) : [];
+    const totalCh = placeChList.length;
+    const doneCh = placeChList.filter((ch) => S.challenges && S.challenges[ch.id]).length;
     const chSub = doneCh > 0 ? (doneCh + '/' + totalCh + ' ' + L('done', 'faits')) : (totalCh + ' ' + L('flash', 'flash'));
     const mCount = SCI ? SCI.MACHINES.length : 5;
-    html += '<div class="hub-grid ' + (isPro ? 'is-2x2' : 'is-3') + '">' +
+    const tileCount = 2 + (isGym ? 1 : 0) + (isPro ? 1 : 0);
+    const gridCls = tileCount === 4 ? 'is-2x2' : tileCount === 3 ? 'is-3' : 'is-2';
+    html += '<div class="hub-grid ' + gridCls + '">' +
       '<button type="button" class="card hub-tile" data-action="openProgramsPage">' +
         '<span class="hub-ic">' + I.award + '</span>' +
         '<div class="hub-txt"><b>' + L('Programs', 'Programmes') + '</b><small>' + esc(progSub) + '</small></div></button>' +
       '<button type="button" class="card hub-tile" data-action="openChallengesPage">' +
         '<span class="hub-ic">' + I.trophy + '</span>' +
         '<div class="hub-txt"><b>' + L('Challenges', 'Défis') + '</b><small>' + esc(chSub) + '</small></div></button>' +
-      '<button type="button" class="card hub-tile" data-action="openMachinesPage">' +
+      (isGym ? '<button type="button" class="card hub-tile" data-action="openMachinesPage">' +
         '<span class="hub-ic">' + I.gauge + '</span>' +
-        '<div class="hub-txt"><b>' + L('Machines', 'Machines') + '</b><small>' + mCount + ' cardio</small></div></button>' +
+        '<div class="hub-txt"><b>' + L('Machines', 'Machines') + '</b><small>' + mCount + ' cardio</small></div></button>' : '') +
       (isPro ? '<button type="button" class="card hub-tile" data-action="openTimersPage">' +
         '<span class="hub-ic">' + I.timer + '</span>' +
         '<div class="hub-txt"><b>' + L('Timers', 'Chronos') + '</b><small>Tabata · EMOM</small></div></button>' : '') +
@@ -3503,7 +3507,7 @@
   /* ================= actions ================= */
   const A = {
     tab: (el) => { if (window.SFX) window.SFX.tap(); S.tab = el.dataset.tab; save(); render(); if (S.tab !== 'today') armExitGuard(); },
-    place: (el) => { if (S.place === el.dataset.v) return; if (window.SFX) window.SFX.tap(); S.place = el.dataset.v; save(); render(true); },
+    place: (el) => { if (S.place === el.dataset.v) return; if (window.SFX) window.SFX.tap(); S.place = el.dataset.v; progPlaceFilter = null; chPlaceFilter = null; save(); render(true); },
     start: (el) => startWorkout(el.dataset.id),
     edit: (el) => openEditor(el.dataset.id),
     newWorkout: () => openEditor(null),
