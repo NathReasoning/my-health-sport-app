@@ -926,9 +926,23 @@
     if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
   }
 
-  /* ================= layers ================= */
+  /* ================= layers & back-button navigation ================= */
+  const layerStack = [];
+  let popBypass = 0;
+  let exitArmedUntil = 0;
+  let exitGuardTimer = null;
+
+  function armExitGuard() {
+    try {
+      if (!history.state || !history.state.mhs) {
+        history.pushState({ mhs: 'guard' }, '');
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   function openLayer(name, html, sheet) {
     let l = $('.layer-' + name);
+    const isNew = !l;
     if (!l) {
       l = document.createElement('div');
       l.className = 'layer layer-' + name + (sheet ? ' sheet' : '');
@@ -938,9 +952,15 @@
     l.innerHTML = html;
     mountFigures(l);
     document.body.style.overflow = 'hidden';
+    if (isNew && name !== 'onb') {
+      if (layerStack.indexOf(name) < 0) layerStack.push(name);
+      try { history.pushState({ mhs: 'layer', name }, ''); } catch (e) { /* ignore */ }
+    }
     return l;
   }
-  function closeLayer(name) {
+  function closeLayer(name, fromPop) {
+    const idx = layerStack.lastIndexOf(name);
+    if (idx >= 0) layerStack.splice(idx, 1);
     const l = $('.layer-' + name);
     if (!l) return;
     l.classList.remove('open');
@@ -948,6 +968,14 @@
       l.remove();
       if (!$('#layers').children.length) document.body.style.overflow = '';
     }, 380);
+    if (!fromPop && name !== 'onb') {
+      try {
+        if (history.state && history.state.mhs === 'layer' && history.state.name === name) {
+          popBypass++;
+          history.back();
+        }
+      } catch (e) { /* ignore */ }
+    }
   }
 
   /* ================= exercise info sheet ================= */
@@ -1608,13 +1636,14 @@
     }
   }
 
-  function closePlayer() {
+  function closePlayer(fromPop) {
     clearInterval(plTimer);
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     if (window.MUSIC) { window.MUSIC.stopViz(); window.MUSIC.stop(); }
     releaseWake();
     PL = null;
-    closeLayer('player');
+    if ($('.layer-music')) closeLayer('music', fromPop);
+    closeLayer('player', fromPop);
     render();
   }
 
@@ -1911,6 +1940,7 @@
       save();
       initAudio();
       closeLayer('onb');
+      armExitGuard();
       render();
       setTimeout(() => speak(L('Welcome, ' + S.profile.name + '! Let\'s get to work.', 'Bienvenue ' + S.profile.name + ' ! On y va.'), LANG, false), 300);
     }
@@ -1982,10 +2012,44 @@
     save();
   });
 
+  window.addEventListener('popstate', () => {
+    if (popBypass > 0) { popBypass--; return; }
+    if (!S.onboarded) return;
+    if (layerStack.length) {
+      const top = layerStack[layerStack.length - 1];
+      if (top === 'player') {
+        if (PL && !PL.done && PL.elapsed > 5 && !confirm(L('End this workout? It won\'t be saved.', 'Arrêter la séance ? Elle ne sera pas enregistrée.'))) {
+          try { history.pushState({ mhs: 'layer', name: 'player' }, ''); } catch (e) { /* ignore */ }
+          return;
+        }
+        closePlayer(true);
+      } else {
+        closeLayer(top, true);
+      }
+      return;
+    }
+    if (S.tab !== 'today') {
+      S.tab = 'today';
+      save();
+      render();
+      armExitGuard();
+      return;
+    }
+    const now = Date.now();
+    if (now < exitArmedUntil) return;
+    exitArmedUntil = now + 2200;
+    toast('Press back again to exit');
+    clearTimeout(exitGuardTimer);
+    exitGuardTimer = setTimeout(() => {
+      if (!layerStack.length && S.onboarded) armExitGuard();
+    }, 2300);
+  });
+
   /* ================= boot ================= */
   document.body.dataset.place = S.place;
   document.body.dataset.theme = S.settings.theme || 'default';
   window.I18N.start();
+  if (S.onboarded) armExitGuard();
   if (window.MUSIC) {
     window.MUSIC.setVolume(S.settings.musicVol);
     window.MUSIC.onChange((st) => {
