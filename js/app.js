@@ -3932,12 +3932,15 @@
     const modeBadge = isCloud
       ? '<span class="sai-beta is-cloud">Cloud</span>'
       : '<span class="sai-beta">' + L('Local', 'Local') + '</span>';
+    const liveSub = saiTyping
+      ? L('Spark is thinking…', 'Spark réfléchit…')
+      : (isCloud ? L('Gemini Coach · Online', 'Coach Gemini · En ligne') : L('Hybrid Coach · Offline', 'Coach hybride · Hors-ligne'));
 
     const html = '<div class="sai-shell">' +
       '<header class="sai-head">' +
         '<button type="button" class="icon-btn" data-action="closeSparkAI" aria-label="' + L('Back', 'Retour') + '">' + I.back + '</button>' +
         '<div class="sai-head-id"><div class="sai-head-av">' + mascotSVG(mood) + '</div>' +
-          '<div class="sai-head-txt"><b>Spark IA ' + modeBadge + '</b><small>' + esc(saiListening ? L('Listening… speak now', 'Écoute en cours… parle maintenant') : subTxt) + '</small></div></div>' +
+          '<div class="sai-head-txt"><b>Spark IA ' + modeBadge + '</b><small>' + esc(saiListening ? L('Listening… speak now', 'Écoute en cours… parle maintenant') : liveSub) + '</small></div></div>' +
         '<div class="sai-head-acts">' +
           '<button type="button" class="sai-act-toggle' + (saiDrawerOpen ? ' on' : '') + '" data-action="saiToggleActions">' + I.boltDt + '<span>' + L('Actions', 'Actions') + '</span></button>' +
           (S.sparkChat.length ? '<button type="button" class="icon-btn sm" data-action="saiClearChat" aria-label="' + L('Clear chat', 'Vider le chat') + '">' + I.trash + '</button>' : '') +
@@ -3955,7 +3958,7 @@
       '<div class="sai-suggest" id="sai-suggest" hidden></div>' +
       '<div class="sai-composer">' +
         '<button type="button" class="sai-comp-bolt' + (saiDrawerOpen ? ' on' : '') + '" data-action="saiToggleActions" aria-label="' + L('Prebuilt actions', 'Actions préfaites') + '">' + I.boltDt + '</button>' +
-        '<input id="sai-input" type="text" autocomplete="off" value="' + esc(prevVal) + '" placeholder="' + L('Ask Spark or type an action…', 'Parle à Spark ou tape une action…') + '" />' +
+        '<input id="sai-input" type="text" autocomplete="off" value="' + esc(prevVal) + '" placeholder="' + L('Ask Spark…', 'Parle à Spark…') + '" />' +
         '<button type="button" id="sai-mic-btn" class="sai-mic' + (saiListening ? ' is-live' : '') + '" data-action="saiMic" aria-label="' + L('Voice input', 'Dictée vocale') + '">' + I.mic + '</button>' +
         '<button type="button" id="sai-send-btn" class="sai-send' + (prevVal.trim() ? ' ready' : '') + '" data-action="saiSend" aria-label="' + L('Send', 'Envoyer') + '">' + I.send + '</button>' +
       '</div>' +
