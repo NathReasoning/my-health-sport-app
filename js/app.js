@@ -45,7 +45,7 @@
       tab: 'today',
       place: 'home',
       profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
-      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '', devHash: '' },
+      settings: { voice: true, voiceMode: 'ai', lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '', devHash: '' },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -495,15 +495,18 @@
     return list.slice().sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang))[0];
   }
 
+  let speechSeq = 0;
+
   function cancelSpeech() {
+    speechSeq++;
     try {
+      if (window.SPARK_AI && typeof window.SPARK_AI.stopAudio === 'function') window.SPARK_AI.stopAudio();
       if (window.NATIVE && typeof window.NATIVE.stopSpeak === 'function' && window.NATIVE.stopSpeak()) return;
       if ('speechSynthesis' in window) speechSynthesis.cancel();
     } catch (e) { /* ignore */ }
   }
 
-  function speak(text, lang, force) {
-    if (!S.settings.voice && !force) return;
+  function speakDevice(text, lang) {
     if (window.NATIVE && typeof window.NATIVE.hasTTS === 'function' && window.NATIVE.hasTTS()) {
       window.NATIVE.speak(
         text,
@@ -527,6 +530,41 @@
       u.onend = u.onerror = () => { if (window.MUSIC) window.MUSIC.duck(false); };
       speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
+  }
+
+  function speak(text, lang, force) {
+    if (!S.settings.voice && !force) return;
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    cancelSpeech();
+    const mySeq = speechSeq;
+    const useAI = S.settings.voiceMode !== 'device'
+      && window.SPARK_AI
+      && typeof window.SPARK_AI.synthesizeAsync === 'function'
+      && window.SPARK_AI.isCloudReady()
+      && (typeof navigator === 'undefined' || navigator.onLine !== false);
+    if (useAI) {
+      window.SPARK_AI.synthesizeAsync(clean, lang, S.settings.coachStyle || 'friendly')
+        .then((clip) => {
+          if (mySeq !== speechSeq) return;
+          if (clip && clip.audio) {
+            window.SPARK_AI.playAudioBase64(
+              clip.audio,
+              clip.mimeType,
+              S.settings.rate || 1,
+              () => { if (window.MUSIC) window.MUSIC.duck(true); },
+              () => { if (window.MUSIC) window.MUSIC.duck(false); }
+            );
+          } else {
+            speakDevice(clean, lang);
+          }
+        })
+        .catch(() => {
+          if (mySeq === speechSeq) speakDevice(clean, lang);
+        });
+      return;
+    }
+    speakDevice(clean, lang);
   }
 
   function say(key, vars) {
@@ -1232,16 +1270,29 @@
   }
 
   function voicePicker() {
+    const aiOn = S.settings.voiceMode !== 'device';
+    const cloudReady = !!(window.SPARK_AI && window.SPARK_AI.isCloudReady());
+    let head = '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Voice engine', 'Moteur vocal') + '</b>' +
+      '<span>' + (aiOn
+        ? (cloudReady
+            ? L('Studio IA active (Gemini neural voice). Adapts to Spark personality, with automatic offline fallback.', 'Studio IA actif (voix neurale Gemini). S’adapte à la personnalité de Spark, avec repli hors-ligne automatique.')
+            : L('Studio IA selected — connects automatically when Cloud is active (falls back to device voice offline).', 'Studio IA sélectionné — s’active dès que le Cloud est connecté (repli automatique sur la voix système hors-ligne).'))
+        : L('Device voice active (100% offline, instant, zero data usage).', 'Voix système active (100 % hors-ligne, instantanée, sans données).')) + '</span></div>' +
+      '<div class="seg small ' + (!aiOn ? 'is-right' : '') + '">' +
+        '<button type="button" class="' + (aiOn ? 'on' : '') + '" data-action="voiceMode" data-v="ai">' + I.sparkles + L('Studio IA', 'Studio IA') + '</button>' +
+        '<button type="button" class="' + (!aiOn ? 'on' : '') + '" data-action="voiceMode" data-v="device">' + L('System · Offline', 'Système · Hors-ligne') + '</button>' +
+        '<i class="seg-thumb"></i>' +
+      '</div></div>';
     if (window.NATIVE && typeof window.NATIVE.hasTTS === 'function' && window.NATIVE.hasTTS()) {
-      return '<div class="toggle-row" style="display:block"><b>' + L('Coach voice', 'Voix du coach') + '</b>' +
-        '<span>' + L('Native Android voice active (Google Speech Services). You can download enhanced voices in Android Settings → Language → Text-to-speech.', 'Voix native Android active (Google Speech Services). Tu peux télécharger des voix améliorées dans Réglages Android → Synthèse vocale.') + '</span></div>';
+      return head + '<div class="toggle-row" style="display:block"><b>' + L('Device fallback voice', 'Voix de secours Android') + '</b>' +
+        '<span>' + L('Native Android voice ready (Google Speech Services) for offline workouts.', 'Voix native Android prête (Google Speech Services) pour les séances hors-ligne.') + '</span></div>';
     }
     const list = voicesFor(LANG).slice().sort((a, b) => voiceScore(b, LANG) - voiceScore(a, LANG));
     const cur = S.settings.voiceName;
-    let html = '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Coach voice</b><span>' +
-      (list.length ? 'Pick the most natural voice on your phone. Download "Enhanced" or "Premium" voices in your phone settings for even better quality.' : 'No voice found for this language on this device.') + '</span></div>';
+    let html = head + '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Device fallback voice', 'Voix de secours appareil') + '</b><span>' +
+      (list.length ? L('Used when offline or in System mode. Pick the most natural voice on your device.', 'Utilisée hors-ligne ou en mode Système. Choisis la voix la plus naturelle.') : L('No voice found for this language on this device.', 'Aucune voix trouvée pour cette langue sur cet appareil.')) + '</span></div>';
     if (list.length) {
-      html += '<select class="input" data-bind="settings.voiceName"><option value="">Automatic (best available)</option>' +
+      html += '<select class="input" data-bind="settings.voiceName"><option value="">' + L('Automatic (best available)', 'Automatique (meilleure disponible)') + '</option>' +
         list.map((v) => '<option value="' + esc(v.name) + '"' + (v.name === cur ? ' selected' : '') + '>' + esc(v.name.replace(/^(Microsoft|Google)\s+/i, '$1 ')) + ' · ' + esc(v.lang) + '</option>').join('') + '</select>';
     }
     return html + '</div>';
@@ -1464,7 +1515,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.4 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.5 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -4388,6 +4439,13 @@
     ptFinish: () => finishProTimer(),
     ptClose: () => closeProTimer(),
     coachStyle: (el) => { if (window.SFX) window.SFX.tap(); S.settings.coachStyle = el.dataset.v; save(); render(true); toast('Spark updated ✨'); },
+    voiceMode: (el) => {
+      if (window.SFX) window.SFX.tap();
+      S.settings.voiceMode = el.dataset.v === 'device' ? 'device' : 'ai';
+      save();
+      render(true);
+      toast(S.settings.voiceMode === 'ai' ? L('Studio IA voice enabled ✨', 'Voix Studio IA activée ✨') : L('System offline voice enabled', 'Voix système hors-ligne activée'));
+    },
     water: (el) => {
       if (window.SFX) window.SFX.tap();
       const day = dk();
