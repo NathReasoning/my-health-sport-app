@@ -1369,11 +1369,12 @@ button.mascot-wrap:active { transform: scale(0.92); }
 
 /* ---------- V3.12: Pillar 4 — Screen Refinement & Visual Hierarchy ---------- */
 .hero { margin-bottom: 12px; }
-.hero-fig { position: relative; height: 218px; }
+.hero-fig { position: relative; height: 224px; padding-top: 38px; }
 .hero-tag {
   position: absolute;
-  top: 14px;
-  left: 16px;
+  top: 12px;
+  left: 14px;
+  max-width: calc(100% - 28px);
   z-index: 2;
   padding: 4px 10px;
   border-radius: 99px;
@@ -1386,6 +1387,9 @@ button.mascot-wrap:active { transform: scale(0.92); }
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hero-body { padding: 16px 20px 20px; }
 .hero-title { margin: 0 0 10px; }
@@ -2112,8 +2116,8 @@ button.mascot-wrap:active { transform: scale(0.92); }
   color: var(--text);
   transition: transform 0.16s var(--ease-spring), border-color 0.2s var(--ease);
 }
-.hub-grid.is-2 .hub-tile { aspect-ratio: 1 / 0.62; }
-.hub-grid.is-3 .hub-tile { aspect-ratio: 1 / 0.96; padding: 12px 10px; gap: 10px; }
+.hub-grid.is-2 .hub-tile { aspect-ratio: auto; min-height: 106px; }
+.hub-grid.is-3 .hub-tile { aspect-ratio: auto; min-height: 102px; padding: 12px 10px; gap: 8px; }
 .hub-tile:active { transform: scale(0.965); }
 
 .hub-ic {
@@ -2422,6 +2426,18 @@ button.mascot-wrap:active { transform: scale(0.92); }
 .sci-targets > div { display: grid; gap: 2px; min-width: 0; }
 .sci-targets span { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 .sci-targets b { font-family: var(--mono); font-size: 12.5px; color: var(--text); white-space: nowrap; }
+.sci-protein-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.sci-protein-row span { color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.sci-protein-row b { font-family: var(--mono); color: var(--text); font-weight: 700; white-space: nowrap; }
 
 .sci-water-rec {
   display: flex;
