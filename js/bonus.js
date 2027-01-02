@@ -24,7 +24,7 @@
       baseFatigue: { legs: 82, core: 18 },
       desc: {
         en: 'Break into sets at your pace. Heavy leg & glute load.',
-        fr: 'Découpe en séries à ton rythme. Grosse charge jambes & fessiers.'
+        fr: 'Découpez en séries à votre rythme. Grosse charge jambes & fessiers.'
       }
     },
     {
@@ -44,7 +44,7 @@
       baseFatigue: { chest: 80, arms: 58, shoulders: 46, core: 20 },
       desc: {
         en: 'Upper-body endurance blast. Rest anytime between sets.',
-        fr: 'Endurance haut du corps. Prends des pauses entre tes séries.'
+        fr: 'Endurance haut du corps. Prenez des pauses entre vos séries.'
       }
     },
     {
@@ -63,7 +63,7 @@
       baseFatigue: { core: 78, shoulders: 36, back: 24 },
       desc: {
         en: 'Cumulative hold timer — pause and resume as needed.',
-        fr: 'Chrono cumulatif — mets en pause et reprends quand tu veux.'
+        fr: 'Chrono cumulatif — mettez en pause et reprenez quand vous voulez.'
       }
     },
     {
@@ -123,7 +123,7 @@
       baseFatigue: { back: 72, legs: 68, arms: 42, core: 35 },
       desc: {
         en: 'Classic rowing benchmark. Track distance split by split.',
-        fr: 'Test classique sur rameur. Ajoute ta distance palier par palier.'
+        fr: 'Test classique sur rameur. Ajoutez votre distance palier par palier.'
       }
     },
     {
@@ -144,7 +144,7 @@
       baseFatigue: { legs: 80, core: 22 },
       desc: {
         en: 'Endurance benchmark on the treadmill at your own pace.',
-        fr: 'Test d’endurance sur tapis de course à ton rythme.'
+        fr: 'Test d’endurance sur tapis de course à votre rythme.'
       }
     },
     {
