@@ -418,7 +418,8 @@
   }
 
   function dominantZones(w, EX) {
-    var wz = workoutZones(w, EX) || {};
+    var res = workoutZones(w, EX);
+    var wz = (res && res.weights) ? res.weights : {};
     return Object.keys(wz)
       .filter(function (k) { return wz[k] >= 0.45; })
       .sort(function (a, b) { return wz[b] - wz[a]; })
@@ -458,8 +459,8 @@
       var zones = dominantZones(w, EX);
       var isFull = /full/.test(hay) || zones.length >= 3;
       var isHiit = intensity === 'high';
-      var isUpper = /upper|push|chest|arm|shoulder|haut/.test(hay);
-      var isLower = /lower|leg|pull|squat|glute|jambe/.test(hay);
+      var isUpper = /upper|push|pull|chest|back|arm|shoulder|haut|dos/.test(hay);
+      var isLower = /lower|leg|squat|glute|jambe/.test(hay);
 
       // 1. Recovery readiness (0..35 pts)
       var recPts = Math.round((analysis.score / 100) * 35);
@@ -628,6 +629,7 @@
     formatEta: formatEta,
     exerciseZones: exerciseZones,
     workoutZones: workoutZones,
+    dominantZones: dominantZones,
     computeWorkoutFatigue: computeWorkoutFatigue,
     compute: compute,
     analyzeWorkout: analyzeWorkout,
