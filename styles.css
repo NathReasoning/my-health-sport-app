@@ -3652,6 +3652,24 @@ body.fab-hidden .spark-fab {
 .auth-profile-row > div { min-width: 0; }
 .auth-profile-row b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* V5.5 Cloud Backup & Restore */
+.cloud-sync-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cloud-sync-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cloud-sync-row .btn {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
 
 
 
