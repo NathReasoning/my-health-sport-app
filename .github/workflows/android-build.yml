@@ -52,6 +52,10 @@ jobs:
             @capacitor/splash-screen@^7 \
             @capacitor/haptics@^7 \
             @capacitor/local-notifications@^7 \
+            @capacitor/filesystem@^7 \
+            @capacitor/share@^7 \
+            @capacitor/browser@^7 \
+            @capacitor-community/keep-awake@^7 \
             @capacitor-community/text-to-speech@^6
           npm install --no-audit --no-fund -D @capacitor/cli@^7
 
@@ -64,6 +68,25 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Ensure RECORD_AUDIO permission in AndroidManifest
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+          perms = [
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+          ]
+          missing = [perm for perm in perms if perm not in txt]
+          if missing:
+              txt = txt.replace("</manifest>", "    " + "\n    ".join(missing) + "\n</manifest>")
+              p.write_text(txt, encoding="utf-8")
+              print("Added permissions:", missing)
+          else:
+              print("Permissions already present")
+          PY
 
       - name: Generate Android icons & obsidian splash screens
         run: python scripts/generate-android-assets.py
