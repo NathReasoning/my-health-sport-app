@@ -240,6 +240,19 @@
         return false;
       }
     },
+    async shareText(title, text) {
+      if (!isNative || !plugins.Share || typeof plugins.Share.share !== 'function') return false;
+      try {
+        await plugins.Share.share({
+          title: String(title || 'My Health Sport'),
+          text: String(text || ''),
+          dialogTitle: String(title || 'My Health Sport'),
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
   };
 
   if (document.readyState === 'loading') {
