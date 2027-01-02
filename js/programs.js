@@ -7,9 +7,17 @@
       id: 'fit-4w', icon: '🌱', place: 'home', weeks: 4, perWeek: 3,
       level: { en: 'Beginner', fr: 'Débutant' },
       name: { en: '4-Week Reset', fr: 'Remise en forme 4 sem.' },
-      desc: { en: 'Low-impact home sessions to build stamina & rhythm.', fr: 'Séances maison sans saut pour reprendre le rythme en douceur.' },
-      schedule: { 0: 'home-lowimpact', 1: 'rest', 2: 'home-core', 3: 'rest', 4: 'home-lower', 5: 'rest', 6: 'rest' },
-      seq: ['home-lowimpact', 'home-core', 'home-lower']
+      desc: { en: 'Balanced full-body & low-impact home sessions to build rhythm safely.', fr: 'Séances maison complètes et sans saut pour reprendre le rythme en douceur.' },
+      schedule: { 0: 'home-beginner-full', 1: 'rest', 2: 'home-lowimpact', 3: 'rest', 4: 'home-lower', 5: 'rest', 6: 'rest' },
+      seq: ['home-beginner-full', 'home-lowimpact', 'home-lower']
+    },
+    {
+      id: 'home-muscle-6w', icon: '💪', place: 'home', weeks: 6, perWeek: 4,
+      level: { en: 'Intermediate', fr: 'Intermédiaire' },
+      name: { en: '6-Week Home Strength & Muscle', fr: 'Force & Muscle Maison 6 sem.' },
+      desc: { en: 'Balanced push/pull & unilateral lower-body progression at home.', fr: 'Progression équilibrée poussée/tirage et jambes unilatérales à la maison.' },
+      schedule: { 0: 'home-strength', 1: 'home-lower', 2: 'rest', 3: 'home-upper', 4: 'rest', 5: 'home-strength', 6: 'rest' },
+      seq: ['home-strength', 'home-lower', 'home-upper', 'home-strength']
     },
     {
       id: 'burn-4w', icon: '🔥', place: 'home', weeks: 4, perWeek: 4,
@@ -23,15 +31,15 @@
       id: 'muscle-6w', icon: '🏋️', place: 'gym', weeks: 6, perWeek: 4,
       level: { en: 'Intermediate', fr: 'Intermédiaire' },
       name: { en: '6-Week Muscle Builder', fr: 'Prise de muscle 6 sem.' },
-      desc: { en: 'Push / Pull / Legs + Full Body gym split.', fr: 'Programme salle Push / Pull / Jambes + Corps entier.' },
-      schedule: { 0: 'gym-push', 1: 'gym-pull', 2: 'rest', 3: 'gym-legs', 4: 'rest', 5: 'gym-full', 6: 'rest' },
-      seq: ['gym-push', 'gym-pull', 'gym-legs', 'gym-full']
+      desc: { en: 'Balanced Push / Pure Pull / Legs + Full Body gym split.', fr: 'Programme salle équilibré Push / Tirage / Jambes + Corps entier.' },
+      schedule: { 0: 'gym-push', 1: 'gym-pull-back', 2: 'rest', 3: 'gym-legs', 4: 'rest', 5: 'gym-full', 6: 'rest' },
+      seq: ['gym-push', 'gym-pull-back', 'gym-legs', 'gym-full']
     },
     {
       id: 'core-3w', icon: '⚡', place: 'both', weeks: 3, perWeek: 5,
       level: { en: 'All levels', fr: 'Tous niveaux' },
       name: { en: '21-Day Core Challenge', fr: 'Défi Gainage 21 jours' },
-      desc: { en: 'Quick daily core blasts to strengthen abs & back.', fr: 'Séances gainage rapides pour bétonner abdos et dos.' },
+      desc: { en: 'Quick daily core blasts to strengthen abs & back.', fr: 'Séances gainage rapides pour renforcer abdos et dos.' },
       schedule: { 0: 'home-core', 1: 'home-core', 2: 'rest', 3: 'home-core', 4: 'home-core', 5: 'home-core', 6: 'rest' },
       seq: ['home-core']
     },
@@ -39,9 +47,9 @@
       id: 'upper-lower-6w', icon: '💪', place: 'gym', weeks: 6, perWeek: 4,
       level: { en: 'Intermediate', fr: 'Intermédiaire' },
       name: { en: 'Upper / Lower Hypertrophy', fr: 'Hypertrophie Upper / Lower' },
-      desc: { en: 'Classic gym strength split balancing upper push/pull & lower volume.', fr: 'Split salle classique équilibrant volume haut du corps et jambes.' },
-      schedule: { 0: 'gym-push', 1: 'gym-legs', 2: 'rest', 3: 'gym-pull', 4: 'rest', 5: 'gym-full', 6: 'rest' },
-      seq: ['gym-push', 'gym-legs', 'gym-pull', 'gym-full']
+      desc: { en: 'True 4-day Upper / Lower split optimizing recovery & weekly volume.', fr: 'Vrai split Upper / Lower 4 jours optimisant récupération et volume hebdomadaire.' },
+      schedule: { 0: 'gym-upper', 1: 'gym-legs', 2: 'rest', 3: 'gym-upper', 4: 'rest', 5: 'gym-legs', 6: 'rest' },
+      seq: ['gym-upper', 'gym-legs', 'gym-upper', 'gym-legs']
     },
     {
       id: 'hybrid-cut-4w', icon: '🔥', place: 'gym', weeks: 4, perWeek: 4,
@@ -80,32 +88,33 @@
     var seq = Array.isArray(prog.seq) && prog.seq.length ? prog.seq : ['rest'];
     var nextWorkoutId = seq[completed % seq.length];
     var finished = completed >= total;
-    return { prog: prog, completed: completed, total: total, week: week, pct: pct, nextWorkoutId: nextWorkoutId, finished: finished };
+    var isDeloadWeek = prog.weeks >= 6 && week === prog.weeks;
+    return { prog: prog, completed: completed, total: total, week: week, pct: pct, nextWorkoutId: nextWorkoutId, finished: finished, isDeloadWeek: isDeloadWeek };
   }
 
   function suggestProgression(workout, feelingIdx, lang, EX) {
     if (!workout || workout.kind || !workout.items || !workout.items.length) return null;
     var fr = lang === 'fr';
     if (feelingIdx === 3 || feelingIdx === 4) {
-      var hasWeight = workout.items.some(function (it) { return (it.kg || 0) > 0; });
-      var hasReps = workout.items.some(function (it) { return !(it.kg > 0) && it.type === 'reps'; });
+      var hasWeightedReps = workout.items.some(function (it) { return (it.kg || 0) > 0 && it.type === 'reps'; });
+      var hasBwReps = workout.items.some(function (it) { return !(it.kg > 0) && it.type === 'reps'; });
       var hasTime = workout.items.some(function (it) { return !(it.kg > 0) && it.type === 'time'; });
       var parts = [];
-      if (hasWeight) parts.push('+2,5 kg'.replace(',', fr ? ',' : '.'));
-      if (hasReps) parts.push('+2 reps');
+      if (hasWeightedReps) parts.push(fr ? '+2 reps ou +1–2,5 kg' : '+2 reps or +1–2.5 kg');
+      if (hasBwReps) parts.push('+2 reps');
       if (hasTime) parts.push('+5 s');
       if (!parts.length) return null;
       return {
         dir: 'up',
-        title: fr ? 'Prêt à monter d\'un cran ?' : 'Ready to level up?',
-        summary: (fr ? 'Prochaine séance : ' : 'Next session: ') + parts.join(' · ')
+        title: fr ? 'Prêt à progresser en sécurité ?' : 'Ready to progress safely?',
+        summary: (fr ? 'Double progression : ' : 'Double progression: ') + parts.join(' · ')
       };
     }
     if (feelingIdx === 0) {
       return {
         dir: 'ease',
         title: fr ? 'Mieux récupérer la prochaine fois ?' : 'Recover better next time?',
-        summary: fr ? 'Prochaine séance : +10 s de repos' : 'Next session: +10s rest per exercise'
+        summary: fr ? 'Prochaine séance : +10 s de repos par exercice' : 'Next session: +10s rest per exercise'
       };
     }
     return null;
@@ -115,8 +124,15 @@
     if (!workout || !workout.items || !workout.items.length) return false;
     if (dir === 'up') {
       workout.items.forEach(function (it) {
-        if ((it.kg || 0) > 0) {
-          it.kg = Math.min(300, Math.round((it.kg + 2.5) * 10) / 10);
+        if ((it.kg || 0) > 0 && it.type === 'reps') {
+          var curReps = it.value || 10;
+          if (curReps < 12) {
+            it.value = Math.min(12, curReps + 2);
+          } else {
+            var step = it.kg <= 10 ? 1 : it.kg <= 35 ? 2 : 2.5;
+            it.kg = Math.min(300, Math.round((it.kg + step) * 10) / 10);
+            it.value = 8;
+          }
         } else if (it.type === 'reps') {
           it.value = Math.min(50, (it.value || 10) + 2);
         } else {
