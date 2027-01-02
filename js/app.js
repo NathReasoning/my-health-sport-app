@@ -1427,9 +1427,9 @@
       html += '<h2 class="section-title">' + L('Language, Units & Reminders', 'Langue, Unités & Rappels') + '</h2><section class="card settings-card">' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div>' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Units', 'Unités') + '</b><span>' + L('Stored in metric internally, displayed in your system', 'Stockées en métrique, affichées selon ton choix') + '</span></div>' + unitsSeg() + '</div>' +
-        '<div class="toggle-row" style="display:grid;gap:10px"><label class="field" style="margin:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
-        '<div class="row2"><button class="btn btn-soft" data-action="enableNotif">' + I.bell + L('Enable notifications', 'Activer les notifications') + '</button>' +
-        '<button class="btn btn-soft" data-action="testNotif">' + I.sparkles + L('Test alert', 'Tester') + '</button></div></div></section>';
+        '<div class="toggle-row" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px"><label class="field" style="margin:0;min-width:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
+        '<button class="btn btn-soft wide" data-action="enableNotif">' + I.bell + L('Enable notifications', 'Activer les notifications') + '</button>' +
+        '<button class="btn btn-soft wide" data-action="testNotif">' + I.sparkles + L('Test notification', 'Tester la notification') + '</button></div></section>';
     } else {
       // Other: Appearance & Spark, Data & Backup, Install, About
       html += '<h2 class="section-title">Themes & Spark</h2><section class="card settings-card">' +
