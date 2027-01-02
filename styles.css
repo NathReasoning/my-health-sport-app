@@ -786,7 +786,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   font-family: var(--mono); font-variant-numeric: tabular-nums lining-nums;
 }
 
-.coach-card { padding: 16px; margin-bottom: 14px; }
+.coach-card { padding: 13px 14px; margin-bottom: 10px; }
 .coach-top { display: flex; align-items: center; gap: 14px; }
 .mascot-wrap {
   width: 62px; height: 62px; flex: none;
@@ -1369,7 +1369,7 @@ button.mascot-wrap:active { transform: scale(0.92); }
 
 /* ---------- V3.12: Pillar 4 — Screen Refinement & Visual Hierarchy ---------- */
 .hero { margin-bottom: 12px; }
-.hero-fig { position: relative; height: 224px; padding-top: 38px; }
+.hero-fig { position: relative; height: 196px; padding-top: 34px; }
 .hero-tag {
   position: absolute;
   top: 12px;
@@ -3763,10 +3763,10 @@ body.fab-hidden .spark-fab {
   color: var(--text);
 }
 .chk-pill:active { transform: scale(0.95); }
-@media (max-width: 375px) {
+@media (max-width: 430px) {
   .checkin-bar { flex-wrap: wrap; gap: 6px; }
-  .checkin-pills { width: 100%; justify-content: space-between; }
-  .chk-pill { flex: 1; justify-content: center; padding: 5px 6px; }
+  .checkin-pills { width: 100%; min-width: 0; justify-content: space-between; gap: 6px; }
+  .chk-pill { flex: 1; min-width: 0; justify-content: center; padding: 6px 6px; }
 }
 
 .pl-phase-acts {
@@ -3853,6 +3853,36 @@ body.fab-hidden .spark-fab {
   color: var(--muted);
   font-weight: 600;
 }
+
+/* V6.0: Unified Readiness Card & Accessibility */
+.readiness-card {
+  padding: 0;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.rec-strip.is-embedded {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.checkin-bar.is-embedded {
+  margin: 0;
+  padding: 9px 14px 11px;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.015);
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.layer:focus { outline: none; }
 
 
 
