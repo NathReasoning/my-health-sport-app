@@ -815,14 +815,27 @@
       if (timer) clearTimeout(timer);
       if (!res.ok) {
         var errMsg = 'HTTP ' + res.status;
+        var ej = null;
         try {
-          var ej = await res.json();
+          ej = await res.json();
           var d = (ej && (ej.detail || ej.error)) ? String(ej.detail || ej.error) : '';
           if (d) {
             var jm = d.match(/"message"\s*:\s*"([^"]+)"/);
             errMsg += ' · ' + (jm ? jm[1] : d).slice(0, 140);
           }
         } catch (parseErr) { /* ignore */ }
+        if ((res.status === 402 || res.status === 429) && ej && ej.reply) {
+          return {
+            source: 'cloud',
+            quotaBlocked: true,
+            code: ej.code || (res.status === 402 ? 'trial_exhausted' : 'daily_limit'),
+            trialRemaining: typeof ej.trialRemaining === 'number' ? ej.trialRemaining : 0,
+            mood: ej.mood || 'comeback',
+            reply: String(ej.reply),
+            action: null,
+            suggestions: Array.isArray(ej.suggestions) ? ej.suggestions.slice(0, 3) : null
+          };
+        }
         var httpErr = new Error(errMsg);
         httpErr.isCloudMsg = true;
         throw httpErr;
@@ -834,7 +847,8 @@
         mood: data.mood || 'happy',
         reply: String(data.reply),
         action: sanitizeCloudAction(data.action, input, ctx),
-        suggestions: Array.isArray(data.suggestions) ? data.suggestions.slice(0, 3) : null
+        suggestions: Array.isArray(data.suggestions) ? data.suggestions.slice(0, 3) : null,
+        trialRemaining: typeof data.trialRemaining === 'number' ? data.trialRemaining : undefined
       };
     } catch (e) {
       if (timer) clearTimeout(timer);
