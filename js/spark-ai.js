@@ -862,6 +862,7 @@
   // V4.5 Neural TTS client + in-memory cache (saves repeated cues like countdowns & "Rest")
   var ttsCache = typeof Map !== 'undefined' ? new Map() : null;
   var activeAudio = null;
+  var lastTtsError = '';
   var TTS_CACHE_MAX = 40;
 
   function stopAudio() {
@@ -939,9 +940,25 @@
         })
       });
       if (timer) clearTimeout(timer);
-      if (!res.ok) return null;
+      if (!res.ok) {
+        var detail = 'HTTP ' + res.status;
+        try {
+          var ej = await res.json();
+          var d = (ej && (ej.detail || ej.error)) ? String(ej.detail || ej.error) : '';
+          if (d) {
+            var jm = d.match(/"message"\s*:\s*"([^"]+)"/);
+            detail += ' · ' + (jm ? jm[1] : d).slice(0, 110);
+          }
+        } catch (pe) { /* ignore */ }
+        lastTtsError = detail;
+        return null;
+      }
       var data = await res.json();
-      if (!data || !data.audio) return null;
+      if (!data || !data.audio) {
+        lastTtsError = 'No audio returned';
+        return null;
+      }
+      lastTtsError = '';
       var item = { audio: String(data.audio), mimeType: String(data.mimeType || 'audio/wav'), voiceName: data.voiceName || '' };
       if (ttsCache) {
         if (ttsCache.size >= TTS_CACHE_MAX) {
@@ -953,6 +970,7 @@
       return item;
     } catch (e) {
       if (timer) clearTimeout(timer);
+      lastTtsError = e && e.name === 'AbortError' ? 'Timeout (10s)' : (e && e.message ? String(e.message).slice(0, 90) : 'Network error');
       return null;
     }
   }
@@ -1007,6 +1025,7 @@
     synthesizeAsync: synthesizeAsync,
     playAudioBase64: playAudioBase64,
     stopAudio: stopAudio,
+    getLastTtsError: function () { return lastTtsError; },
     pickTodayAsync: pickTodayAsync
   };
 })();
