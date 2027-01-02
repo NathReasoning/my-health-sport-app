@@ -195,6 +195,51 @@
         return false;
       }
     },
+    keepAwake() {
+      if (isNative && plugins.KeepAwake && typeof plugins.KeepAwake.keepAwake === 'function') {
+        safeCall(() => plugins.KeepAwake.keepAwake());
+        return true;
+      }
+      return false;
+    },
+    allowSleep() {
+      if (isNative && plugins.KeepAwake && typeof plugins.KeepAwake.allowSleep === 'function') {
+        safeCall(() => plugins.KeepAwake.allowSleep());
+        return true;
+      }
+      return false;
+    },
+    openExternal(url) {
+      if (!url) return false;
+      if (isNative && plugins.Browser && typeof plugins.Browser.open === 'function') {
+        safeCall(() => plugins.Browser.open({ url: String(url) }));
+        return true;
+      }
+      return false;
+    },
+    hasShare() {
+      return !!(isNative && plugins.Filesystem && plugins.Share && typeof plugins.Filesystem.writeFile === 'function' && typeof plugins.Share.share === 'function');
+    },
+    async shareFile(filename, data, isBase64, title) {
+      if (!this.hasShare()) return false;
+      try {
+        const res = await plugins.Filesystem.writeFile({
+          path: filename,
+          data: data,
+          directory: 'CACHE',
+          encoding: isBase64 ? undefined : 'utf8',
+        });
+        if (!res || !res.uri) return false;
+        await plugins.Share.share({
+          title: title || filename,
+          url: res.uri,
+          dialogTitle: title || 'My Health Sport',
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
   };
 
   if (document.readyState === 'loading') {
