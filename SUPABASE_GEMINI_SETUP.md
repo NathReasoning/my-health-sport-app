@@ -48,4 +48,10 @@ Toujours dans la **même** fonction `spark-ai` (`mode: "pick"`) :
 - Vérifie strictement que la séance renvoyée existe dans tes séances *Maison* ou *Salle*.
 - Repli instantané (0 ms) sur le moteur de scoring local multi-critères hors-ligne.
 
+## 7. Auth anonyme silencieuse (Quotas réels par utilisateur) — V5.1
+Pour que chaque utilisateur ait automatiquement un `user_id` unique (sans écran de connexion) et que les **3 essais IA gratuits** + quotas **Pro** soient verrouillés côté serveur :
+1. Dans **Supabase → Authentication → Sign In / Providers** → active **`Allow anonymous sign-ins`** → **Save**.
+2. Quand tu seras prêt pour le lancement Play Store, ajoute le secret **`SPARK_ENFORCE_AUTH=true`** dans **Edge Functions → Secrets** pour refuser toute requête sans session valide.
+
+
 
