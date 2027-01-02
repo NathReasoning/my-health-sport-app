@@ -26,7 +26,7 @@
   const I = window.ICONS || {};
   const ic = (k, cls) => '<span class="ic' + (cls ? ' ' + cls : '') + '">' + (I[k] || '') + '</span>';
   const rankIcon = (idx) => ic(['sprout', 'flameDt', 'boltDt', 'shield', 'award', 'crown'][idx] || 'sprout', 'ic-accent ic-gap');
-  const PROG_IC_MAP = { 'fit-4w': 'sprout', 'burn-4w': 'flameDt', 'muscle-6w': 'barbell', 'core-3w': 'boltDt', 'upper-lower-6w': 'muscle', 'hybrid-cut-4w': 'flameDt', 'cardio-engine-4w': 'heartPulse' };
+  const PROG_IC_MAP = { 'fit-4w': 'sprout', 'home-muscle-6w': 'muscle', 'burn-4w': 'flameDt', 'muscle-6w': 'barbell', 'core-3w': 'boltDt', 'upper-lower-6w': 'muscle', 'hybrid-cut-4w': 'flameDt', 'cardio-engine-4w': 'heartPulse' };
   const progIcon = (id) => I[PROG_IC_MAP[id] || 'boltDt'] || I.boltDt;
   const infoBtn = (k, cls) => '<button type="button" class="sci-info-btn' + (cls ? ' ' + cls : '') + '" data-action="sciInfo" data-k="' + esc(k) + '" aria-label="' + L('Formula info', 'Formule') + '">' + I.info + '</button>';
   function recSummary(rec) {
@@ -64,9 +64,11 @@
       soreness: {},
       challenges: {},
       sparkChat: [],
+      sparkMemory: [],
       planTier: 'free',
       aiTrialUsed: 0,
-      v3PresetsAdded: true
+      v3PresetsAdded: true,
+      v58PresetsAdded: true
     };
   }
   function load() {
@@ -90,6 +92,7 @@
           soreness: s.soreness && typeof s.soreness === 'object' ? s.soreness : {},
           challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {},
           sparkChat: Array.isArray(s.sparkChat) ? s.sparkChat.slice(-40) : [],
+          sparkMemory: Array.isArray(s.sparkMemory) ? s.sparkMemory.slice(-24) : [],
           planTier: s.planTier === 'pro' ? 'pro' : 'free',
           aiTrialUsed: clamp(parseInt(s.aiTrialUsed, 10) || 0, 0, 999)
         });
@@ -121,6 +124,19 @@
           PRESETS.forEach((pr) => { if (!have.has(pr.id)) out.workouts.push(clone(pr)); });
           out.v3PresetsAdded = true;
         }
+        if (!s.v58PresetsAdded && Array.isArray(out.workouts)) {
+          const have = new Set(out.workouts.map((w) => w.id));
+          PRESETS.forEach((pr) => { if (!have.has(pr.id)) out.workouts.push(clone(pr)); });
+          const legacyUpper = out.workouts.find((w) => w.id === 'home-upper');
+          const freshUpper = PRESETS.find((w) => w.id === 'home-upper');
+          if (legacyUpper && freshUpper && Array.isArray(legacyUpper.items)) {
+            const sig = legacyUpper.items.map((it) => it.ex).join(',');
+            if (sig === 'pushup,chair-dip,mountain-climber,plank') {
+              legacyUpper.items = clone(freshUpper.items);
+            }
+          }
+          out.v58PresetsAdded = true;
+        }
         return out;
       }
     } catch (e) { /* ignore */ }
@@ -132,7 +148,22 @@
   if (U) U.set(S.settings.units);
   if (window.SFX) window.SFX.configure({ sounds: () => S.settings.sounds !== false, haptics: () => S.settings.haptics !== false });
   if (window.FIG && window.FIG.setStyle) window.FIG.setStyle(S.settings.figStyle);
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+  let lastSaveWarnAt = 0;
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(S));
+    } catch (e) {
+      const now = Date.now();
+      if (now - lastSaveWarnAt > 15000) {
+        lastSaveWarnAt = now;
+        try {
+          if (typeof toast === 'function') {
+            toast(L('Local storage full — please export a backup.', 'Stockage local plein — exportez une sauvegarde.'));
+          }
+        } catch (err) { /* ignore */ }
+      }
+    }
+  }
 
   function syncCustomExercises() {
     Object.keys(EX).forEach((k) => { if (k.indexOf('custom-') === 0) delete EX[k]; });
@@ -1102,7 +1133,7 @@
       if (pick.switched && pick.analysis && pick.analysis.conflictingZones.length) {
         const cz = pick.analysis.conflictingZones[0];
         const zName = window.RECOVERY.zoneLabel(cz.id, LANG);
-        const trig = pick.analysis.triggerName ? L(' after ' + pick.analysis.triggerName, ' après ' + pick.analysis.triggerName) : '';
+        const trig = pick.analysis.triggerName ? L(' after ' + pick.analysis.triggerName, ' après ' + T(pick.analysis.triggerName)) : '';
         adaptHtml = '<div class="adapt-banner"><p>' + esc(L(
           zName + ' fatigued (' + cz.readiness + '%)' + trig + ' → fresh session picked.',
           'Fatigue : ' + zName + ' (' + cz.readiness + '%)' + trig + ' → séance fraîche recommandée.'
@@ -1588,6 +1619,11 @@
           '<div><span class="eyebrow">TDEE</span><b>' + fmtNum(td.tdee) + '</b><small>kcal / ' + L('day', 'jour') + '</small></div>' +
           '<div><span class="eyebrow">' + L('Water', 'Eau') + ' ' + infoBtn('water') + '</span><b>' + (U ? U.fmtVol(wr.totalL) : wr.totalL + ' L') + '</b><small>' + wr.glasses + ' ' + L('glasses', 'verres') + '</small></div>' +
           '</div>' +
+          (() => {
+            if (typeof SCI.proteinTarget !== 'function') return '';
+            const prT = SCI.proteinTarget(cur, S.profile.goalType);
+            return '<div class="sci-protein-row"><span>' + L('Protein / day', 'Protéines / jour') + ' ' + infoBtn('protein') + '</span><b>' + prT.minG + '–' + prT.maxG + ' g</b></div>';
+          })() +
           (isPro ? '<div class="sci-targets">' +
             '<div><span>' + L('Cut', 'Sèche') + '</span><b>' + fmtNum(td.cut) + ' kcal</b></div>' +
             '<div><span>' + L('Maintain', 'Maintien') + '</span><b>' + fmtNum(td.maintain) + ' kcal</b></div>' +
@@ -1894,7 +1930,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v5.7 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v5.8 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p></section>';
     }
 
@@ -2210,7 +2246,7 @@
     const zChips = (an.conflictingZones || []).map((z) =>
       '<span class="rec-pill is-fat">' + esc(window.RECOVERY.zoneLabel(z.id, LANG)) + ' ' + z.readiness + '% · ' + window.RECOVERY.formatEta(z.etaH, LANG) + '</span>'
     ).join('');
-    const trig = an.triggerName ? L(' after ' + an.triggerName, ' après ' + an.triggerName) : '';
+    const trig = an.triggerName ? L(' after ' + an.triggerName, ' après ' + T(an.triggerName)) : '';
     const sum = LANG === 'fr' ? ad.summaryFr : ad.summaryEn;
     openLayer('adapt', '<div class="panel adapt-sheet"><div class="grabber"></div>' +
       '<p class="eyebrow">' + ic('heartPulse', 'ic-fire ic-gap') + L('Smart adaptation', 'Adaptation intelligente') + '</p>' +
@@ -2308,7 +2344,7 @@
 
   function enterStep(i) {
     PL.i = i;
-    PL.spokeHalf = false; PL.spoke10 = false; PL.lastSec = null; PL.cueIdx = 0; PL.cueT = 0;
+    PL.spokeHalf = false; PL.spoke10 = false; PL.lastSec = null; PL.cueIdx = 0; PL.cueT = 0; PL.stepWorkSec = 0;
     const st = curStep();
     if (st.kind === 'ready') {
       PL.total = PL.remaining = 10;
@@ -2358,8 +2394,18 @@
     const st = curStep();
     const kg = S.profile.weight || 75;
     const curEx = EX[st.it.ex];
+    if (st.kind === 'work') PL.stepWorkSec = (PL.stepWorkSec || 0) + dt;
     if (curEx && curEx.calcMode !== 'none' && curEx.met > 0) {
-      PL.kcal += (st.kind === 'work' ? curEx.met : 2) * kg * dt / 3600;
+      let effMet = 1.5;
+      if (st.kind === 'work') {
+        if (st.it && st.it.type === 'reps') {
+          const maxActiveSec = Math.max(45, (stepActual(PL.i).value || 10) * 4.5);
+          effMet = (PL.stepWorkSec || 0) <= maxActiveSec ? curEx.met : 1.5;
+        } else {
+          effMet = curEx.met;
+        }
+      }
+      PL.kcal += effMet * kg * dt / 3600;
     }
 
     // rotate coaching cues during work
@@ -4522,6 +4568,22 @@
     window.SPARK_AI.setToken(S.settings.sparkAiKey || '');
   }
 
+  function syncUserPlanFromCloud() {
+    if (!window.SPARK_AI || typeof window.SPARK_AI.fetchUserPlanAsync !== 'function') return;
+    syncSparkAICloud();
+    window.SPARK_AI.fetchUserPlanAsync().then((res) => {
+      if (!res || !res.ok || res.empty) return;
+      const nextTrial = Math.max(S.aiTrialUsed || 0, res.trialUsed || 0);
+      const changed = (S.planTier !== res.plan) || (S.aiTrialUsed !== nextTrial);
+      if (changed) {
+        S.planTier = res.plan;
+        S.aiTrialUsed = nextTrial;
+        save();
+        if (S.onboarded) render(true);
+      }
+    }).catch(() => {});
+  }
+
   function openSparkAI() {
     syncSparkAICloud();
     saiOpen = true;
@@ -4747,7 +4809,7 @@
       return find('cardio-engine-4w') || find('muscle-6w');
     }
     if (goalType === 'cut' && level !== 'beginner') return find('burn-4w');
-    if (goalType === 'muscle' || goalType === 'strength') return find('core-3w');
+    if (goalType === 'muscle' || goalType === 'strength') return find('home-muscle-6w') || find('fit-4w');
     return find('fit-4w');
   }
 
@@ -5183,7 +5245,7 @@
       const email = ($('#auth-email') ? $('#auth-email').value : '').trim();
       const pass = $('#auth-pass') ? $('#auth-pass').value : '';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        openAuthSheet(authMode, L('Please enter a valid email address.', 'Entre une adresse email valide.'));
+        openAuthSheet(authMode, L('Please enter a valid email address.', 'Saisissez une adresse e-mail valide.'));
         return;
       }
       if (!pass || pass.length < 6) {
@@ -5204,6 +5266,7 @@
           openAuthSheet('signin', '', L('Check your inbox to confirm your email, then sign in.', 'Vérifiez vos e-mails pour confirmer votre compte, puis connectez-vous.'));
           return;
         }
+        syncUserPlanFromCloud();
         closeAuthSheet();
         render(true);
         if (window.SFX) window.SFX.success();
@@ -5216,6 +5279,8 @@
     authSignOut: () => {
       if (!window.SPARK_AI || typeof window.SPARK_AI.signOutAccount !== 'function') return;
       window.SPARK_AI.signOutAccount().then(() => {
+        if (S.planTier !== 'free') S.planTier = 'free';
+        save();
         closeAuthSheet();
         render(true);
         toast(L('Signed out — local mode active', 'Déconnecté — mode local actif'));
@@ -6439,9 +6504,16 @@
       if (PL) syncMusicDock(false);
     });
   }
+  window.addEventListener('error', (ev) => {
+    try { console.warn('[MHS]', ev && ev.message ? ev.message : 'runtime error'); } catch (e) { /* ignore */ }
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    try { console.warn('[MHS]', ev && ev.reason ? ev.reason : 'unhandled rejection'); } catch (e) { /* ignore */ }
+  });
   checkAutoFreeze();
   checkReminder();
   render();
+  if (typeof syncUserPlanFromCloud === 'function') syncUserPlanFromCloud();
   if (!S.onboarded) openOnboarding();
   window.__mhsHandleBack = () => {
     if (!S.onboarded) return true;
