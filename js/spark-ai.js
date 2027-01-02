@@ -867,6 +867,7 @@
   var ttsCache = typeof Map !== 'undefined' ? new Map() : null;
   var activeAudio = null;
   var lastTtsError = '';
+  var ttsCooldownUntil = 0;
   var TTS_CACHE_MAX = 120;
   var ttsInflight = typeof Map !== 'undefined' ? new Map() : null;
 
@@ -937,6 +938,10 @@
     if (ttsCache && ttsCache.has(key)) {
       return ttsCache.get(key);
     }
+    if (typeof Date !== 'undefined' && Date.now() < ttsCooldownUntil) {
+      lastTtsError = lg === 'fr' ? 'Quota Gemini atteint (pause courte)' : 'Gemini quota reached (short cooldown)';
+      return null;
+    }
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10000) : null;
     try {
@@ -959,14 +964,20 @@
       if (timer) clearTimeout(timer);
       if (!res.ok) {
         var detail = 'HTTP ' + res.status;
+        var rawTxt = '';
         try {
           var ej = await res.json();
-          var d = (ej && (ej.detail || ej.error)) ? String(ej.detail || ej.error) : '';
-          if (d) {
-            var jm = d.match(/"message"\s*:\s*"([^"]+)"/);
-            detail += ' · ' + (jm ? jm[1] : d).slice(0, 110);
-          }
+          rawTxt = (ej && (ej.detail || ej.error)) ? String(ej.detail || ej.error) : '';
         } catch (pe) { /* ignore */ }
+        if (res.status === 429 || /"code"\s*:\s*429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(rawTxt)) {
+          ttsCooldownUntil = Date.now() + 30000;
+          lastTtsError = lg === 'fr' ? 'Quota Gemini atteint (réessaie dans 30 s)' : 'Gemini quota reached (retry in 30s)';
+          return null;
+        }
+        if (rawTxt) {
+          var jm = rawTxt.match(/"message"\s*:\s*"([^"]+)"/);
+          detail += ' · ' + (jm ? jm[1] : rawTxt).slice(0, 90);
+        }
         lastTtsError = detail;
         return null;
       }
