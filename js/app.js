@@ -1424,7 +1424,8 @@
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div>' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Units', 'Unités') + '</b><span>' + L('Stored in metric internally, displayed in your system', 'Stockées en métrique, affichées selon ton choix') + '</span></div>' + unitsSeg() + '</div>' +
         '<div class="toggle-row" style="display:grid;gap:10px"><label class="field" style="margin:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
-        '<button class="btn btn-soft" data-action="enableNotif">' + I.bell + L('Enable notifications', 'Activer les notifications') + '</button></div></section>';
+        '<div class="row2"><button class="btn btn-soft" data-action="enableNotif">' + I.bell + L('Enable notifications', 'Activer les notifications') + '</button>' +
+        '<button class="btn btn-soft" data-action="testNotif">' + I.sparkles + L('Test alert', 'Tester') + '</button></div></div></section>';
     } else {
       // Other: Appearance & Spark, Data & Backup, Install, About
       html += '<h2 class="section-title">Themes & Spark</h2><section class="card settings-card">' +
@@ -1457,7 +1458,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.2.3 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.2.5 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -3561,6 +3562,12 @@
 
   function checkReminder() {
     const t = S.settings.reminderTime;
+    const msg = window.SPARK ? window.SPARK.reminderText(sparkCtx()) : L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥');
+    if (window.NATIVE && typeof window.NATIVE.hasNotif === 'function' && window.NATIVE.hasNotif()) {
+      if (!t) { window.NATIVE.cancelReminder(); return; }
+      window.NATIVE.scheduleDailyReminder(t, 'My Health Sport', msg);
+      return;
+    }
     if (!t || !('Notification' in window) || Notification.permission !== 'granted') return;
     if (S.history.some((h) => h.day === dk())) return;
     const [hh, mm] = t.split(':').map(Number);
@@ -3569,7 +3576,6 @@
       const k = 'mhs.rem.' + dk();
       if (!localStorage.getItem(k)) {
         localStorage.setItem(k, '1');
-        const msg = window.SPARK ? window.SPARK.reminderText(sparkCtx()) : L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥');
         try { new Notification('My Health Sport', { body: msg }); } catch (e) { /* ignore */ }
       }
     }
@@ -5154,9 +5160,54 @@
       S.settings.outfit = of.id; save(); render(true); toast('Outfit updated ✨');
     },
     enableNotif: () => {
-      if (!('Notification' in window)) { toast('Notifications blocked in browser'); return; }
+      if (window.NATIVE && typeof window.NATIVE.hasNotif === 'function' && window.NATIVE.hasNotif()) {
+        window.NATIVE.requestNotifPermission().then((res) => {
+          if (res === 'granted') {
+            if (!S.settings.reminderTime) {
+              S.settings.reminderTime = '18:30';
+              save();
+              render(true);
+            }
+            checkReminder();
+            if (window.SFX) window.SFX.success();
+            toast(L('Daily reminder enabled at ' + S.settings.reminderTime + ' ✓', 'Rappel quotidien activé à ' + S.settings.reminderTime + ' ✓'));
+          } else {
+            toast(L('Allow notifications in Android Settings', 'Autorise les notifications dans les réglages Android'));
+          }
+        });
+        return;
+      }
+      if (!('Notification' in window)) { toast(L('Notifications unavailable on this browser', 'Notifications indisponibles sur ce navigateur')); return; }
       Notification.requestPermission().then((res) => {
-        toast(res === 'granted' ? 'Notifications enabled ✓' : 'Notifications blocked in browser');
+        if (res === 'granted') {
+          checkReminder();
+          toast(L('Notifications enabled ✓', 'Notifications activées ✓'));
+        } else {
+          toast(L('Notifications blocked in browser', 'Notifications bloquées par le navigateur'));
+        }
+      });
+    },
+    testNotif: () => {
+      const msg = window.SPARK ? window.SPARK.reminderText(sparkCtx()) : L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥');
+      if (window.NATIVE && typeof window.NATIVE.hasNotif === 'function' && window.NATIVE.hasNotif()) {
+        window.NATIVE.testNotification('My Health Sport', msg).then((ok) => {
+          if (ok) {
+            if (window.SFX) window.SFX.success();
+            toast(L('Test notification in 3 seconds…', 'Notification test dans 3 secondes…'));
+          } else {
+            toast(L('Allow notifications in Android Settings', 'Autorise les notifications dans les réglages Android'));
+          }
+        });
+        return;
+      }
+      if (!('Notification' in window)) { toast(L('Notifications unavailable on this browser', 'Notifications indisponibles sur ce navigateur')); return; }
+      Notification.requestPermission().then((res) => {
+        if (res === 'granted') {
+          try { new Notification('My Health Sport', { body: msg }); toast(L('Test notification sent ✓', 'Notification test envoyée ✓')); }
+          catch (e) { toast(L('Notifications blocked in browser', 'Notifications bloquées par le navigateur')); }
+        } else {
+          toast(L('Notifications blocked in browser', 'Notifications bloquées par le navigateur'));
+        }
       });
     },
     feel: (el) => {
@@ -5435,6 +5486,10 @@
     save();
     if (el.dataset.bind === 'settings.sparkFab') { syncSparkFab(); render(true); }
     if (el.dataset.bind === 'settings.sparkAiUrl' || el.dataset.bind === 'settings.sparkAiKey') syncSparkAICloud();
+    if (el.dataset.bind === 'settings.reminderTime') {
+      checkReminder();
+      if (v) toast(L('Daily reminder set to ' + v + ' ✓', 'Rappel quotidien réglé à ' + v + ' ✓'));
+    }
     if (S.tab === 'settings' && meTab === 'profile' && el.dataset.bind.indexOf('profile.') === 0) render(true);
   });
 
