@@ -410,6 +410,131 @@
     };
   }
 
+  function classifyIntensity(w) {
+    var hay = String((w.id || '') + ' ' + (w.name || '')).toLowerCase();
+    if (/hiit|tabata|burn|burp|shred|metcon|sprint|intense/.test(hay) || (w.rounds || 1) >= 3) return 'high';
+    if (/stretch|mobilit|yoga|recup|light|doux/.test(hay) || w.kind === 'stretch') return 'low';
+    return 'moderate';
+  }
+
+  function dominantZones(w, EX) {
+    var wz = workoutZones(w, EX) || {};
+    return Object.keys(wz)
+      .filter(function (k) { return wz[k] >= 0.45; })
+      .sort(function (a, b) { return wz[b] - wz[a]; })
+      .slice(0, 3);
+  }
+
+  // V4.6 Smart Pick 2.0 — multi-criteria ranking (goal, level, muscle recovery, alternation, recency)
+  function smartRank(candidates, ctx, rec, EX) {
+    ctx = ctx || {};
+    var goal = ctx.goalType || 'fit';
+    var level = ctx.level || 'intermediate';
+    var lastIds = Array.isArray(ctx.recentIds) ? ctx.recentIds : [];
+    var lastZones = Array.isArray(ctx.lastZones) ? ctx.lastZones : [];
+    var lastDoneMap = ctx.lastDoneMap || {};
+    var list = (Array.isArray(candidates) ? candidates : []).filter(function (w) {
+      return w && !w.kind && Array.isArray(w.items) && w.items.length > 0;
+    });
+    if (!list.length) return [];
+
+    var now = Date.now();
+    var goalLabels = {
+      cut: { en: 'Fat loss', fr: 'Sèche' },
+      muscle: { en: 'Muscle', fr: 'Muscle' },
+      strength: { en: 'Strength', fr: 'Force' },
+      fit: { en: 'Fitness', fr: 'Forme' }
+    };
+    var lvlLabels = {
+      beginner: { en: 'Beginner', fr: 'Débutant' },
+      intermediate: { en: 'Intermediate', fr: 'Intermédiaire' },
+      advanced: { en: 'Advanced', fr: 'Avancé' }
+    };
+
+    var ranked = list.map(function (w) {
+      var analysis = analyzeWorkout(w, rec, EX);
+      var intensity = classifyIntensity(w);
+      var hay = String((w.id || '') + ' ' + (w.name || '')).toLowerCase();
+      var zones = dominantZones(w, EX);
+      var isFull = /full/.test(hay) || zones.length >= 3;
+      var isHiit = intensity === 'high';
+      var isUpper = /upper|push|chest|arm|shoulder|haut/.test(hay);
+      var isLower = /lower|leg|pull|squat|glute|jambe/.test(hay);
+
+      // 1. Recovery readiness (0..35 pts)
+      var recPts = Math.round((analysis.score / 100) * 35);
+      if (analysis.status === 'overload') recPts -= 16;
+
+      // 2. Goal fit (0..25 pts)
+      var goalPts = 12;
+      if (goal === 'cut') {
+        goalPts = (isHiit || /cardio|loss|burn|fat/.test(hay)) ? 25 : (isFull ? 21 : 12);
+      } else if (goal === 'muscle') {
+        goalPts = (isUpper || isLower || /sculpt|push|pull/.test(hay)) ? 24 : (isFull ? 19 : 10);
+      } else if (goal === 'strength') {
+        goalPts = (/push|pull|strength|force|leg|upper/.test(hay)) ? 24 : (isHiit ? 8 : 16);
+      } else {
+        // fit — balanced full-body / moderate strength first
+        goalPts = isFull ? 25 : (!isHiit ? 20 : 14);
+      }
+
+      // 3. Level fit (0..18 pts)
+      var lvlPts = 12;
+      if (level === 'beginner') {
+        lvlPts = isHiit ? 3 : (isFull ? 18 : 15);
+      } else if (level === 'advanced') {
+        lvlPts = isHiit ? 18 : ((w.items || []).length >= 5 ? 16 : 13);
+      } else {
+        lvlPts = isFull ? 17 : 14;
+      }
+
+      // 4. Variety & alternation (0..14 pts)
+      var varPts = 14;
+      if (lastIds[0] === w.id) varPts -= 14;
+      else if (lastIds[1] === w.id) varPts -= 7;
+      if (lastZones.length && zones.length) {
+        var overlap = zones.filter(function (z) { return lastZones.indexOf(z) >= 0; }).length;
+        varPts -= Math.min(8, overlap * 4);
+      }
+
+      // 5. Recency bonus (0..8 pts)
+      var ld = lastDoneMap[w.id] || 0;
+      var recencyPts = ld === 0 ? 6 : Math.min(8, Math.round(((now - ld) / 86400000) * 1.5));
+
+      var total = Math.max(0, Math.min(100, recPts + goalPts + lvlPts + varPts + recencyPts));
+
+      var partsEn = [];
+      var partsFr = [];
+      var ll = lvlLabels[level] || lvlLabels.intermediate;
+      var gl = goalLabels[goal] || goalLabels.fit;
+      partsEn.push(ll.en); partsFr.push(ll.fr);
+      partsEn.push(gl.en); partsFr.push(gl.fr);
+      if (analysis.status === 'optimal') {
+        partsEn.push('Fresh muscles');
+        partsFr.push('Muscles frais');
+      } else if (analysis.status === 'caution') {
+        partsEn.push('Balanced load');
+        partsFr.push('Charge adaptée');
+      } else {
+        partsEn.push('Light option');
+        partsFr.push('Option douce');
+      }
+
+      return {
+        workout: w,
+        score: total,
+        intensity: intensity,
+        zones: zones,
+        analysis: analysis,
+        reasonEn: partsEn.join(' · '),
+        reasonFr: partsFr.join(' · ')
+      };
+    });
+
+    ranked.sort(function (a, b) { return b.score - a.score; });
+    return ranked;
+  }
+
   function statusStyle(status) {
     if (status === 'fatigued') return { color: '#ff5e3a', op: '0.78' };
     if (status === 'recovering') return { color: '#f59e0b', op: '0.62' };
@@ -508,6 +633,7 @@
     analyzeWorkout: analyzeWorkout,
     adaptWorkout: adaptWorkout,
     smartPick: smartPick,
+    smartRank: smartRank,
     bodySvg: bodySvg
   };
 })();
