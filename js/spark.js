@@ -27,103 +27,125 @@
     return d + 'Z';
   }
 
-  /* ---------- Expressive Animated SVG Mascot ---------- */
+  /* ---------- Expressive Animated SVG Mascot (Spark 3.0 — Glass Flame Edition) ---------- */
   function svg(mood, opts) {
     opts = opts || {};
     var outfit = opts.outfit || 'none';
     var rankIdx = typeof opts.rankIdx === 'number' ? opts.rankIdx : 0;
     var id = ++gid;
     var gMain = 'spk-g-' + id;
+    var gRim = 'spk-r-' + id;
     var gAura = 'spk-a-' + id;
     var gCore = 'spk-c-' + id;
+    var gGloss = 'spk-l-' + id;
 
-    var c0 = '#ff6a3d';
-    var c1 = '#c8f03c';
-    if (rankIdx >= 5) { c0 = '#ff5e1a'; c1 = '#ffe066'; }
-    else if (rankIdx >= 4) { c0 = '#ff4d2e'; c1 = '#d8ff3f'; }
-    else if (mood === 'danger') { c0 = '#ff4d29'; c1 = '#ffaa3b'; }
-    else if (mood === 'fire') { c0 = '#ff3d1f'; c1 = '#ffe047'; }
+    var c0 = '#ff4d2d';
+    var cMid = '#ff9633';
+    var c1 = '#d8ff42';
+    if (rankIdx >= 5) { c0 = '#ff481a'; cMid = '#ffb326'; c1 = '#fff066'; }
+    else if (rankIdx >= 4) { c0 = '#ff3d26'; cMid = '#ff8c2e'; c1 = '#e0ff47'; }
+    else if (mood === 'danger') { c0 = '#ff3624'; cMid = '#ff6b2b'; c1 = '#ffb84d'; }
+    else if (mood === 'fire') { c0 = '#ff331a'; cMid = '#ff8426'; c1 = '#ffea4f'; }
 
     var defs = '<defs>' +
-      '<linearGradient id="' + gMain + '" x1="0" x2="0" y1="1" y2="0">' +
-      '<stop offset="0%" stop-color="' + c0 + '"/><stop offset="100%" stop-color="' + c1 + '"/>' +
+      '<linearGradient id="' + gMain + '" x1="0.15" y1="1" x2="0.82" y2="0">' +
+      '<stop offset="0%" stop-color="' + c0 + '"/>' +
+      '<stop offset="52%" stop-color="' + cMid + '"/>' +
+      '<stop offset="100%" stop-color="' + c1 + '"/>' +
       '</linearGradient>' +
-      '<radialGradient id="' + gAura + '" cx="50%" cy="55%" r="50%">' +
-      '<stop offset="0%" stop-color="' + (rankIdx >= 5 ? '#ffd23f' : c1) + '" stop-opacity=".45"/>' +
+      '<linearGradient id="' + gRim + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="#ffffff" stop-opacity=".72"/>' +
+      '<stop offset="42%" stop-color="' + c1 + '" stop-opacity=".28"/>' +
+      '<stop offset="100%" stop-color="' + c0 + '" stop-opacity=".18"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="' + gAura + '" cx="50%" cy="56%" r="50%">' +
+      '<stop offset="0%" stop-color="' + (rankIdx >= 5 ? '#ffd23f' : cMid) + '" stop-opacity=".5"/>' +
+      '<stop offset="55%" stop-color="' + c0 + '" stop-opacity=".16"/>' +
       '<stop offset="100%" stop-color="' + c0 + '" stop-opacity="0"/>' +
       '</radialGradient>' +
-      '<linearGradient id="' + gCore + '" x1="0" x2="0" y1="1" y2="0">' +
-      '<stop offset="0%" stop-color="#fff4b8" stop-opacity=".75"/>' +
-      '<stop offset="100%" stop-color="#ffffff" stop-opacity=".2"/>' +
+      '<radialGradient id="' + gCore + '" cx="50%" cy="72%" r="48%">' +
+      '<stop offset="0%" stop-color="#fff9cc" stop-opacity=".86"/>' +
+      '<stop offset="65%" stop-color="#ffcf54" stop-opacity=".28"/>' +
+      '<stop offset="100%" stop-color="#ff8c2e" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="' + gGloss + '" x1="0" y1="0" x2="0.8" y2="1">' +
+      '<stop offset="0%" stop-color="#ffffff" stop-opacity=".58"/>' +
+      '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>' +
       '</linearGradient>' +
       '</defs>';
 
-    // Rank & mood aura behind body
-    var aura = '';
-    if (mood === 'fire' || rankIdx >= 2) {
-      aura += '<circle class="spk-aura" cx="26" cy="28" r="' + (rankIdx >= 5 ? 23 : 20) + '" fill="url(#' + gAura + ')"/>';
-    }
+    // Soft ambient radial aura behind Spark
+    var aura = '<circle class="spk-aura" cx="26" cy="29" r="' + (rankIdx >= 5 ? 24 : 21) + '" fill="url(#' + gAura + ')"/>';
     if (rankIdx >= 5) {
-      aura += '<circle class="spk-aura" cx="26" cy="28" r="21" fill="none" stroke="#ffd23f" stroke-width="1" stroke-dasharray="3 4" opacity=".65"/>';
+      aura += '<circle class="spk-aura" cx="26" cy="28" r="22" fill="none" stroke="#ffd23f" stroke-width="1" stroke-dasharray="2.5 4.5" opacity=".7"/>';
     }
 
     // Back cape outfit
     var cape = outfit === 'cape'
-      ? '<path d="M14 28c-6 6-7 14-5 19l17-4 17 4c2-5 1-13-5-19z" fill="#e11d48" opacity=".88"/>'
+      ? '<path d="M13 28c-6.2 6.4-7.2 14.2-4.8 19.2L26 42.8l17.8 4.4c2.4-5 1.4-12.8-4.8-19.2z" fill="#e11d48" opacity=".9"/>'
       : '';
 
-    // Flame body
-    var bodyPath = '<path d="M26 5c2 8 13 11 13 24a13 13 0 0 1-26 0c0-6 3-10 6-13 1 5 3 7 5 8-1-6 0-12 2-19z" fill="url(#' + gMain + ')"/>';
+    // Sculptural 3-lobe flame silhouette (inspired by flagship Spark app icon)
+    var bodyPath = '<path d="M26.2 3.8c1.1 5.6 5.1 9.5 6.8 13.7.7-2.2 1.9-3.9 3.6-5.2-.1 4.1 2.2 6.8 3.6 10.6 1.5 4.1 1.3 8.9-.6 13-2.5 5.4-7.7 8.9-13.6 8.9-5.9 0-11.2-3.4-13.7-8.7-2-4.2-2.2-9.4-.4-13.8 1.2-3 3.2-5.5 5.4-7.6-.2 2.4.7 4.2 2.3 5.2-.7-5.8 1.9-12.3 6.6-16.1z" fill="url(#' + gMain + ')" stroke="url(#' + gRim + ')" stroke-width="1.2" stroke-linejoin="round"/>';
 
-    // Rank >= 1 inner flame core teardrop
-    var core = rankIdx >= 1
-      ? '<path d="M26 17c1.6 4.2 6.8 6.4 6.8 13a6.8 6.8 0 0 1-13.6 0c0-3.2 1.6-5.2 3.2-6.8.5 2.4 1.5 3.3 2.5 3.8-.5-3 0-6.2 1.1-10z" fill="url(#' + gCore + ')" opacity=".45"/>'
-      : '';
+    // Luminous inner teardrop core
+    var core = '<path d="M26 20.5c2.2 3.4 8.2 6.6 8.2 13.2a8.2 8.2 0 0 1-16.4 0c0-3.8 2-6.6 4.4-8.8.4 1.8 1.3 2.7 2.4 3.1-.5-2.7.1-5.4 1.4-7.5z" fill="url(#' + gCore + ')" opacity="' + (rankIdx >= 1 ? '.72' : '.52') + '"/>';
+
+    // Specular glass highlight arc on left shoulder
+    var gloss = '<path d="M18.2 21.8c-2.6 3.1-3.8 7-3 10.8.2.9 1.3 1.1 1.7.3-.4-3.2.8-6.8 2.8-9.5.6-.8-.6-2.4-1.5-1.6z" fill="url(#' + gGloss + ')"/>';
 
     // Outfits on top of face
     var acc = '';
     if (outfit === 'headband') {
-      acc = '<path d="M15 22q11-3 22 0" stroke="#f2f3ef" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
-            '<path d="M36 22l6-2M36 23l5 3" stroke="#f2f3ef" stroke-width="2" stroke-linecap="round"/>';
+      acc = '<path d="M14.2 22.8q11.8-3.4 23.6 0" stroke="#f8fafc" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
+            '<path d="M36.8 22.8l6.2-2.2M37 23.8l5.2 3" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>';
     } else if (outfit === 'shades') {
-      acc = '<rect x="15" y="24" width="10" height="6" rx="2" fill="#141210"/>' +
-            '<rect x="27" y="24" width="10" height="6" rx="2" fill="#141210"/>' +
-            '<line x1="25" y1="26.5" x2="27" y2="26.5" stroke="#141210" stroke-width="2"/>' +
-            '<line x1="17" y1="26" x2="20" y2="26" stroke="#fff" stroke-width="1" opacity=".55"/>';
+      acc = '<rect x="14.5" y="24.2" width="10.5" height="6.2" rx="2.4" fill="#0f1116" stroke="rgba(255,255,255,.35)" stroke-width=".7"/>' +
+            '<rect x="27" y="24.2" width="10.5" height="6.2" rx="2.4" fill="#0f1116" stroke="rgba(255,255,255,.35)" stroke-width=".7"/>' +
+            '<line x1="25" y1="26.8" x2="27" y2="26.8" stroke="#0f1116" stroke-width="2.1"/>' +
+            '<line x1="16.5" y1="26.1" x2="20" y2="26.1" stroke="#fff" stroke-width="1.1" opacity=".6" stroke-linecap="round"/>' +
+            '<line x1="29" y1="26.1" x2="32.5" y2="26.1" stroke="#fff" stroke-width="1.1" opacity=".6" stroke-linecap="round"/>';
     } else if (outfit === 'crown') {
-      acc = '<path d="M17 15l2-7 7 4 7-4 2 7z" fill="#ffd23f" stroke="#141210" stroke-width="1.2" stroke-linejoin="round"/>';
+      acc = '<path d="M17.2 14.5l1.9-6.6 6.9 3.9 6.9-3.9 1.9 6.6z" fill="#ffd23f" stroke="#241605" stroke-width="1.1" stroke-linejoin="round"/>' +
+            '<circle cx="26" cy="11.6" r="1.2" fill="#ff5e3a"/>';
     }
+
+    // Soft blush cheeks for warmth & charm
+    var cheeks = (mood === 'proud' || mood === 'done' || mood === 'happy' || mood === 'streak')
+      ? '<ellipse cx="17" cy="32.6" rx="2.4" ry="1.3" fill="#ff3b30" opacity=".28"/><ellipse cx="35" cy="32.6" rx="2.4" ry="1.3" fill="#ff3b30" opacity=".28"/>'
+      : '';
 
     // Eyes by mood (blink wrapper only on open eyes)
     var eyes = '';
     var wrapBlink = false;
     if (outfit !== 'shades') {
       if (mood === 'done') {
-        eyes = '<path d="M18 28q3-3.2 6 0M28 28q3-3.2 6 0" stroke="#141210" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+        eyes = '<path d="M18 28.4q3-3.5 6 0M28 28.4q3-3.5 6 0" stroke="#141210" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
       } else if (mood === 'proud') {
-        eyes = '<path d="' + starPath(21, 27.5, 4.1, 1.8) + '" fill="#141210"/>' +
-               '<path d="' + starPath(31, 27.5, 4.1, 1.8) + '" fill="#141210"/>' +
-               '<circle cx="21" cy="27.5" r="0.9" fill="#fff7b8"/>' +
-               '<circle cx="31" cy="27.5" r="0.9" fill="#fff7b8"/>';
+        eyes = '<path d="' + starPath(21, 28, 4.1, 1.8) + '" fill="#141210"/>' +
+               '<path d="' + starPath(31, 28, 4.1, 1.8) + '" fill="#141210"/>' +
+               '<circle cx="21" cy="28" r="0.95" fill="#fff7b8"/>' +
+               '<circle cx="31" cy="28" r="0.95" fill="#fff7b8"/>';
       } else if (mood === 'fire') {
         wrapBlink = true;
-        eyes = '<circle cx="21" cy="28" r="2.6" fill="#141210"/><circle cx="31" cy="28" r="2.6" fill="#141210"/>' +
-               '<circle cx="22" cy="27" r="1" fill="#fff"/><circle cx="32" cy="27" r="1" fill="#fff"/>' +
-               '<path d="M17.5 23.2l6 2M34.5 23.2l-6 2" stroke="#141210" stroke-width="2" stroke-linecap="round"/>';
+        eyes = '<circle cx="21" cy="28.3" r="2.7" fill="#141210"/><circle cx="31" cy="28.3" r="2.7" fill="#141210"/>' +
+               '<circle cx="22" cy="27.2" r="1.05" fill="#fff"/><circle cx="32" cy="27.2" r="1.05" fill="#fff"/>' +
+               '<path d="M17 23.4l6.2 2.1M35 23.4l-6.2 2.1" stroke="#141210" stroke-width="2.1" stroke-linecap="round"/>';
       } else if (mood === 'danger') {
         wrapBlink = true;
-        eyes = '<circle cx="21" cy="28.5" r="2.8" fill="#141210"/><circle cx="31" cy="28.5" r="2.8" fill="#141210"/>' +
-               '<circle cx="22" cy="27.3" r="1.1" fill="#fff"/><circle cx="32" cy="27.3" r="1.1" fill="#fff"/>' +
-               '<path d="M17.5 24.5l5-2M34.5 24.5l-5-2" stroke="#141210" stroke-width="1.8" stroke-linecap="round"/>';
+        eyes = '<circle cx="21" cy="28.8" r="2.8" fill="#141210"/><circle cx="31" cy="28.8" r="2.8" fill="#141210"/>' +
+               '<circle cx="22" cy="27.5" r="1.1" fill="#fff"/><circle cx="32" cy="27.5" r="1.1" fill="#fff"/>' +
+               '<path d="M17.5 24.6l5-2M34.5 24.6l-5-2" stroke="#141210" stroke-width="1.9" stroke-linecap="round"/>';
       } else if (mood === 'comeback') {
         wrapBlink = true;
-        eyes = '<circle cx="21" cy="28" r="2.3" fill="#141210"/><circle cx="31" cy="28" r="2.3" fill="#141210"/>' +
-               '<circle cx="21.9" cy="27.1" r="0.85" fill="#fff"/><circle cx="31.9" cy="27.1" r="0.85" fill="#fff"/>' +
-               '<path d="M18 24l5 1.5M34 24l-5 1.5" stroke="#141210" stroke-width="1.8" stroke-linecap="round"/>';
+        eyes = '<circle cx="21" cy="28.3" r="2.4" fill="#141210"/><circle cx="31" cy="28.3" r="2.4" fill="#141210"/>' +
+               '<circle cx="21.9" cy="27.3" r="0.9" fill="#fff"/><circle cx="31.9" cy="27.3" r="0.9" fill="#fff"/>' +
+               '<path d="M18 24.2l5 1.5M34 24.2l-5 1.5" stroke="#141210" stroke-width="1.8" stroke-linecap="round"/>';
       } else {
         wrapBlink = true;
-        eyes = '<circle cx="21" cy="28" r="2.5" fill="#141210"/><circle cx="31" cy="28" r="2.5" fill="#141210"/>' +
-               '<circle cx="22" cy="27" r="0.95" fill="#fff"/><circle cx="32" cy="27" r="0.95" fill="#fff"/>';
+        eyes = '<circle cx="21" cy="28.2" r="2.65" fill="#141210"/><circle cx="31" cy="28.2" r="2.65" fill="#141210"/>' +
+               '<circle cx="22" cy="27.1" r="1.05" fill="#fff"/><circle cx="32" cy="27.1" r="1.05" fill="#fff"/>' +
+               '<circle cx="20" cy="29.3" r="0.45" fill="#fff" opacity=".6"/><circle cx="30" cy="29.3" r="0.45" fill="#fff" opacity=".6"/>';
       }
       if (wrapBlink) eyes = '<g class="spk-eyes">' + eyes + '</g>';
     }
@@ -131,34 +153,40 @@
     // Mouth by mood
     var mouth = '';
     if (mood === 'proud' || mood === 'fire') {
-      mouth = '<path d="M20 33.5q6 6.5 12 0z" fill="#141210" stroke="#141210" stroke-width="1.2" stroke-linejoin="round"/>';
+      mouth = '<path d="M20.2 33.8q5.8 6.4 11.6 0z" fill="#141210" stroke="#141210" stroke-width="1.1" stroke-linejoin="round"/>' +
+              '<path d="M22.8 35.8q3.2 2.4 6.4 0" stroke="#ff7a6b" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
     } else if (mood === 'done' || mood === 'streak') {
-      mouth = '<path d="M21 34q5 5.2 10 0" stroke="#141210" stroke-width="2.3" fill="none" stroke-linecap="round"/>';
+      mouth = '<path d="M21.2 34.4q4.8 4.8 9.6 0" stroke="#141210" stroke-width="2.3" fill="none" stroke-linecap="round"/>';
     } else if (mood === 'danger') {
-      mouth = '<path d="M22.5 36.8q3.5-3 7 0" stroke="#141210" stroke-width="2.1" fill="none" stroke-linecap="round"/>';
+      mouth = '<path d="M22.5 37q3.5-3 7 0" stroke="#141210" stroke-width="2.1" fill="none" stroke-linecap="round"/>';
     } else if (mood === 'comeback') {
-      mouth = '<path d="M22 35.6q4-1.4 8 0" stroke="#141210" stroke-width="2.1" fill="none" stroke-linecap="round"/>';
+      mouth = '<path d="M22 35.8q4-1.3 8 0" stroke="#141210" stroke-width="2.1" fill="none" stroke-linecap="round"/>';
     } else {
-      mouth = '<path d="M22 34q4 3.2 8 0" stroke="#141210" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+      mouth = '<path d="M22 34.3q4 3.4 8 0" stroke="#141210" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
     }
 
-    // Mood & rank overlays (sweat drop, sparkles, embers)
+    // Subtle mini lightning emblem badge on lower flame torso (links mascot to flagship app icon)
+    var bolt = (mood !== 'danger' && outfit !== 'cape')
+      ? '<path d="M26.8 38.6l-2.3 3.1h1.7l-.5 2.4 2.5-3.2h-1.8z" fill="#fff8c4" opacity=".68"/>'
+      : '';
+
+    // Mood & rank overlays (sweat drop, sparkles, floating embers)
     var fx = '';
     if (mood === 'danger') {
-      fx += '<path class="spk-sweat" d="M39.5 17c2 3.2 3 4.8 3 6.2a3 3 0 0 1-6 0c0-1.4 1-3 3-6.2z" fill="#7cc8f0"/>';
+      fx += '<path class="spk-sweat" d="M40.5 16.5c2 3.2 3 4.8 3 6.2a3 3 0 0 1-6 0c0-1.4 1-3 3-6.2z" fill="#7cc8f0"/>';
     }
     if (mood === 'proud' || rankIdx >= 3) {
-      fx += '<path class="spk-spark" d="' + starPath(10, 15, 3.3, 1.1) + '" fill="#ffe066"/>' +
-            '<path class="spk-spark" style="animation-delay:.6s" d="' + starPath(42, 13, 2.8, 0.9) + '" fill="#c8f03c"/>';
+      fx += '<path class="spk-spark" d="' + starPath(9.5, 14, 3.3, 1.1) + '" fill="#ffe066"/>' +
+            '<path class="spk-spark" style="animation-delay:.6s" d="' + starPath(42.5, 12.5, 2.8, 0.9) + '" fill="#d8ff42"/>';
     }
     if (mood === 'fire' || rankIdx >= 4) {
-      fx += '<circle class="spk-spark" style="animation-delay:.3s" cx="9" cy="31" r="1.9" fill="#ff8f3d"/>' +
-            '<circle class="spk-spark" style="animation-delay:.9s" cx="43" cy="29" r="2.1" fill="#ffe066"/>';
+      fx += '<circle class="spk-spark" style="animation-delay:.3s" cx="8.5" cy="30" r="1.9" fill="#ff7a3d"/>' +
+            '<circle class="spk-spark" style="animation-delay:.9s" cx="43.5" cy="28.5" r="2.1" fill="#ffe066"/>';
     }
 
     var sz = opts.size ? ' width="' + opts.size + '" height="' + opts.size + '"' : '';
     return '<svg class="mascot-svg" viewBox="0 0 52 52"' + sz + ' aria-hidden="true">' +
-      defs + aura + '<g class="spk-body">' + cape + bodyPath + core + eyes + acc + mouth + '</g>' + fx + '</svg>';
+      defs + aura + '<g class="spk-body">' + cape + bodyPath + core + gloss + cheeks + eyes + acc + mouth + bolt + '</g>' + fx + '</svg>';
   }
 
   /* ---------- Mood badges ---------- */
