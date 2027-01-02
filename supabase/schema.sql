@@ -63,6 +63,28 @@ grant select on public.user_plans to authenticated;
 grant select on public.spark_usage to authenticated;
 grant select, insert, update, delete on public.user_backups to authenticated;
 
+-- 3b. In-app Beta Feedback & Bug Reports (write-only for users; read only by developer in Supabase Dashboard)
+create table if not exists public.user_feedback (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  email text,
+  kind text not null default 'bug' check (kind in ('bug', 'idea', 'review')),
+  message text not null,
+  diag text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.user_feedback enable row level security;
+
+drop policy if exists "Anyone can submit feedback" on public.user_feedback;
+create policy "Anyone can submit feedback"
+  on public.user_feedback for insert
+  to anon, authenticated
+  with check (char_length(message) between 1 and 1500);
+
+grant insert on public.user_feedback to anon, authenticated;
+grant usage, select on sequence public.user_feedback_id_seq to anon, authenticated;
+
 -- 4. Atomic quota check & increment RPC called by the spark-ai Edge Function
 --    Free: 3 lifetime chat trials, 0 TTS, 0 Coach pick
 --    Pro:  60 chat/day, 120 tts/day, 3 pick/day
