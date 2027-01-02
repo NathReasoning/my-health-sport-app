@@ -867,7 +867,20 @@
   var ttsCache = typeof Map !== 'undefined' ? new Map() : null;
   var activeAudio = null;
   var lastTtsError = '';
-  var TTS_CACHE_MAX = 40;
+  var TTS_CACHE_MAX = 120;
+  var ttsInflight = typeof Map !== 'undefined' ? new Map() : null;
+
+  function ttsKey(text, lang, style) {
+    var clean = String(text || '').trim().slice(0, 500);
+    if (!clean) return '';
+    return (lang === 'fr' ? 'fr' : 'en') + '|' + (style || 'friendly') + '|' + clean;
+  }
+
+  function getCached(text, lang, style) {
+    if (!ttsCache) return null;
+    var k = ttsKey(text, lang, style);
+    return (k && ttsCache.has(k)) ? ttsCache.get(k) : null;
+  }
 
   function stopAudio() {
     if (!activeAudio) return false;
@@ -1014,6 +1027,40 @@
     }
   }
 
+  // Silently pre-warms workout cues in background (max 2 concurrent) so Gemini plays at 0 ms
+  function prefetchList(texts, lang, style) {
+    if (!Array.isArray(texts) || !texts.length) return;
+    if (!isCloudReady() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    var queue = [];
+    var seen = {};
+    texts.forEach(function (raw) {
+      var clean = String(raw || '').trim().slice(0, 500);
+      if (!clean || seen[clean] || getCached(clean, lang, style)) return;
+      seen[clean] = true;
+      queue.push(clean);
+    });
+    if (!queue.length) return;
+    var idx = 0;
+    var workers = Math.min(2, queue.length);
+    function next() {
+      if (idx >= queue.length) return;
+      var line = queue[idx++];
+      var k = ttsKey(line, lang, style);
+      if (ttsInflight && ttsInflight.has(k)) {
+        ttsInflight.get(k).then(next, next);
+        return;
+      }
+      var p = synthesizeAsync(line, lang, style);
+      if (ttsInflight && p && typeof p.then === 'function') {
+        ttsInflight.set(k, p);
+        p.then(function () { ttsInflight.delete(k); next(); }, function () { ttsInflight.delete(k); next(); });
+      } else {
+        next();
+      }
+    }
+    for (var w = 0; w < workers; w++) next();
+  }
+
   window.SPARK_AI = {
     CATEGORIES: CATEGORIES,
     PRESETS: PRESETS,
@@ -1027,6 +1074,8 @@
     ask: ask,
     askAsync: askAsync,
     synthesizeAsync: synthesizeAsync,
+    getCached: getCached,
+    prefetchList: prefetchList,
     playAudioBase64: playAudioBase64,
     stopAudio: stopAudio,
     getLastTtsError: function () { return lastTtsError; },
