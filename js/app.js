@@ -1798,6 +1798,12 @@
             '<label class="field" style="margin:0"><span>' + L('Public Anon Key / Token (optional)', 'Clé publique anon / Token (optionnel)') + '</span><input class="input" type="password" autocomplete="off" placeholder="eyJ..." data-bind="settings.sparkAiKey" value="' + esc(s.sparkAiKey || '') + '"></label>' +
             '<button type="button" class="btn btn-soft wide" data-action="saiTestCloud">' + I.sparkles + L('Test Cloud connection', 'Tester la connexion Cloud') + '</button>' +
             '<p class="muted small" id="sai-cloud-status" style="margin:0;min-height:16px;word-break:break-word"></p>' +
+            (() => {
+              const uid = window.SPARK_AI && typeof window.SPARK_AI.getAnonUserId === 'function' ? window.SPARK_AI.getAnonUserId() : '';
+              return '<p class="muted small" style="margin:0">' + (uid
+                ? L('Anonymous session: active (', 'Session anonyme : active (') + esc(uid.slice(0, 8)) + '…)'
+                : L('Anonymous session: auto-created on next request (needs Anon Sign-In enabled in Supabase).', 'Session anonyme : créée auto à la prochaine requête (active Anonymous Sign-In dans Supabase).')) + '</p>';
+            })() +
             '<div class="row2"><button type="button" class="btn btn-soft" data-action="devTogglePlan">' + I.crown + (S.planTier === 'pro' ? L('Plan: PRO', 'Plan : PRO') : L('Plan: Free', 'Plan : Gratuit')) + '</button>' +
             '<button type="button" class="btn btn-soft" data-action="devResetPass">' + L('Reset dev code', 'Changer le code') + '</button></div>' +
             '<button type="button" class="btn btn-danger wide" data-action="devLock">' + I.lock + L('Lock', 'Verrouiller') + '</button>' +
@@ -1851,7 +1857,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.0 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.1 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
