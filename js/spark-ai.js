@@ -771,11 +771,16 @@
   function saveAnonSession(data) {
     if (!data || !data.access_token) return null;
     var exp = Number(data.expires_at) || (Math.floor(Date.now() / 1000) + (Number(data.expires_in) || 3600));
+    var u = data.user || {};
+    var email = u.email ? String(u.email) : (anonSession && anonSession.email ? anonSession.email : '');
+    var isAnon = typeof u.is_anonymous === 'boolean' ? u.is_anonymous : !email;
     anonSession = {
       access_token: String(data.access_token),
       refresh_token: String(data.refresh_token || ''),
       expires_at: exp,
-      user_id: (data.user && data.user.id) ? String(data.user.id) : (anonSession ? anonSession.user_id : '')
+      user_id: u.id ? String(u.id) : (anonSession ? anonSession.user_id : ''),
+      email: email,
+      is_anonymous: isAnon
     };
     try {
       if (typeof localStorage !== 'undefined') localStorage.setItem(AUTH_KEY, JSON.stringify(anonSession));
@@ -791,6 +796,96 @@
   function getAnonUserId() {
     var s = loadAnonSession();
     return (s && s.user_id) ? s.user_id : '';
+  }
+
+  function getAccount() {
+    var s = loadAnonSession();
+    if (!s || !s.access_token) return { signedIn: false, email: '', userId: '', isAnonymous: true };
+    var hasEmail = !!s.email && !s.is_anonymous;
+    return {
+      signedIn: hasEmail,
+      email: hasEmail ? s.email : '',
+      userId: s.user_id || '',
+      isAnonymous: !hasEmail
+    };
+  }
+
+  function parseAuthError(errObj, lang) {
+    var msg = (errObj && (errObj.msg || errObj.error_description || errObj.message || errObj.error)) ? String(errObj.msg || errObj.error_description || errObj.message || errObj.error) : '';
+    if (/invalid login credentials/i.test(msg)) return lang === 'fr' ? 'Email ou mot de passe incorrect.' : 'Invalid email or password.';
+    if (/already registered|already exists/i.test(msg)) return lang === 'fr' ? 'Cet email possède déjà un compte.' : 'This email is already registered.';
+    if (/password.*(least|short|6)/i.test(msg)) return lang === 'fr' ? 'Mot de passe trop court (6 caractères min.).' : 'Password too short (min 6 characters).';
+    if (/email.*(invalid|valid)/i.test(msg)) return lang === 'fr' ? 'Adresse email invalide.' : 'Invalid email address.';
+    if (/rate limit/i.test(msg)) return lang === 'fr' ? 'Trop de tentatives, réessaie dans un instant.' : 'Too many attempts, please wait a moment.';
+    return msg ? msg.slice(0, 120) : (lang === 'fr' ? 'Connexion impossible pour le moment.' : 'Unable to connect right now.');
+  }
+
+  async function signUpEmail(email, password, lang) {
+    var lg = lang === 'fr' ? 'fr' : 'en';
+    var base = supabaseBaseUrl();
+    if (!base || !apiToken) {
+      return { ok: false, error: lg === 'fr' ? 'Service compte non configuré pour le moment.' : 'Account service is not configured yet.' };
+    }
+    try {
+      var res = await fetch(base + '/auth/v1/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: apiToken },
+        body: JSON.stringify({
+          email: String(email || '').trim().toLowerCase(),
+          password: String(password || ''),
+          data: { app: 'my-health-sport' }
+        })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) return { ok: false, error: parseAuthError(data, lg) };
+      if (data && data.access_token) {
+        saveAnonSession(data);
+        return { ok: true, needsConfirm: false, account: getAccount() };
+      }
+      return { ok: true, needsConfirm: true, account: getAccount() };
+    } catch (e) {
+      return { ok: false, error: lg === 'fr' ? 'Hors-ligne — vérifie ta connexion.' : 'Offline — check your connection.' };
+    }
+  }
+
+  async function signInEmail(email, password, lang) {
+    var lg = lang === 'fr' ? 'fr' : 'en';
+    var base = supabaseBaseUrl();
+    if (!base || !apiToken) {
+      return { ok: false, error: lg === 'fr' ? 'Service compte non configuré pour le moment.' : 'Account service is not configured yet.' };
+    }
+    try {
+      var res = await fetch(base + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: apiToken },
+        body: JSON.stringify({
+          email: String(email || '').trim().toLowerCase(),
+          password: String(password || '')
+        })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) return { ok: false, error: parseAuthError(data, lg) };
+      saveAnonSession(data);
+      return { ok: true, account: getAccount() };
+    } catch (e) {
+      return { ok: false, error: lg === 'fr' ? 'Hors-ligne — vérifie ta connexion.' : 'Offline — check your connection.' };
+    }
+  }
+
+  async function signOutAccount() {
+    var base = supabaseBaseUrl();
+    var cur = loadAnonSession();
+    if (base && apiToken && cur && cur.access_token) {
+      try {
+        await fetch(base + '/auth/v1/logout', {
+          method: 'POST',
+          headers: { apikey: apiToken, Authorization: 'Bearer ' + cur.access_token }
+        });
+      } catch (e) { /* ignore */ }
+    }
+    anonSession = null;
+    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(AUTH_KEY); } catch (e) { /* ignore */ }
+    return { ok: true };
   }
 
   async function ensureAnonAuth() {
@@ -1170,6 +1265,10 @@
     isCloudReady: isCloudReady,
     ensureAnonAuth: ensureAnonAuth,
     getAnonUserId: getAnonUserId,
+    getAccount: getAccount,
+    signUpEmail: signUpEmail,
+    signInEmail: signInEmail,
+    signOutAccount: signOutAccount,
     localizedPresets: localizedPresets,
     contextualChips: contextualChips,
     matchPrompts: matchPrompts,
