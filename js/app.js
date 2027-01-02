@@ -1670,8 +1670,9 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.1 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
-        '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p></section>';
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.2 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
+        '<button type="button" class="btn btn-soft wide" style="margin-top:12px" data-action="openFeedback">' + I.sparkles + L('Send feedback / Report a bug', 'Donner un avis / Signaler un bug') + '</button></section>';
     }
 
     return html;
@@ -3397,6 +3398,41 @@
       '</div>' +
       '<a class="btn btn-soft wide" style="margin-top:14px;text-align:center;text-decoration:none" href="privacy.html" target="_blank" rel="noopener">' + I.shield + L('Full Privacy Policy (EN / FR)', 'Politique complète (FR / EN)') + '</a>' +
       '<button type="button" class="btn btn-accent wide" style="margin-top:10px" data-action="closePrivacy">' + L('Got it', 'Compris') + '</button></div>', true);
+  }
+
+  let fbKind = 'bug';
+  function feedbackDiagLine() {
+    const env = (window.NATIVE && window.NATIVE.isNative) ? 'Android APK' : 'Web';
+    const mode = S.settings.proMode ? 'Pro' : 'Guided';
+    const plan = isProUser() ? 'pro' : 'free';
+    const scr = (typeof window !== 'undefined' ? (window.innerWidth + '×' + window.innerHeight) : '');
+    return 'My Health Sport v6.2 · ' + env + ' · ' + LANG.toUpperCase() + ' · ' + S.place + ' · ' + mode + ' (' + plan + ') · ' + scr;
+  }
+  function buildFeedbackReport() {
+    const msg = ($('#fb-msg') ? $('#fb-msg').value : '').trim();
+    const kindLbl = fbKind === 'idea' ? L('Idea', 'Idée') : (fbKind === 'review' ? L('Feedback', 'Avis') : 'Bug');
+    return '[' + kindLbl + '] My Health Sport\n' +
+      (msg || L('(Describe what happened or your suggestion here)', '(Décrivez ici votre retour ou le problème rencontré)')) +
+      '\n\n— ' + feedbackDiagLine();
+  }
+  function openFeedback() {
+    const pill = (k, lbl) => '<button type="button" class="fb-pill' + (fbKind === k ? ' on' : '') + '" data-action="fbKind" data-v="' + k + '">' + lbl + '</button>';
+    openLayer('feedback', '<div class="panel"><div class="grabber"></div>' +
+      '<p class="eyebrow">' + L('Beta feedback', 'Retour bêta') + '</p>' +
+      '<h2 class="hero-title" style="margin:4px 0 6px">' + L('Help improve the app', 'Aidez-nous à améliorer l’app') + '</h2>' +
+      '<p class="muted small">' + L('Write a quick note and share it directly (WhatsApp, message, email) or copy it. Zero personal data is attached.', 'Écrivez un court message puis partagez-le directement (WhatsApp, message, e-mail) ou copiez-le. Aucune donnée personnelle n’est incluse.') + '</p>' +
+      '<div class="fb-pills">' +
+        pill('bug', L('Bug', 'Bug')) +
+        pill('idea', L('Idea', 'Idée')) +
+        pill('review', L('Review', 'Avis')) +
+      '</div>' +
+      '<textarea id="fb-msg" class="input" rows="4" maxlength="800" placeholder="' + esc(L('What worked well or felt off? Steps to reproduce a bug…', 'Qu’est-ce qui vous a plu ou gêné ? Étapes pour reproduire un bug…')) + '"></textarea>' +
+      '<div class="fb-diag">' + esc(feedbackDiagLine()) + '</div>' +
+      '<div class="row2" style="margin-top:12px">' +
+        '<button type="button" class="btn btn-soft" data-action="fbCopy">' + I.copy + L('Copy report', 'Copier') + '</button>' +
+        '<button type="button" class="btn btn-accent" data-action="fbShare">' + I.share + L('Share', 'Partager') + '</button>' +
+      '</div>' +
+      '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeFeedback">' + L('Close', 'Fermer') + '</button></div>', true);
   }
 
   function renderShareCanvas(canvas, entry) {
@@ -5412,6 +5448,34 @@
       );
     },
     closePrivacy: () => closeLayer('privacy'),
+    openFeedback: () => { if (window.SFX) window.SFX.tap(); openFeedback(); },
+    closeFeedback: () => closeLayer('feedback'),
+    fbKind: (el) => {
+      fbKind = el.dataset.v || 'bug';
+      $$('.layer-feedback .fb-pill').forEach((b) => b.classList.toggle('on', b.dataset.v === fbKind));
+    },
+    fbCopy: () => {
+      const txt = buildFeedbackReport();
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(txt)
+          .then(() => { if (window.SFX) window.SFX.success(); toast(L('Report copied ✓', 'Rapport copié ✓')); })
+          .catch(() => toast(L('Copy unavailable on this browser', 'Copie indisponible sur ce navigateur')));
+      } else {
+        toast(L('Copy unavailable on this browser', 'Copie indisponible sur ce navigateur'));
+      }
+    },
+    fbShare: async () => {
+      const txt = buildFeedbackReport();
+      const title = L('My Health Sport — Beta Feedback', 'My Health Sport — Retour bêta');
+      if (window.NATIVE && typeof window.NATIVE.shareText === 'function') {
+        const ok = await window.NATIVE.shareText(title, txt);
+        if (ok) return;
+      }
+      if (navigator.share) {
+        try { await navigator.share({ title, text: txt }); return; } catch (e) { return; }
+      }
+      A.fbCopy();
+    },
     shareHist: (el) => {
       const h = S.history.find((x) => x.id === el.dataset.id);
       if (h) { if (window.SFX) window.SFX.tap(); openShareCard(h); }
@@ -5427,7 +5491,7 @@
     closeCustomProg: () => closeLayer('customprog'),
     saveCustomProg: () => {
       const name = ($('#cp-name') ? $('#cp-name').value : '').trim();
-      if (!name) { toast(L('Enter a program name', 'Entre un nom de programme')); return; }
+      if (!name) { toast(L('Enter a program name', 'Entrez un nom de programme')); return; }
       const weeks = clamp(parseInt($('#cp-weeks') ? $('#cp-weeks').value : '4', 10) || 4, 2, 12);
       const place = $('#cp-place') ? $('#cp-place').value : 'gym';
       const schedule = {};
@@ -6099,6 +6163,7 @@
       else if (e.target.classList.contains('layer-sciinfo')) closeLayer('sciinfo');
       else if (e.target.classList.contains('layer-share')) closeLayer('share');
       else if (e.target.classList.contains('layer-privacy')) closeLayer('privacy');
+      else if (e.target.classList.contains('layer-feedback')) closeLayer('feedback');
       else if (e.target.classList.contains('layer-confirm')) { confirmCb = null; closeLayer('confirm'); }
     }
   });
