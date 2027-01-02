@@ -1124,8 +1124,8 @@
       qRow(q.track, L('Log your weight or measurements', 'Noter ton poids ou tes mensurations'), 30) +
       '</div>' +
       '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">' + ic('droplet', 'ic-water ic-gap') + L('Hydration', 'Hydratation') + '</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' ' + L('glasses', 'verres') + ' (' + watVol + wBonusTxt + ')</small></p></div>' +
-      '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass">' + I.minus + '</button>' +
-      '<button class="water-btn" data-action="water" data-d="1">' + I.plus + '1 glass</button></div></div>' +
+      '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass"' + (wat <= 0 ? ' disabled' : '') + '>' + I.minus + '</button>' +
+      '<button class="water-btn" data-action="water" data-d="1"' + (wat >= 20 ? ' disabled' : '') + '>' + I.plus + '1 glass</button></div></div>' +
       '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / wg) * 100)) + '%"></i></div></div></section>';
 
     // Unified Weekly Activity card (Ring + 7-day dots + Minutes & Burned telemetry)
@@ -1565,7 +1565,7 @@
         '<div class="meas-grid">' + mBox('Waist', 'waist', true) + mBox('Chest', 'chest', false) + mBox('Arms', 'arms', false) + mBox('Thighs', 'thighs', false) + '</div></section>';
     } else {
       if (!S.history.length) {
-        html += '<div class="card empty">Your finished workouts will show up here.<br>' + L('Go crush your first one', 'Va écraser ta première') + '</div>';
+        html += '<div class="card empty">' + L('Your finished workouts will show up here.', 'Tes séances terminées apparaîtront ici.') + '<br>' + L('Start your first workout to begin your history!', 'Lance ta première séance pour démarrer ton historique !') + '</div>';
       } else {
         html += '<div class="hist">' + S.history.slice(0, 30).map((h) => {
           const d = new Date(h.date);
@@ -1699,7 +1699,7 @@
         '<div class="field"><span>' + L('Avatar', 'Avatar') + '</span><div class="me-av-row">' +
         avatars.map((a) => '<button type="button" class="me-av-opt' + ((p.avatar || '') === a.id ? ' on' : '') + '" data-action="setAvatar" data-v="' + esc(a.id) + '" aria-label="' + esc(a.title) + '">' + a.label + '</button>').join('') +
         '</div></div>' +
-        '<label class="field"><span>' + L('Name', 'Prénom') + '</span><input class="input" data-bind="profile.name" value="' + esc(p.name) + '"></label>' +
+        '<label class="field"><span>' + L('Name', 'Prénom') + '</span><input class="input" maxlength="40" data-bind="profile.name" value="' + esc(p.name) + '"></label>' +
         '<label class="field"><span>' + L('Personal motto', 'Devise / Bio') + '</span><input class="input" maxlength="60" placeholder="' + L('e.g. Discipline > Motivation', 'ex. Discipline > Motivation') + '" data-bind="profile.bio" value="' + esc(p.bio || '') + '"></label>' +
         '<div class="row2">' +
           '<label class="field"><span>' + L('Age', 'Âge') + '</span><input class="input" type="number" min="10" max="100" inputmode="numeric" data-bind="profile.age" value="' + (p.age || 25) + '"></label>' +
@@ -1851,7 +1851,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.9 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.0 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -4636,7 +4636,7 @@
       '<p class="eyebrow">My Health Sport</p><h1>' + L('Train smarter.<br><em>Stay consistent.</em>', 'Entraîne-toi mieux.<br><em>Reste constant.</em>') + '</h1><p>' + L('Guided sessions, smart recovery & clear stats.<br>Set up your profile.', 'Séances guidées, récupération intelligente & stats claires.<br>Configure ton profil.') + '</p>' + langSeg() + '</div>' +
       '<div class="card settings-card pad" style="margin-top:14px">' +
       '<div class="field"><span>' + L('Units', 'Unités') + '</span>' + unitsSeg('onbUnits') + '</div>' +
-      '<label class="field"><span>' + L('Your name', 'Ton prénom') + '</span><input class="input" id="onb-name" placeholder="' + L('e.g. Alex', 'ex. Alex') + '" value="' + esc(S.profile.name) + '"></label>' +
+      '<label class="field"><span>' + L('Your name', 'Ton prénom') + '</span><input class="input" id="onb-name" maxlength="40" placeholder="' + L('e.g. Alex', 'ex. Alex') + '" value="' + esc(S.profile.name) + '"></label>' +
       '<div class="row2"><label class="field"><span id="onb-w-lbl">' + L('Weight', 'Poids') + ' (' + wu + ')</span><input class="input" id="onb-w" type="number" step="0.1" inputmode="decimal" placeholder="' + phW + '"></label>' +
       '<label class="field"><span id="onb-g-lbl">' + L('Goal', 'Objectif') + ' (' + wu + ')</span><input class="input" id="onb-g" type="number" step="0.1" inputmode="decimal" placeholder="' + phG + '"></label></div>' +
       '<label class="field"><span>' + L('Workouts per week', 'Séances par semaine') + '</span><input class="input" id="onb-f" type="number" min="1" max="14" inputmode="numeric" value="4"></label>' +
@@ -5984,9 +5984,12 @@
       r.onload = () => {
         try {
           const data = JSON.parse(r.result);
-          if (!data || !Array.isArray(data.workouts)) throw new Error('bad');
-          localStorage.setItem(KEY, JSON.stringify(data)); S = load(); syncCustomExercises(); save(); render(); toast('Backup imported ✓');
-        } catch (err) { toast('Invalid backup file'); }
+          if (!data || typeof data !== 'object' || !Array.isArray(data.workouts) || !data.workouts.every((w) => w && typeof w === 'object' && Array.isArray(w.items))) {
+            throw new Error('bad');
+          }
+          localStorage.setItem(KEY, JSON.stringify(data)); S = load(); syncCustomExercises(); save(); render(); toast(L('Backup imported ✓', 'Sauvegarde importée ✓'));
+        } catch (err) { toast(L('Invalid backup file', 'Fichier de sauvegarde invalide')); }
+        el.value = '';
       };
       r.readAsText(el.files[0]);
       return;
