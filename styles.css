@@ -2,11 +2,14 @@
 :root {
   --bg: #06080c;
   --surface: #0e1219;
+  --surface-2: #151b26;
+  --surface-3: #1c2433;
   --card: #121721;
   --card-hi: #181f2c;
   --line: rgba(255, 255, 255, 0.065);
   --line-2: rgba(255, 255, 255, 0.12);
   --line-hi: rgba(255, 255, 255, 0.18);
+  --border: var(--line-2);
   --rim: inset 0 1px 0 rgba(255, 255, 255, 0.075);
   --text: #f4f6fa;
   --muted: #8e98a8;
@@ -15,6 +18,7 @@
   --gym: #c8f53b;
   --rest: #5cc8ff;
   --accent: var(--home);
+  --accent-2: color-mix(in srgb, var(--home) 78%, #ffffff);
   --accent-ink: #140703;
   --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --radius: 22px;
@@ -38,11 +42,13 @@
 
 body[data-place="home"] {
   --accent: var(--home);
+  --accent-2: color-mix(in srgb, var(--home) 78%, #ffffff);
   --accent-soft: color-mix(in srgb, var(--home) 13%, transparent);
 }
 
 body[data-place="gym"] {
   --accent: var(--gym);
+  --accent-2: color-mix(in srgb, var(--gym) 78%, #ffffff);
   --accent-ink: #0c1202;
   --accent-soft: color-mix(in srgb, var(--gym) 13%, transparent);
 }
@@ -2777,7 +2783,8 @@ button.mascot-wrap:active { transform: scale(0.92); }
   border: 1.5px solid var(--bg);
 }
 body.has-layer .spark-fab,
-body.fab-hidden .spark-fab {
+body.fab-hidden .spark-fab,
+body.fab-tucked .spark-fab {
   opacity: 0;
   transform: translateY(18px) scale(0.76);
   pointer-events: none;
@@ -3883,6 +3890,17 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 .layer:focus { outline: none; }
+
+/* V6.1: Compact header pills so greeting fits cleanly at 360×740 */
+@media (max-width: 390px) {
+  .top { gap: 8px; }
+  .top .title { font-size: clamp(20px, 6.1vw, 24px); }
+  .top-chips { gap: 4px; }
+  .mode-pill { height: 28px; padding: 0 8px; font-size: 10.5px; gap: 4px; }
+  .freeze-chip { padding: 6px 8px; font-size: 11px; gap: 3px; }
+  .streak-chip { padding: 6px 9px 6px 8px; font-size: 11px; gap: 4px; }
+  .streak-chip b { font-size: 15px; }
+}
 
 
 
