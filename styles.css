@@ -3480,5 +3480,53 @@ body.fab-hidden .spark-fab {
 .hero-swap-btn svg { width: 13px; height: 13px; color: var(--accent-2); }
 .hero-swap-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.09); }
 
+/* V4.8 Pro Paywall Sheet */
+.pro-sheet-card { text-align: left; }
+.pro-sheet-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(255, 94, 58, 0.24));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+.pro-sheet-badge svg { width: 13px; height: 13px; }
+.pro-sheet-title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--text);
+}
+.pro-perk-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+.pro-perk-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.pro-perk-list svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--accent-2);
+}
+
+
 
 
