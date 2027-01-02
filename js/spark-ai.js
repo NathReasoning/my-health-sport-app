@@ -730,7 +730,25 @@
       };
     }
 
-    // Open-ended unknown prompt (offline local engine before V4.2 Gemini Flash proxy)
+    // Memory & recent history recall (works 100% offline)
+    if (/(que sais[- ]tu|ma m[ée]moire|ce que tu retiens|ce que vous retenez|mon historique|mes derni[èe]res s[ée]ances|what do you remember|my memory|my recent workouts)/i.test(String(rawText || ''))) {
+      var memList = Array.isArray(ctx.memory) ? ctx.memory.filter(Boolean).slice(-6) : [];
+      var recList = Array.isArray(ctx.recentWorkouts) ? ctx.recentWorkouts.slice(0, 3) : [];
+      var parts = [];
+      if (memList.length) {
+        parts.push(pick(lang, 'What I remember about you:\n• ', 'Ce que je retiens sur vous :\n• ') + memList.join('\n• '));
+      } else {
+        parts.push(pick(lang, 'I haven’t saved any personal memory notes yet. Tell me about injuries, equipment, or schedule limits!', 'Je n’ai pas encore de note en mémoire. Indiquez-moi vos douleurs, votre matériel ou vos contraintes de temps !'));
+      }
+      if (recList.length) {
+        parts.push(pick(lang, 'Recent workouts:\n• ', 'Dernières séances :\n• ') + recList.map(function (w) {
+          return w.name + ' (' + w.day + (w.min ? ' · ' + w.min + ' min' : '') + (w.feeling ? ' · ' + w.feeling : '') + ')';
+        }).join('\n• '));
+      }
+      return { mood: 'happy', reply: parts.join('\n\n'), suggestions: contextualChips(ctx).slice(0, 2) };
+    }
+
+    // Open-ended unknown prompt (offline local engine)
     return {
       mood: 'happy',
       reply: pick(lang,
@@ -738,6 +756,30 @@
         'Vous êtes actuellement hors-ligne. Reconnectez-vous pour discuter librement, ou sélectionnez une action rapide ci-dessous — elles fonctionnent à tout moment.'),
       suggestions: contextualChips(ctx).slice(0, 3)
     };
+  }
+
+  // V5.7 Lightweight local memory extractor (zero network cost, transparent & editable)
+  function extractMemories(text, lang) {
+    var t = String(text || '').trim();
+    if (t.length < 6 || t.length > 260) return [];
+    var found = [];
+    var rules = [
+      { kind: 'injury', re: /(mal au[x]?|douleur[s]? (au|à la|aux)|bless[ée]e? (au|à la|aux)|tendinite|my .+ hurts|injury|pain in)/i },
+      { kind: 'pref', re: /(je n['’]aime pas|je d[ée]teste|sans sauts|pas de sauts|no jump|i hate|i dislike|avoid )/i },
+      { kind: 'equip', re: /(j['’]ai des halt[èe]res|j['’]ai un élastique|j['’]ai une barre|sans mat[ée]riel|i have dumbbells|no equipment|only bodyweight)/i },
+      { kind: 'time', re: /(j['’]ai seulement \d+ ?min|que \d+ ?min|le matin|le soir|only have \d+ ?min|in the morning|in the evening)/i },
+      { kind: 'note', re: /^(retiens que|rappelle[- ]toi que|souviens[- ]toi que|remember that|note that)\s+(.+)/i }
+    ];
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      var m = t.match(r.re);
+      if (m) {
+        var note = (r.kind === 'note' && m[2]) ? m[2].trim() : t;
+        note = note.replace(/[.!?]+$/, '').trim().slice(0, 110);
+        if (note.length >= 4) found.push({ kind: r.kind, text: note });
+      }
+    }
+    return found.slice(0, 2);
   }
 
   var apiToken = '';
@@ -1109,19 +1151,24 @@
         body: JSON.stringify({
           message: String(input || '').slice(0, 1200),
           lang: ctx.lang === 'fr' ? 'fr' : 'en',
-          history: Array.isArray(history) ? history.slice(-8) : [],
+          history: Array.isArray(history) ? history.slice(-12) : [],
           context: {
             name: ctx.name || '',
             place: ctx.place || 'home',
             level: ctx.level || 'intermediate',
             goalType: ctx.goalType || 'fit',
             weeklyGoal: ctx.weeklyGoal || 4,
+            weight: ctx.weight != null ? ctx.weight : null,
+            goalWeight: ctx.goalWeight != null ? ctx.goalWeight : null,
+            totalWorkouts: ctx.totalWorkouts || 0,
             streak: ctx.streak || 0,
             readiness: ctx.readiness != null ? ctx.readiness : 100,
             fatiguedMuscles: ctx.fatiguedMuscles || [],
             water: ctx.water || 0,
             waterGoal: ctx.waterGoal || 8,
             reminderTime: ctx.reminderTime || '',
+            memory: Array.isArray(ctx.memory) ? ctx.memory.slice(-16) : [],
+            recentWorkouts: Array.isArray(ctx.recentWorkouts) ? ctx.recentWorkouts.slice(0, 5) : [],
             science: ctx.science || null
           }
         })
@@ -1395,6 +1442,7 @@
     matchPrompts: matchPrompts,
     ask: ask,
     askAsync: askAsync,
+    extractMemories: extractMemories,
     synthesizeAsync: synthesizeAsync,
     getCached: getCached,
     prefetchList: prefetchList,
