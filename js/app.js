@@ -1232,6 +1232,10 @@
   }
 
   function voicePicker() {
+    if (window.NATIVE && typeof window.NATIVE.hasTTS === 'function' && window.NATIVE.hasTTS()) {
+      return '<div class="toggle-row" style="display:block"><b>' + L('Coach voice', 'Voix du coach') + '</b>' +
+        '<span>' + L('Native Android voice active (Google Speech Services). You can download enhanced voices in Android Settings → Language → Text-to-speech.', 'Voix native Android active (Google Speech Services). Tu peux télécharger des voix améliorées dans Réglages Android → Synthèse vocale.') + '</span></div>';
+    }
     const list = voicesFor(LANG).slice().sort((a, b) => voiceScore(b, LANG) - voiceScore(a, LANG));
     const cur = S.settings.voiceName;
     let html = '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Coach voice</b><span>' +
@@ -1453,12 +1457,14 @@
         '<button class="btn btn-danger" data-action="eraseAll">Erase all data</button>' +
         '<input type="file" id="import-file" accept="application/json" hidden></section>';
 
-      html += '<h2 class="section-title">Install on your phone</h2><section class="card settings-card pad">' +
-        '<p class="small muted">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
+      if (!(window.NATIVE && window.NATIVE.isNative)) {
+        html += '<h2 class="section-title">Install on your phone</h2><section class="card settings-card pad">' +
+          '<p class="small muted">iPhone: Safari → Share → <b style="color:var(--text)">Add to Home Screen</b>.<br>Android: Chrome → ⋮ → <b style="color:var(--text)">Install app</b>.<br>It works offline once installed.</p></section>';
+      }
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.2.5 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.3 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -1757,9 +1763,14 @@
   }
 
   async function acquireWake() {
+    if (window.NATIVE && typeof window.NATIVE.keepAwake === 'function' && window.NATIVE.keepAwake()) return;
     try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; }
   }
-  function releaseWake() { try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignore */ } wakeLock = null; }
+  function releaseWake() {
+    if (window.NATIVE && typeof window.NATIVE.allowSleep === 'function') window.NATIVE.allowSleep();
+    try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignore */ }
+    wakeLock = null;
+  }
   document.addEventListener('visibilitychange', () => { if (PL && !PL.done && document.visibilityState === 'visible') acquireWake(); });
 
   function openSmartAdapt(w, rec, an) {
@@ -3237,7 +3248,7 @@
   function openShareCard(entry) {
     if (!entry) return;
     lastShareTitle = entry.name || 'My Health Sport';
-    const canNative = !!(navigator.share && navigator.canShare);
+    const canNative = (window.NATIVE && typeof window.NATIVE.hasShare === 'function' && window.NATIVE.hasShare()) || !!(navigator.share && navigator.canShare);
     openLayer('share', '<div class="panel share-panel"><div class="grabber"></div>' +
       '<p class="eyebrow">' + L('Share workout', 'Partager la séance') + '</p>' +
       '<div class="share-preview"><canvas id="share-canvas"></canvas></div>' +
@@ -4857,13 +4868,27 @@
     closeShare: () => closeLayer('share'),
     shareDownload: () => {
       if (!lastShareDataUrl) return;
+      const fname = 'my-health-sport-' + dk() + '.png';
+      if (window.NATIVE && typeof window.NATIVE.hasShare === 'function' && window.NATIVE.hasShare()) {
+        const b64 = lastShareDataUrl.replace(/^data:image\/png;base64,/, '');
+        window.NATIVE.shareFile(fname, b64, true, lastShareTitle).then((ok) => {
+          toast(ok ? L('Share menu opened ✓', 'Menu de partage ouvert ✓') : L('Could not save image', 'Impossible d’enregistrer l’image'));
+        });
+        return;
+      }
       const a = document.createElement('a');
       a.href = lastShareDataUrl;
-      a.download = 'my-health-sport-' + dk() + '.png';
+      a.download = fname;
       a.click();
       toast(L('Image saved ✓', 'Image enregistrée ✓'));
     },
     shareNative: async () => {
+      if (window.NATIVE && typeof window.NATIVE.hasShare === 'function' && window.NATIVE.hasShare() && lastShareDataUrl) {
+        const fname = 'my-health-sport-' + dk() + '.png';
+        const b64 = lastShareDataUrl.replace(/^data:image\/png;base64,/, '');
+        await window.NATIVE.shareFile(fname, b64, true, lastShareTitle);
+        return;
+      }
       const cv = $('#share-canvas');
       if (!cv || !navigator.share) return;
       try {
@@ -5313,10 +5338,18 @@
     },
     testVoice: () => { initAudio(); speak(VOICE[LANG].test.replace('{user}', S.profile.name || L('Athlete', 'Athlète')), LANG, true); },
     export: () => {
-      const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+      const jsonStr = JSON.stringify(S, null, 2);
+      const fname = 'my-health-sport-backup-' + dk() + '.json';
+      if (window.NATIVE && typeof window.NATIVE.hasShare === 'function' && window.NATIVE.hasShare()) {
+        window.NATIVE.shareFile(fname, jsonStr, false, L('My Health Sport Backup', 'Sauvegarde My Health Sport')).then((ok) => {
+          toast(ok ? L('Backup ready to save ✓', 'Sauvegarde prête à enregistrer ✓') : L('Could not export backup', 'Export impossible'));
+        });
+        return;
+      }
+      const blob = new Blob([jsonStr], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'my-health-sport-backup-' + dk() + '.json';
+      a.download = fname;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
@@ -5385,6 +5418,15 @@
   };
 
   document.addEventListener('click', (e) => {
+    const ext = e.target.closest && e.target.closest('a[target="_blank"]');
+    if (ext && window.NATIVE && window.NATIVE.isNative) {
+      let href = ext.getAttribute('href') || '';
+      if (href === 'privacy.html') href = 'https://nathreasoning.github.io/my-health-sport-app/privacy.html';
+      if (/^https?:\/\//i.test(href) && window.NATIVE.openExternal(href)) {
+        e.preventDefault();
+        return;
+      }
+    }
     const el = e.target.closest('[data-action]');
     if (el && A[el.dataset.action]) { A[el.dataset.action](el, e); return; }
     // tap outside a sheet panel closes it
