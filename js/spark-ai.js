@@ -734,8 +734,8 @@
     return {
       mood: 'happy',
       reply: pick(lang,
-        'I’m running in offline Spark IA mode right now — full open-ended coaching arrives with Gemini Flash Cloud in the next update!\n\nMeanwhile, I can already act inside the app for you: tap one of these smart actions or open the ⚡ Actions list.',
-        'Je tourne actuellement en mode Spark IA hors-ligne — le chat libre illimité arrive avec Gemini Flash Cloud dans la prochaine étape !\n\nEn attendant, je peux déjà agir directement dans l’app : touche une action ci-dessous ou ouvre le menu ⚡ Actions.'),
+        'I’m currently offline. Reconnect to chat freely, or tap one of the smart actions below — they work anytime!',
+        'Je suis actuellement hors-ligne. Reconnecte-toi pour discuter librement, ou touche une action rapide ci-dessous — elles fonctionnent à tout moment !'),
       suggestions: contextualChips(ctx).slice(0, 3)
     };
   }
@@ -939,7 +939,7 @@
       return ttsCache.get(key);
     }
     if (typeof Date !== 'undefined' && Date.now() < ttsCooldownUntil) {
-      lastTtsError = lg === 'fr' ? 'Quota Gemini atteint (pause courte)' : 'Gemini quota reached (short cooldown)';
+      lastTtsError = lg === 'fr' ? 'Voix Studio IA momentanément occupée (pause courte)' : 'Studio IA voice briefly busy (short pause)';
       return null;
     }
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -971,7 +971,7 @@
         } catch (pe) { /* ignore */ }
         if (res.status === 429 || /"code"\s*:\s*429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(rawTxt)) {
           ttsCooldownUntil = Date.now() + 30000;
-          lastTtsError = lg === 'fr' ? 'Quota Gemini atteint (réessaie dans 30 s)' : 'Gemini quota reached (retry in 30s)';
+          lastTtsError = lg === 'fr' ? 'Voix Studio IA occupée (réessaie dans 30 s)' : 'Studio IA voice busy (retry in 30s)';
           return null;
         }
         if (rawTxt) {
