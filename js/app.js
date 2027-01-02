@@ -44,8 +44,8 @@
       onboarded: false,
       tab: 'today',
       place: 'home',
-      profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
-      settings: { voice: true, voiceMode: 'ai', lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '', devHash: '' },
+      profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8, waterGoalAuto: true },
+      settings: { voice: true, voiceMode: 'ai', lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 45, restAuto: true, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '', devHash: '' },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -90,10 +90,12 @@
           sparkChat: Array.isArray(s.sparkChat) ? s.sparkChat.slice(-40) : []
         });
         out.profile.waterGoal = clamp(Math.round(out.profile.waterGoal) || 8, 4, 20);
+        out.profile.waterGoalAuto = out.profile.waterGoalAuto !== false;
         if (out.profile.sex !== 'male' && out.profile.sex !== 'female') out.profile.sex = 'unspecified';
         const st = out.settings;
         st.proMode = !!st.proMode;
         st.haptics = st.haptics !== false;
+        st.restAuto = st.restAuto !== false;
         st.sparkFab = st.sparkFab !== false;
         if (!st.sparkFabPos || typeof st.sparkFabPos !== 'object' || (st.sparkFabPos.side !== 'left' && st.sparkFabPos.side !== 'right') || !Number.isFinite(Number(st.sparkFabPos.y))) {
           st.sparkFabPos = null;
@@ -202,6 +204,31 @@
 
   let smartPickIdx = 0;
   let smartPickInflight = '';
+  let restOverride = false;
+
+  const GOAL_REST_MAP = { cut: 30, fit: 45, muscle: 75, strength: 120 };
+  function recommendedRest(goalType) {
+    return GOAL_REST_MAP[goalType] || 45;
+  }
+
+  function effectiveWaterGoal() {
+    const ws = S.weights.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const curW = ws.length ? ws[ws.length - 1].kg : (S.profile.weight || 75);
+    const todayMin = (S.history || [])
+      .filter((h) => h.day === dk() && h.kind !== 'warmup' && h.kind !== 'stretch')
+      .reduce((a, h) => a + (h.duration || 0) / 60, 0);
+    const baseManual = clamp(Math.round(S.profile.waterGoal) || 8, 4, 20);
+    if (SCI && typeof SCI.waterRec === 'function') {
+      const wr = SCI.waterRec(curW, todayMin);
+      const baseWr = SCI.waterRec(curW, 0);
+      const extra = Math.max(0, wr.glasses - baseWr.glasses);
+      if (S.profile.waterGoalAuto !== false) {
+        return { glasses: wr.glasses, baseGlasses: baseWr.glasses, extra, auto: true, totalL: wr.totalL, recGlasses: wr.glasses };
+      }
+      return { glasses: baseManual, baseGlasses: baseManual, extra: 0, auto: false, totalL: Math.round(baseManual * 0.25 * 100) / 100, recGlasses: wr.glasses };
+    }
+    return { glasses: baseManual, baseGlasses: baseManual, extra: 0, auto: false, totalL: Math.round(baseManual * 0.25 * 100) / 100, recGlasses: baseManual };
+  }
 
   function recentWorkoutIds(n) {
     const out = [];
@@ -307,6 +334,19 @@
 
   function suggestedMeta(rec) {
     const planned = S.plan && S.plan[todayDow()];
+    if (planned === 'rest' && !restOverride) {
+      const stW = S.workouts.find((w) => w.kind === 'stretch' && w.items.length);
+      if (stW) {
+        const rList = suggestedRanked(rec || getRecovery());
+        return {
+          workout: stW,
+          source: 'rest',
+          reason: L('Planned rest day — active recovery protects gains', 'Jour de repos prévu — récup active idéale'),
+          canSwap: rList.length > 0,
+          ranked: rList
+        };
+      }
+    }
     if (planned && planned !== 'rest') {
       const pw = S.workouts.find((w) => w.id === planned && w.items.length);
       if (pw) return { workout: pw, source: 'plan', reason: L('Scheduled in your weekly plan', 'Prévue dans ton planning de la semaine'), canSwap: false, ranked: [] };
@@ -553,11 +593,17 @@
   }
 
   function greeting() {
+    if (S.history.some((h) => h.day === dk())) {
+      return L('Workout crushed today', 'Séance validée aujourd’hui');
+    }
+    if (S.history.length > 0 && streak() === 0) {
+      return L('Welcome back', 'Content de te revoir');
+    }
     const h = new Date().getHours();
-    if (h < 5) return 'Late night grind';
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
+    if (h < 5) return L('Late night session', 'Session nocturne');
+    if (h < 12) return L('Good morning', 'Bonjour');
+    if (h < 18) return L('Good afternoon', 'Bon après-midi');
+    return L('Good evening', 'Bonsoir');
   }
 
   /* ================= audio & voice ================= */
@@ -846,7 +892,7 @@
       '<div class="top-chips">' +
       modePill() +
       '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div>' +
-      '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>day' + (st === 1 ? '' : 's') + '</span></div></div></header>';
+      '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>' + (LANG === 'fr' ? (st <= 1 ? 'jour' : 'jours') : (st === 1 ? 'day' : 'days')) + '</span></div></div></header>';
     html += placeSwitch();
 
     // Spark 2.0 Spotlight + slim XP telemetry
@@ -895,16 +941,19 @@
       }
     }
 
+    const isRestDayToday = S.plan && S.plan[todayDow()] === 'rest';
     if (w) {
       const e = estimate(w);
       const firstEx = EX[w.items[0].ex] || {};
       const firstAnim = firstEx.anim || 'squat';
       const isPlanned = S.plan && S.plan[todayDow()] === w.id;
-      const isRestDay = S.plan && S.plan[todayDow()] === 'rest';
+      const isRestDay = isRestDayToday;
       const placeTag = w.kind === 'stretch' ? L('Active recovery', 'Récupération active') : (w.place === 'gym' ? 'Gym' : 'Home');
       const pickTag = pick.switched
         ? L('Smart adapted', 'Adapté intelligemment') + ' · ' + placeTag
-        : (isPlanned ? 'Planned for today' : isRestDay ? 'Rest day' : 'Today\'s pick') + ' · ' + placeTag;
+        : (sMeta.source === 'rest'
+          ? L('Rest day', 'Jour de repos') + ' · ' + placeTag
+          : (isPlanned ? L('Planned for today', 'Prévue aujourd’hui') : isRestDay ? L('Rest day', 'Jour de repos') : L('Today\'s pick', 'Séance du jour')) + ' · ' + placeTag);
 
       let adaptHtml = '';
       if (pick.switched && pick.analysis && pick.analysis.conflictingZones.length) {
@@ -943,7 +992,7 @@
         '<div class="meta"><span>' + I.clock + e.min + ' min</span><span>' + I.flame + '~' + e.kcal + ' kcal</span><span>' + I.layers + w.items.length + ' moves' + ((w.rounds || 1) > 1 ? ' × ' + w.rounds : '') + '</span></div>' +
         reasonRow +
         adaptHtml +
-        '<button class="btn btn-accent btn-lg" data-action="start" data-id="' + w.id + '">' + I.play + 'Start workout</button></div></section>';
+        '<button class="btn btn-accent btn-lg" data-action="start" data-id="' + w.id + '">' + I.play + (sMeta.source === 'rest' ? L('Start recovery', 'Lancer la récup') : L('Start workout', 'Démarrer la séance')) + '</button></div></section>';
       if (wu || stW) {
         const boost = !!(rec && rec.fatiguedZones.length);
         html += '<div class="mob-bar">' +
@@ -956,15 +1005,17 @@
     }
 
     // Unified Daily Habits & Hydration card (clean iOS divider rows, zero card-in-card nesting)
-    const wg = clamp(Math.round(p.waterGoal) || 8, 4, 20);
+    const wgObj = effectiveWaterGoal();
+    const wg = wgObj.glasses;
+    const wBonusTxt = (wgObj.auto && wgObj.extra > 0) ? ' · +' + wgObj.extra + ' ' + L('workout', 'séance') : (wgObj.auto ? ' · auto' : '');
     const qRow = (done, label, xp) => '<div class="quest-row ' + (done ? 'is-done' : '') + '"><span class="quest-chk">' + (done ? I.check : '') + '</span><span class="quest-txt">' + label + '</span><span class="quest-xp">' + (done ? '✓' : '+' + xp + ' XP') + '</span></div>';
-    html += '<section class="card habits-card"><div class="quests-head"><p class="eyebrow">Daily quests · ' + qDone + '/3</p><span class="quests-bonus">' + (q.bonus ? 'Bonus claimed ✓' : '3/3 → +50 XP') + '</span></div>' +
+    html += '<section class="card habits-card"><div class="quests-head"><p class="eyebrow">' + L('Daily quests', 'Quêtes du jour') + ' · ' + qDone + '/3</p><span class="quests-bonus">' + (q.bonus ? L('Bonus claimed ✓', 'Bonus validé ✓') : '3/3 → +50 XP') + '</span></div>' +
       '<div class="quest-list">' +
-      qRow(q.workout, 'Finish 1 workout', 30) +
-      qRow(q.water, 'Drink ' + wg + ' glasses of water', 30) +
-      qRow(q.track, 'Log your weight or measurements', 30) +
+      qRow(q.workout, isRestDayToday ? L('Do 1 workout or active recovery', '1 séance ou récup active') : L('Finish 1 workout', 'Terminer 1 séance'), 30) +
+      qRow(q.water, L('Drink ' + wg + ' glasses of water', 'Boire ' + wg + ' verres d’eau'), 30) +
+      qRow(q.track, L('Log your weight or measurements', 'Noter ton poids ou tes mensurations'), 30) +
       '</div>' +
-      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">' + ic('droplet', 'ic-water ic-gap') + L('Hydration', 'Hydratation') + '</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' ' + L('glasses', 'verres') + ' (' + watVol + ')</small></p></div>' +
+      '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">' + ic('droplet', 'ic-water ic-gap') + L('Hydration', 'Hydratation') + '</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' ' + L('glasses', 'verres') + ' (' + watVol + wBonusTxt + ')</small></p></div>' +
       '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass">' + I.minus + '</button>' +
       '<button class="water-btn" data-action="water" data-d="1">' + I.plus + '1 glass</button></div></div>' +
       '<div class="water-bar"><i style="width:' + Math.min(100, Math.round((wat / wg) * 100)) + '%"></i></div></div></section>';
@@ -1360,10 +1411,24 @@
       const wu = U ? U.wUnit() : 'kg';
       const curDisp = U ? U.toWeight(cur, 1) : (+cur);
       const diffTxt = U ? U.fmtWeightDelta(diff, 1) : ((diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg');
-      const goalTxt = S.profile.goalWeight ? (toGoal > 0 ? (U ? U.fmtWeight(toGoal, 1) : toGoal.toFixed(1) + ' kg') + L(' to goal', ' de l\'objectif') : L('Goal reached', 'Objectif atteint')) : '';
+      const gKg = Number(S.profile.goalWeight) || 0;
+      const gRem = gKg ? Math.abs(cur - gKg) : 0;
+      const wantGain = gKg
+        ? (gKg > first + 0.5 || (Math.abs(gKg - first) <= 0.5 && gKg > cur + 0.5))
+        : (S.profile.goalType === 'muscle' || S.profile.goalType === 'strength');
+      const goalTxt = !gKg
+        ? ''
+        : gRem <= 0.5
+          ? L('Goal reached ✓', 'Objectif atteint ✓')
+          : (cur > gKg
+            ? (U ? U.fmtWeight(gRem, 1) : gRem.toFixed(1) + ' kg') + L(' to lose', ' à perdre')
+            : (U ? U.fmtWeight(gRem, 1) : gRem.toFixed(1) + ' kg') + L(' to gain', ' à prendre'));
+      const diffColor = Math.abs(diff) < 0.05
+        ? 'var(--muted)'
+        : ((wantGain ? diff > 0 : diff < 0) ? 'var(--gym)' : 'var(--home)');
       const minW = U && U.isImp() ? 66 : 30, maxW = U && U.isImp() ? 550 : 250;
       html += '<section class="card stat" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><p class="eyebrow">Weight</p><p class="big">' + curDisp.toFixed(1) + '<small> ' + wu + '</small></p></div>' +
-        '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + (diff <= 0 ? 'var(--gym)' : 'var(--home)') + '">' + diffTxt + '</p><p class="muted small">' + goalTxt + '</p></div></div>' +
+        '<div style="text-align:right"><p class="small" style="font-weight:800;color:' + diffColor + '">' + diffTxt + '</p><p class="muted small">' + goalTxt + '</p></div></div>' +
         weightChart() +
         '<div class="weight-log"><input class="input" id="wt-input" type="number" inputmode="decimal" step="0.1" min="' + minW + '" max="' + maxW + '" placeholder="' + L('Today\'s weight (', 'Poids du jour (') + wu + ')" value=""><button class="btn btn-accent" data-action="logWeight">Log</button></div></section>';
 
@@ -1484,7 +1549,8 @@
       const badgeCount = _bs ? _bs.unlocked : 0;
       const badgeTotal = _bs ? _bs.total : 0;
       const prCount = Object.keys(S.prs || {}).length;
-      const wg = clamp(Math.round(p.waterGoal) || 8, 4, 20);
+      const wgObj = effectiveWaterGoal();
+      const wg = wgObj.glasses;
       const avMap = { bolt: 'boltDt', flame: 'flameDt', target: 'target', rocket: 'rocket', trophy: 'trophy', crown: 'crown' };
       const avKey = avMap[p.avatar] ? avMap[p.avatar] : null;
       const avHtml = avKey ? I[avKey] : (p.avatar ? esc(p.avatar) : esc(initials));
@@ -1555,8 +1621,12 @@
           '<label class="field" style="margin:0"><span>' + L('Weekly workouts', 'Séances / sem.') + '</span><input class="input" type="number" min="1" max="14" inputmode="numeric" data-bind="profile.weeklyGoal" value="' + p.weeklyGoal + '"></label>' +
           '<label class="field" style="margin:0"><span>' + L('Water (glasses/d)', 'Eau (verres/j)') + '</span><input class="input" type="number" min="4" max="20" inputmode="numeric" data-bind="profile.waterGoal" value="' + wg + '"></label>' +
         '</div>' +
-        (wRec ? '<div class="sci-water-rec"><span>' + infoBtn('water') + '<span>' + L('Recommended:', 'Recommandé :') + ' <b>' + (U ? U.fmtVol(wRec.totalL) : wRec.totalL + ' L') + '</b> (' + wRec.glasses + ' ' + L('glasses', 'verres') + ')</span></span>' +
-          (wg !== wRec.glasses ? '<button type="button" class="sci-water-apply" data-action="applyWaterRec" data-v="' + wRec.glasses + '">' + L('Apply', 'Appliquer') + '</button>' : '') + '</div>' : '') +
+        (wRec ? '<div class="sci-water-rec"><span>' + infoBtn('water') + '<span>' +
+          (wgObj.auto
+            ? L('Auto target:', 'Objectif auto :') + ' <b>' + (U ? U.fmtVol(wRec.totalL) : wRec.totalL + ' L') + '</b> (' + wRec.glasses + ' ' + L('glasses', 'verres') + (wgObj.extra > 0 ? ' · +' + wgObj.extra + ' ' + L('workout', 'séance') : '') + ')'
+            : L('Recommended:', 'Recommandé :') + ' <b>' + (U ? U.fmtVol(wRec.totalL) : wRec.totalL + ' L') + '</b> (' + wRec.glasses + ' ' + L('glasses', 'verres') + ')') +
+          '</span></span>' +
+          (!wgObj.auto ? '<button type="button" class="sci-water-apply" data-action="applyWaterRec" data-v="' + wRec.glasses + '">' + L('Use Auto', 'Passer en auto') + '</button>' : '') + '</div>' : '') +
         '</section>';
 
       // Quick Milestones
@@ -1586,7 +1656,14 @@
         '<div class="seg small ' + (isPro ? 'is-right' : '') + '"><button class="' + (!isPro ? 'on' : '') + '" data-action="proMode" data-v="0">' + I.compass + L('Guided', 'Guidé') + '</button><button class="' + (isPro ? 'on' : '') + '" data-action="proMode" data-v="1">' + I.sliders + L('Pro', 'Pro') + '</button><i class="seg-thumb"></i></div></div>' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Exercise visuals</b><span>Switch between clean minimal figures and sculpted anatomy with active muscles.</span></div>' +
         '<div class="seg small ' + (isAnat ? 'is-right' : '') + '"><button class="' + (!isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="classic">' + I.runner + L('Minimal', 'Épuré') + '</button><button class="' + (isAnat ? 'on' : '') + '" data-action="setFigStyle" data-v="anatomy">' + I.dna + L('Anatomy', 'Anatomie') + '</button><i class="seg-thumb"></i></div></div>' +
-        '<div class="toggle-row" style="display:block"><label class="field" style="margin:0"><span>Default rest for new exercises (sec)</span><input class="input" type="number" min="0" max="300" step="5" inputmode="numeric" data-bind="settings.defaultRest" value="' + s.defaultRest + '"></label></div></section>';
+        '<div class="toggle-row" style="display:block"><label class="field" style="margin:0"><span>' + L('Default rest for new exercises (sec)', 'Repos par défaut des nouveaux exos (sec)') + '</span><input class="input" type="number" min="0" max="300" step="5" inputmode="numeric" data-bind="settings.defaultRest" value="' + s.defaultRest + '"></label>' +
+        (() => {
+          const recR = recommendedRest(p.goalType || 'fit');
+          const gLbl = p.goalType === 'cut' ? L('Fat loss', 'Sèche') : p.goalType === 'muscle' ? L('Muscle', 'Muscle') : p.goalType === 'strength' ? L('Strength', 'Force') : L('Fitness', 'Forme');
+          return '<div class="sci-water-rec" style="margin-top:8px"><span>' + (s.restAuto !== false ? L('Auto-calibrated for ', 'Calibré auto pour ') : L('Suggested for ', 'Conseillé pour ')) + gLbl + ': <b>' + recR + ' s</b></span>' +
+            ((s.restAuto === false || s.defaultRest !== recR) ? '<button type="button" class="sci-water-apply" data-action="applyRestRec">' + L('Use Auto', 'Auto') + '</button>' : '') + '</div>';
+        })() +
+        '</div></section>';
 
       // Coach & Audio
       html += '<h2 class="section-title">' + L('Coach & Audio', 'Coach & Audio') + '</h2><section class="card settings-card">' +
@@ -1664,7 +1741,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.6 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.7 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -4366,7 +4443,7 @@
       const day = dk();
       const add = clamp(parseInt(p.glasses, 10) || 2, 1, 8);
       S.water[day] = Math.min(20, (S.water[day] || 0) + add);
-      const wg = clamp(Math.round(S.profile.waterGoal) || 8, 4, 20);
+      const wg = effectiveWaterGoal().glasses;
       if (S.water[day] >= wg) completeQuest('water');
     }
 
@@ -4599,8 +4676,15 @@
       if (window.SFX) window.SFX.tap();
       const rec = getRecovery();
       const ranked = suggestedRanked(rec);
-      if (ranked.length < 2) return;
       const curMeta = suggestedMeta(rec);
+      if (curMeta.source === 'rest' && ranked.length > 0) {
+        restOverride = true;
+        smartPickIdx = 0;
+        render(true);
+        toast(L('Switched to a workout session', 'Basculé vers une séance active'));
+        return;
+      }
+      if (ranked.length < 2) return;
       const excludeId = curMeta.workout ? curMeta.workout.id : '';
       smartPickIdx = (smartPickIdx + 1) % ranked.length;
       if (excludeId && ranked[smartPickIdx] && ranked[smartPickIdx].workout.id === excludeId) {
@@ -4612,7 +4696,7 @@
     water: (el) => {
       if (window.SFX) window.SFX.tap();
       const day = dk();
-      const wg = clamp(Math.round(S.profile.waterGoal) || 8, 4, 20);
+      const wg = effectiveWaterGoal().glasses;
       const next = clamp((S.water[day] || 0) + (+el.dataset.d), 0, 20);
       S.water[day] = next;
       if (next >= wg) completeQuest('water');
@@ -4744,9 +4828,17 @@
     },
     applyWaterRec: (el) => {
       if (window.SFX) window.SFX.tap();
-      S.profile.waterGoal = clamp(parseInt(el.dataset.v, 10) || 8, 4, 20);
+      S.profile.waterGoalAuto = true;
+      S.profile.waterGoal = clamp(parseInt(el.dataset.v, 10) || effectiveWaterGoal().recGlasses, 4, 20);
       save(); render(true);
-      toast(L('Hydration goal updated ✓', 'Objectif d\'hydratation mis à jour ✓'));
+      toast(L('Auto hydration goal enabled ✓', 'Objectif hydratation auto activé ✓'));
+    },
+    applyRestRec: () => {
+      if (window.SFX) window.SFX.tap();
+      S.settings.restAuto = true;
+      S.settings.defaultRest = recommendedRest(S.profile.goalType || 'fit');
+      save(); render(true);
+      toast(L('Auto rest set to ' + S.settings.defaultRest + 's ✓', 'Repos auto réglé à ' + S.settings.defaultRest + ' s ✓'));
     },
     openMachinesPage: () => { if (window.SFX) window.SFX.tap(); openMachinesPage(); },
     closeMachPage: () => closeLayer('machpage'),
@@ -5512,11 +5604,17 @@
     setGoalType: (el) => {
       if (window.SFX) window.SFX.tap();
       S.profile.goalType = el.dataset.v || 'fit';
+      smartPickIdx = 0;
+      if (S.settings.restAuto !== false) {
+        S.settings.defaultRest = recommendedRest(S.profile.goalType);
+        toast(L('Default rest calibrated: ' + S.settings.defaultRest + 's', 'Repos par défaut calibré : ' + S.settings.defaultRest + ' s'));
+      }
       save(); render(true);
     },
     setLevel: (el) => {
       if (window.SFX) window.SFX.tap();
       S.profile.level = el.dataset.v || 'intermediate';
+      smartPickIdx = 0;
       save(); render(true);
     },
     goProgress: () => {
@@ -5736,7 +5834,8 @@
     else if (el.type === 'number' || el.type === 'range') v = parseFloat(el.value) || 0;
     else v = el.value;
     if (el.dataset.bind === 'profile.weeklyGoal') v = clamp(Math.round(v) || 1, 1, 14);
-    if (el.dataset.bind === 'profile.waterGoal') v = clamp(Math.round(v) || 8, 4, 20);
+    if (el.dataset.bind === 'profile.waterGoal') { v = clamp(Math.round(v) || 8, 4, 20); S.profile.waterGoalAuto = false; }
+    if (el.dataset.bind === 'settings.defaultRest') { v = clamp(Math.round(v), 0, 300); S.settings.restAuto = false; }
     if (el.dataset.bind === 'profile.height') v = clamp(Math.round(U ? U.fromLen(v) : v) || 175, 100, 250);
     if (el.dataset.bind === 'profile.weight') v = clamp(Math.round((U ? U.fromWeight(v) : v) * 10) / 10 || 75, 30, 250);
     if (el.dataset.bind === 'profile.goalWeight') v = clamp(Math.round((U ? U.fromWeight(v) : v) * 10) / 10 || 70, 30, 250);
@@ -5754,6 +5853,7 @@
       if (v) toast(L('Daily reminder set to ' + v + ' ✓', 'Rappel quotidien réglé à ' + v + ' ✓'));
     }
     if (S.tab === 'settings' && meTab === 'profile' && el.dataset.bind.indexOf('profile.') === 0) render(true);
+    if (S.tab === 'settings' && meTab === 'settings' && el.dataset.bind === 'settings.defaultRest') render(true);
   });
 
   window.addEventListener('popstate', () => {
