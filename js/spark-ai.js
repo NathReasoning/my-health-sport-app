@@ -4,9 +4,13 @@
 (function () {
   'use strict';
 
-  var apiEndpoint = '';
+  var DEFAULT_ENDPOINT = 'https://ypkrprqmxyzyhfwwspkx.supabase.co/functions/v1/spark-ai';
+  var apiEndpoint = DEFAULT_ENDPOINT;
 
-  function setEndpoint(url) { apiEndpoint = String(url || '').trim(); }
+  function setEndpoint(url) {
+    var clean = String(url || '').trim();
+    apiEndpoint = clean || DEFAULT_ENDPOINT;
+  }
   function getEndpoint() { return apiEndpoint; }
 
   function pick(lang, en, fr) { return lang === 'fr' ? fr : en; }
