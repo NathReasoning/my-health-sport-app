@@ -44,8 +44,8 @@
       onboarded: false,
       tab: 'today',
       place: 'home',
-      profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8, waterGoalAuto: true },
-      settings: { voice: true, voiceMode: 'ai', lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 45, restAuto: true, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '', devHash: '' },
+      profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', equipment: 'bodyweight', waterGoal: 8, waterGoalAuto: true },
+      settings: { voice: true, voiceMode: 'ai', lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 45, restAuto: true, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '', devHash: '', autoCloudBackup: true },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -62,6 +62,7 @@
       customExercises: [],
       lastPerf: {},
       soreness: {},
+      checkins: {},
       challenges: {},
       sparkChat: [],
       sparkMemory: [],
@@ -90,6 +91,7 @@
           customExercises: Array.isArray(s.customExercises) ? s.customExercises : [],
           lastPerf: s.lastPerf && typeof s.lastPerf === 'object' ? s.lastPerf : {},
           soreness: s.soreness && typeof s.soreness === 'object' ? s.soreness : {},
+          checkins: s.checkins && typeof s.checkins === 'object' ? s.checkins : {},
           challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {},
           sparkChat: Array.isArray(s.sparkChat) ? s.sparkChat.slice(-40) : [],
           sparkMemory: Array.isArray(s.sparkMemory) ? s.sparkMemory.slice(-24) : [],
@@ -99,10 +101,12 @@
         out.profile.waterGoal = clamp(Math.round(out.profile.waterGoal) || 8, 4, 20);
         out.profile.waterGoalAuto = out.profile.waterGoalAuto !== false;
         if (out.profile.sex !== 'male' && out.profile.sex !== 'female') out.profile.sex = 'unspecified';
+        if (out.profile.equipment !== 'bodyweight' && out.profile.equipment !== 'dumbbells' && out.profile.equipment !== 'gym') out.profile.equipment = out.place === 'gym' ? 'gym' : 'bodyweight';
         const st = out.settings;
         st.proMode = !!st.proMode;
         st.haptics = st.haptics !== false;
         st.restAuto = st.restAuto !== false;
+        st.autoCloudBackup = st.autoCloudBackup !== false;
         st.sparkFab = st.sparkFab !== false;
         if (!st.sparkFabPos || typeof st.sparkFabPos !== 'object' || (st.sparkFabPos.side !== 'left' && st.sparkFabPos.side !== 'right') || !Number.isFinite(Number(st.sparkFabPos.y))) {
           st.sparkFabPos = null;
@@ -226,7 +230,7 @@
     return set.slice(0, 3);
   }
 
-  const placeWorkouts = () => S.workouts.filter((w) => w.place === S.place && !w.kind);
+  const placeWorkouts = () => S.workouts.filter((w) => !w.kind && (w.place === S.place || (S.place === 'home' && S.profile && S.profile.equipment === 'dumbbells' && (w.id === 'gym-legs' || w.id === 'gym-full'))));
   const mobilityWorkouts = () => S.workouts.filter((w) => w.kind === 'warmup' || w.kind === 'stretch');
   const todayDow = () => (new Date().getDay() + 6) % 7;
   const FULL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -1098,6 +1102,14 @@
         '<span class="rec-strip-body"><b>' + L('Recovery', 'Récupération') + '</b><small>' + esc(rSub) + '</small></span>' +
         '<span class="rec-pill ' + rs.cls + '">' + rec.overall + '%</span>' +
         '<span class="rec-chev">›</span></button>';
+      const curChk = rec.checkin || '';
+      const chkBtn = (v, em, lbl) => '<button type="button" class="chk-pill' + (curChk === v ? ' on' : '') + '" data-action="setCheckin" data-v="' + v + '"><span>' + em + '</span>' + lbl + '</button>';
+      html += '<div class="checkin-bar"><span class="checkin-lbl">' + L('Today’s energy', 'Énergie du jour') + '</span>' +
+        '<div class="checkin-pills">' +
+          chkBtn('low', '😴', L('Tired', 'Fatigué')) +
+          chkBtn('ok', '🙂', L('Normal', 'Normal')) +
+          chkBtn('high', '⚡', L('Fresh', 'En forme')) +
+        '</div></div>';
     }
 
     if (S.program && window.PROGRAMS) {
@@ -1518,6 +1530,17 @@
         '</div></section>';
 
       html += '<section class="card stat" style="margin-bottom:14px"><p class="eyebrow">Last 5 weeks</p>' + heatmap() + '</section>';
+      const wkR = weekInfo();
+      const wkGoal = S.profile.weeklyGoal || 4;
+      const wkPct = Math.min(100, Math.round((wkR.count / wkGoal) * 100));
+      html += '<section class="card stat week-recap-card" style="margin-bottom:14px">' +
+        '<div class="week-recap-top"><div><p class="eyebrow">' + L('Weekly recap', 'Bilan de la semaine') + '</p><b>' + wkR.count + ' / ' + wkGoal + ' ' + L('workouts', 'séances') + ' (' + wkPct + '%)</b></div>' +
+        '<button type="button" class="btn btn-soft btn-sm" data-action="shareWeek">' + I.share + L('Share', 'Partager') + '</button></div>' +
+        '<div class="week-recap-kpis">' +
+          '<div><span>' + L('Time', 'Durée') + '</span><b>' + wkR.min + ' min</b></div>' +
+          '<div><span>' + L('Burned', 'Brûlé') + '</span><b>' + fmtNum(wkR.kcal) + ' kcal</b></div>' +
+          '<div><span>' + L('Streak', 'Série') + '</span><b>' + st + ' ' + L(st === 1 ? 'day' : 'days', st <= 1 ? 'jour' : 'jours') + '</b></div>' +
+        '</div></section>';
 
       if (isPro) {
         html += '<h2 class="section-title">' + L('Advanced stats', 'Stats avancées') + '</h2>' + advancedStats();
@@ -1797,6 +1820,11 @@
         '<div class="field"><span>' + L('Fitness level', 'Niveau sportif') + '</span><div class="seg3">' +
         Object.keys(lvlMap).map((k) => '<button type="button" class="' + (curLvl === k ? 'on' : '') + '" data-action="setLevel" data-v="' + k + '">' + lvlMap[k] + '</button>').join('') +
         '</div></div>' +
+        '<div class="field"><span>' + L('Equipment', 'Matériel') + '</span><div class="seg3">' +
+          '<button type="button" class="' + (p.equipment === 'bodyweight' ? 'on' : '') + '" data-action="setEquipment" data-v="bodyweight">' + L('Bodyweight', 'Sans mat.') + '</button>' +
+          '<button type="button" class="' + (p.equipment === 'dumbbells' ? 'on' : '') + '" data-action="setEquipment" data-v="dumbbells">' + L('Dumbbells', 'Haltères') + '</button>' +
+          '<button type="button" class="' + (p.equipment === 'gym' ? 'on' : '') + '" data-action="setEquipment" data-v="gym">' + L('Full gym', 'Salle') + '</button>' +
+        '</div></div>' +
         '<div class="row2">' +
           '<label class="field" style="margin:0"><span>' + L('Weekly workouts', 'Séances / sem.') + '</span><input class="input" type="number" min="1" max="14" inputmode="numeric" data-bind="profile.weeklyGoal" value="' + p.weeklyGoal + '"></label>' +
           '<label class="field" style="margin:0"><span>' + L('Water (glasses/d)', 'Eau (verres/j)') + '</span><input class="input" type="number" min="4" max="20" inputmode="numeric" data-bind="profile.waterGoal" value="' + wg + '"></label>' +
@@ -1836,7 +1864,8 @@
             '<div class="cloud-sync-row">' +
               '<button type="button" class="btn btn-accent btn-sm" data-action="cloudBackupNow"' + (cloudSyncBusy ? ' disabled' : '') + '>' + L('Back up', 'Sauvegarder') + '</button>' +
               '<button type="button" class="btn btn-soft btn-sm" data-action="cloudRestoreNow"' + (cloudSyncBusy ? ' disabled' : '') + '>' + L('Restore', 'Restaurer') + '</button>' +
-            '</div>'
+            '</div>' +
+            '<div class="cloud-auto-row"><span>' + L('Auto-backup after workouts', 'Auto-sauvegarde après séance') + '</span>' + sw('settings.autoCloudBackup', S.settings.autoCloudBackup !== false) + '</div>'
           : '<p class="muted small" style="margin:0 0 10px">' + L('Using local mode. Create an optional account to save progress across devices.', 'Vous utilisez le mode local. Créez un compte optionnel pour sauvegarder vos progrès sur tous vos appareils.') + '</p>' +
             '<button type="button" class="btn btn-soft wide" data-action="openAuthSheet">' + I.shield + L('Sign up / Sign in', 'Créer un compte / Se connecter') + '</button>') +
         '</section>';
@@ -1930,7 +1959,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v5.8 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v5.9 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p></section>';
     }
 
@@ -2313,7 +2342,7 @@
       '<div class="pl-segs' + (totalW > 16 ? ' is-dense' : '') + '" id="pl-segs">' + segs + '</div>' +
       '<div class="pl-stage">' +
       '<div class="pl-phase-row"><span class="pl-phase-pill"><i class="pl-phase-dot"></i><span class="pl-phase" id="pl-phase">GET READY</span></span>' +
-      '<button type="button" class="fig-style-pill pl-style-btn" id="pl-fig-style" data-action="plToggleFig" aria-label="Exercise visuals">' + (isAnat ? I.dna + L('Anatomy', 'Anatomie') : I.runner + L('Minimal', 'Épuré')) + '</button></div>' +
+      '<div class="pl-phase-acts"><button type="button" class="fig-style-pill pl-swap-btn" id="pl-swap-btn" data-action="plSwapEx" aria-label="' + L('Swap exercise', 'Remplacer') + '" hidden>' + I.repeat + L('Swap', 'Remplacer') + '</button><button type="button" class="fig-style-pill pl-style-btn" id="pl-fig-style" data-action="plToggleFig" aria-label="Exercise visuals">' + (isAnat ? I.dna + L('Anatomy', 'Anatomie') : I.runner + L('Minimal', 'Épuré')) + '</button></div></div>' +
       '<h2 class="pl-name" id="pl-name"></h2><p class="pl-sub" id="pl-sub"></p>' +
       '<p class="pl-note" id="pl-note" hidden></p>' +
       '<div class="pl-fig" id="pl-fig"></div>' +
@@ -2485,6 +2514,8 @@
     $('#pl-phase').textContent = PL.paused ? L('PAUSED', 'PAUSE') : phaseLbl;
     const styleBtn = $('#pl-fig-style');
     if (styleBtn) styleBtn.innerHTML = S.settings.figStyle === 'classic' ? (I.runner + L('Minimal', 'Épuré')) : (I.dna + L('Anatomy', 'Anatomie'));
+    const swapBtn = $('#pl-swap-btn');
+    if (swapBtn) swapBtn.hidden = st.kind !== 'work';
     const stepCntEl = $('#pl-step-cnt');
     if (stepCntEl && PL.workIdxs) {
       let curW = 1;
@@ -2664,6 +2695,11 @@
     }
     completeQuest('workout');
     save();
+    if (S.settings.autoCloudBackup !== false && window.SPARK_AI && typeof window.SPARK_AI.getAccount === 'function' && window.SPARK_AI.getAccount().signedIn && typeof window.SPARK_AI.uploadBackupAsync === 'function' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      try {
+        window.SPARK_AI.uploadBackupAsync(JSON.parse(JSON.stringify(S)), LANG).catch(() => {});
+      } catch (e) { /* silent auto-backup */ }
+    }
     PL.entryId = entry.id;
     const recAfter = getRecovery();
     const recNoteHtml = (recAfter && window.RECOVERY && recAfter.fatiguedZones.length)
@@ -3627,7 +3663,7 @@
       '<div class="priv-list">' +
         '<div><b>' + ic('shield', 'ic-accent ic-gap') + L('100% Local Storage', 'Stockage 100 % local') + '</b><p class="muted small">' + L('All workouts, weights, measurements, PRs, and photos stay strictly on this device (localStorage & IndexedDB).', 'Séances, poids, mensurations, records et réglages restent strictement sur votre téléphone (localStorage & IndexedDB).') + '</p></div>' +
         '<div><b>' + ic('lock', 'ic-accent ic-gap') + L('Zero Tracking · Zero Ads', 'Zéro traceur · Zéro pub') + '</b><p class="muted small">' + L('No analytics SDK, no advertising cookies, no account required, no hidden uploads.', 'Aucun SDK de suivi, aucun cookie pub, aucun compte requis, aucun envoi caché.') + '</p></div>' +
-        '<div><b>' + ic('checkCircle', 'ic-accent ic-gap') + L('Full Control', 'Contrôle total') + '</b><p class="muted small">' + L('Export a backup file anytime or permanently erase everything from Data & Backup.', 'Exporte un fichier de sauvegarde à tout moment ou efface tout définitivement depuis Données & Sauvegarde.') + '</p></div>' +
+        '<div><b>' + ic('checkCircle', 'ic-accent ic-gap') + L('Full Control', 'Contrôle total') + '</b><p class="muted small">' + L('Export a backup file anytime or permanently erase everything from Data & Backup.', 'Exportez un fichier de sauvegarde à tout moment ou effacez tout définitivement depuis Données & Sauvegarde.') + '</p></div>' +
       '</div>' +
       '<a class="btn btn-soft wide" style="margin-top:14px;text-align:center;text-decoration:none" href="privacy.html" target="_blank" rel="noopener">' + I.shield + L('Full Privacy Policy (EN / FR)', 'Politique complète (FR / EN)') + '</a>' +
       '<button type="button" class="btn btn-accent wide" style="margin-top:10px" data-action="closePrivacy">' + L('Got it', 'Compris') + '</button></div>', true);
@@ -3667,20 +3703,22 @@
     ctx.font = '600 20px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText(d.toLocaleDateString(LOC, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), 76, 148);
 
-    // Workout title
+    // Workout title (auto-fit inside frame)
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '800 54px "Plus Jakarta Sans", system-ui, sans-serif';
-    const title = String(entry.name || 'Workout').slice(0, 24);
-    ctx.fillText(title, 76, 250);
+    const title = String(entry.name || 'Workout').slice(0, 32);
+    ctx.font = (title.length > 20 ? '800 42px' : '800 54px') + ' "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(title, 76, 250, W - 152);
 
     // Accent bar
     ctx.fillStyle = accent;
     ctx.fillRect(76, 282, 92, 6);
 
     // 2x2 KPI telemetry blocks
-    const thirdKpi = entry.kind === 'machine' && entry.met
-      ? { lbl: 'INTENSITY', val: entry.met + ' MET' }
-      : (entry.volume > 0 ? { lbl: 'VOLUME', val: (U ? U.fmtTotalVol(entry.volume, LOC) : entry.volume + ' kg') } : { lbl: 'SETS', val: String(entry.sets || 1) });
+    const thirdKpi = entry.kind === 'weekly'
+      ? { lbl: L('WORKOUTS', 'SÉANCES'), val: String(entry.weeklyLabel || entry.sets || 0) }
+      : entry.kind === 'machine' && entry.met
+        ? { lbl: 'INTENSITY', val: entry.met + ' MET' }
+        : (entry.volume > 0 ? { lbl: 'VOLUME', val: (U ? U.fmtTotalVol(entry.volume, LOC) : entry.volume + ' kg') } : { lbl: L('SETS', 'SÉRIES'), val: String(entry.sets || 1) });
     const kpis = [
       { lbl: L('DURATION', 'DURÉE'), val: mmss(entry.duration || 0) },
       { lbl: L('CALORIES', 'CALORIES'), val: (entry.kcal || 0) + ' kcal' },
@@ -3718,6 +3756,30 @@
     ctx.textAlign = 'right';
     ctx.fillText(entry.place === 'gym' ? L('GYM', 'SALLE') : L('HOME', 'MAISON'), W - 76, 808);
     ctx.textAlign = 'left';
+  }
+
+  function openPlayerSwapSheet() {
+    if (!PL || PL.done) return;
+    const st = curStep();
+    if (!st || st.kind !== 'work' || !st.it || !window.RECOVERY || typeof window.RECOVERY.findAlternatives !== 'function') return;
+    const curEx = EX[st.it.ex] || {};
+    const alts = window.RECOVERY.findAlternatives(st.it.ex, EX, { place: S.place, equipment: S.profile.equipment });
+    const listHtml = alts.length
+      ? '<div class="swap-list">' + alts.map((a) => (
+          '<button type="button" class="swap-item" data-action="plApplySwap" data-ex="' + esc(a.id) + '">' +
+            '<div><b>' + esc(a.ex.name) + '</b><small>' + esc(a.ex.muscles || '') + '</small></div>' +
+            '<span class="swap-badge' + (a.exactMatch ? ' is-exact' : '') + '">' + (a.exactMatch ? L('Same muscle', 'Même muscle') : L('Alternative', 'Alternative')) + '</span>' +
+          '</button>'
+        )).join('') + '</div>'
+      : '<p class="muted small" style="margin:8px 0 12px">' + L('No matching alternative found for your equipment.', 'Aucune alternative compatible avec votre matériel.') + '</p>';
+    openLayer('plSwap',
+      '<div class="panel swap-sheet"><div class="grabber"></div>' +
+        '<p class="eyebrow">' + I.repeat + ' ' + L('Swap exercise', 'Remplacer l’exercice') + '</p>' +
+        '<h3 class="pro-sheet-title">' + esc(curEx.name || '') + '</h3>' +
+        '<p class="muted small" style="margin:4px 0 12px">' + L('Pick an alternative targeting the same muscles for this session:', 'Choisissez une alternative ciblant les mêmes muscles pour cette séance :') + '</p>' +
+        listHtml +
+        '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closePlSwap">' + L('Cancel', 'Annuler') + '</button>' +
+      '</div>', true);
   }
 
   function openShareCard(entry) {
@@ -4325,6 +4387,8 @@
       level: S.profile.level || 'intermediate',
       goalType: S.profile.goalType || 'fit',
       weeklyGoal: S.profile.weeklyGoal || 4,
+      equipment: S.profile.equipment || 'bodyweight',
+      energy: (S.checkins && S.checkins[dk()]) || '',
       weight: S.profile.weight || null,
       goalWeight: S.profile.goalWeight || null,
       totalWorkouts: (S.history || []).length,
@@ -4797,7 +4861,7 @@
 
   /* ================= onboarding (V5.2 3-step wizard) ================= */
   let onbStep = 1;
-  let onbDraft = { name: '', weight: '', goalWeight: '', weeklyGoal: 4, goalType: 'fit', level: 'beginner', place: 'home' };
+  let onbDraft = { name: '', weight: '', goalWeight: '', weeklyGoal: 4, goalType: 'fit', level: 'beginner', place: 'home', equipment: 'bodyweight' };
 
   function recommendProgram(place, goalType, level) {
     if (!window.PROGRAMS || !Array.isArray(window.PROGRAMS.LIST)) return null;
@@ -4843,7 +4907,12 @@
         '<div class="card settings-card pad" style="margin-top:12px">' +
           '<div class="field"><span>' + L('Units', 'Unités') + '</span>' + unitsSeg('onbUnits') + '</div>' +
           '<label class="field"><span>' + L('Your name', 'Votre prénom') + '</span><input class="input" id="onb-name" maxlength="40" placeholder="' + L('e.g. Alex', 'ex. Alex') + '" value="' + esc(onbDraft.name) + '"></label>' +
-          '<div class="field" style="margin:0"><span>' + L('Where do you train?', 'Où vous entraînez-vous ?') + '</span>' + placeSwitch(onbDraft.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div>' +
+          '<div class="field"><span>' + L('Where do you train?', 'Où vous entraînez-vous ?') + '</span>' + placeSwitch(onbDraft.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div>' +
+          '<div class="field" style="margin:0"><span>' + L('Equipment', 'Matériel') + '</span><div class="seg3" id="onb-equip-seg">' +
+            '<button type="button" class="' + (onbDraft.equipment === 'bodyweight' ? 'on' : '') + '" data-action="onbEquip" data-v="bodyweight">' + L('Bodyweight', 'Sans mat.') + '</button>' +
+            '<button type="button" class="' + (onbDraft.equipment === 'dumbbells' ? 'on' : '') + '" data-action="onbEquip" data-v="dumbbells">' + L('Dumbbells', 'Haltères') + '</button>' +
+            '<button type="button" class="' + (onbDraft.equipment === 'gym' ? 'on' : '') + '" data-action="onbEquip" data-v="gym">' + L('Full gym', 'Salle') + '</button>' +
+          '</div></div>' +
         '</div>' +
         '<button type="button" class="btn btn-accent btn-lg wide" style="margin-top:14px" data-action="onbNext">' + L('Continue ', 'Continuer ') + I.next + '</button>';
     } else if (onbStep === 2) {
@@ -5919,6 +5988,55 @@
     },
 
     // player
+    plSwapEx: () => {
+      if (!PL || PL.done) return;
+      const st = curStep();
+      if (!st || st.kind !== 'work') return;
+      PL._wasPausedBeforeSwap = PL.paused;
+      PL.paused = true;
+      cancelSpeech();
+      if (window.SFX) window.SFX.tap();
+      openPlayerSwapSheet();
+    },
+    closePlSwap: () => {
+      closeLayer('plSwap');
+      if (PL && !PL.done) {
+        PL.paused = !!PL._wasPausedBeforeSwap;
+        renderPlayerStep();
+      }
+    },
+    plApplySwap: (el) => {
+      if (!PL || PL.done) return;
+      const newExId = el.dataset.ex;
+      const newEx = EX[newExId];
+      const st = curStep();
+      if (!newEx || !st || st.kind !== 'work' || !st.it) return;
+      const oldExId = st.it.ex;
+      for (let idx = PL.i; idx < PL.steps.length; idx++) {
+        const step = PL.steps[idx];
+        if (step && step.it && step.it.ex === oldExId) {
+          step.it = Object.assign({}, step.it, {
+            ex: newExId,
+            type: newEx.type,
+            value: newEx.type === step.it.type ? step.it.value : newEx.value,
+            kg: newEx.equip ? (step.it.kg || newEx.kg || 10) : 0
+          });
+        }
+      }
+      PL.figKey = '';
+      PL.stepWorkSec = 0;
+      const updated = curStep();
+      if (updated && updated.it && updated.it.type === 'time') {
+        PL.total = PL.remaining = updated.it.value || 30;
+      } else {
+        PL.total = PL.remaining = null;
+      }
+      closeLayer('plSwap');
+      PL.paused = !!PL._wasPausedBeforeSwap;
+      renderPlayerStep();
+      if (window.SFX) window.SFX.success();
+      toast(L('Exercise swapped ✓', 'Exercice remplacé ✓'));
+    },
     plToggleFig: () => {
       const next = S.settings.figStyle === 'classic' ? 'anatomy' : 'classic';
       if (window.SFX) window.SFX.tap();
@@ -6158,6 +6276,41 @@
       smartPickIdx = 0;
       save(); render(true);
     },
+    setEquipment: (el) => {
+      if (window.SFX) window.SFX.tap();
+      S.profile.equipment = (el.dataset.v === 'dumbbells' || el.dataset.v === 'gym') ? el.dataset.v : 'bodyweight';
+      smartPickIdx = 0;
+      save(); render(true);
+      toast(L('Equipment updated ✓', 'Matériel mis à jour ✓'));
+    },
+    setCheckin: (el) => {
+      const v = el.dataset.v;
+      if (!v) return;
+      if (!S.checkins || typeof S.checkins !== 'object') S.checkins = {};
+      const key = dk();
+      if (S.checkins[key] === v) delete S.checkins[key];
+      else S.checkins[key] = v;
+      if (window.SFX) window.SFX.tap();
+      save(); render(true);
+      if (S.checkins[key]) {
+        toast(L('Recovery updated to your energy ✓', 'Récupération ajustée selon votre énergie ✓'));
+      }
+    },
+    shareWeek: () => {
+      const wkR = weekInfo();
+      const wg = S.profile.weeklyGoal || 4;
+      if (window.SFX) window.SFX.tap();
+      openShareCard({
+        kind: 'weekly',
+        name: L('Weekly Recap', 'Bilan de la semaine'),
+        weeklyLabel: wkR.count + ' / ' + wg,
+        date: new Date().toISOString(),
+        duration: (wkR.min || 0) * 60,
+        kcal: Math.round(wkR.kcal || 0),
+        sets: wkR.count || 0,
+        place: S.place
+      });
+    },
     goProgress: () => {
       if (window.SFX) window.SFX.tap();
       S.tab = 'progress';
@@ -6246,11 +6399,19 @@
     onbPlace: (el) => {
       if (window.SFX) window.SFX.tap();
       onbDraft.place = el.dataset.v === 'gym' ? 'gym' : 'home';
+      onbDraft.equipment = onbDraft.place === 'gym' ? 'gym' : 'bodyweight';
       S.place = onbDraft.place;
       document.body.dataset.place = S.place;
       const seg = el.parentElement;
       seg.className = 'seg small is-' + S.place;
       $$('button', seg).forEach((b) => b.classList.toggle('on', b === el));
+      const eqSeg = $('#onb-equip-seg');
+      if (eqSeg) $$('button', eqSeg).forEach((b) => b.classList.toggle('on', b.dataset.v === onbDraft.equipment));
+    },
+    onbEquip: (el) => {
+      if (window.SFX) window.SFX.tap();
+      onbDraft.equipment = (el.dataset.v === 'dumbbells' || el.dataset.v === 'gym') ? el.dataset.v : 'bodyweight';
+      $$('button', el.parentElement).forEach((b) => b.classList.toggle('on', b === el));
     },
     onbGoal: (el) => {
       if (window.SFX) window.SFX.tap();
@@ -6289,6 +6450,7 @@
       S.profile.goalType = onbDraft.goalType || 'fit';
       S.profile.level = onbDraft.level || 'beginner';
       S.place = onbDraft.place === 'gym' ? 'gym' : 'home';
+      S.profile.equipment = (onbDraft.equipment === 'dumbbells' || onbDraft.equipment === 'gym') ? onbDraft.equipment : 'bodyweight';
       document.body.dataset.place = S.place;
       S.settings.defaultRest = recommendedRest(S.profile.goalType);
       S.settings.restAuto = true;
@@ -6456,6 +6618,9 @@
         closeChallenge(true);
       } else if (top === 'protimer') {
         closeProTimer(true);
+      } else if (top === 'plSwap') {
+        closeLayer('plSwap', true);
+        if (PL && !PL.done) { PL.paused = !!PL._wasPausedBeforeSwap; renderPlayerStep(); }
       } else if (top === 'machine') {
         closeMachine(true);
       } else {
@@ -6532,6 +6697,9 @@
         closeChallenge(true);
       } else if (top === 'protimer') {
         closeProTimer(true);
+      } else if (top === 'plSwap') {
+        closeLayer('plSwap', true);
+        if (PL && !PL.done) { PL.paused = !!PL._wasPausedBeforeSwap; renderPlayerStep(); }
       } else if (top === 'machine') {
         closeMachine(true);
       } else {
