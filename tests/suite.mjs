@@ -322,4 +322,37 @@ await test('spark-ai.js: memory extraction, recall, backup & user_plans sync', a
   assert.ok(lastUrl.includes('/rest/v1/user_plans'));
 });
 
+// 6. V6.0 Polish, accessibility & offline resilience
+await test('polish (V6.0): non-blocking fonts, HTML lang, EX_FR vouvoiement & ARIA/Escape dialogs', () => {
+  const html = read('index.html');
+  assert.ok(html.includes('media="print"') && html.includes('onload="this.media=\'all\'"'), 'Google Fonts must be non-render-blocking');
+  assert.ok(html.includes('<noscript>'), 'index.html should include noscript fallback for fonts');
+
+  const i18nSrc = read('js/i18n.js');
+  assert.ok(i18nSrc.includes('document.documentElement.lang'), 'i18n.js must sync document.documentElement.lang');
+  const exFrMatch = i18nSrc.match(/var EX_FR = \{([\s\S]*?)\n  \};/);
+  assert.ok(exFrMatch, 'EX_FR block not found in js/i18n.js');
+  const exFrBody = exFrMatch[1];
+  const forbiddenTu = [
+    'Ramène', 'Cours sur place', 't’asseoir', 'Descends', 'Serre les',
+    'Décolle', 'Tiens un', 'Pousse en', 'Tire la', 'ne cambre',
+    'Monte les', 'Plie les', 'Ne laisse pas', 'Expire en', 'Redescends',
+    'Remonte en', 'Contrôle la', 'Balance bien', 'Pousse les', 'Pousse jusqu',
+    'Pousse droit'
+  ];
+  for (const tok of forbiddenTu) {
+    const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?<![\\p{L}])${escaped}(?![\\p{L}])`, 'u');
+    assert.ok(!re.test(exFrBody), `EX_FR still contains tutoiement token: "${tok}"`);
+  }
+
+  const appSrc = read('js/app.js');
+  assert.ok(appSrc.includes("'aria-modal'") || appSrc.includes('"aria-modal"'), 'openLayer must set aria-modal');
+  assert.ok(appSrc.includes("'role', 'dialog'") || appSrc.includes('"role", "dialog"'), 'openLayer must set role="dialog"');
+  assert.ok(appSrc.includes("'aria-current'") || appSrc.includes('"aria-current"'), 'render() must set aria-current on active tab');
+  assert.ok(appSrc.includes("e.key === 'Escape'"), 'keydown listener must handle Escape key');
+  assert.ok(appSrc.includes('My Health Sport v6.0'), 'About footer should read My Health Sport v6.0');
+  assert.ok(appSrc.includes('readiness-card'), 'viewToday should render unified readiness-card');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED`);
