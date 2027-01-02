@@ -245,6 +245,38 @@ await test('recovery.js: smartRank valid across all 24 combinations & beginner c
   }
 });
 
+// 4b. V5.9 Recovery check-in & findAlternatives tests
+await test('recovery.js: checkins ("low" lowers readiness, "high" boosts recovery)', () => {
+  const now = Date.parse('2027-01-02T12:00:00Z');
+  const today = '2027-01-02';
+  const hist = [{
+    date: '2027-01-02T08:00:00Z',
+    day: today,
+    workoutId: 'home-upper',
+    name: 'Upper Body',
+    fatigue: { chest: 55, back: 50, arms: 40 }
+  }];
+  const base = RECOVERY.compute({ history: hist, water: {}, profile: { waterGoal: 8 }, checkins: {} }, EX, now);
+  const low = RECOVERY.compute({ history: hist, water: {}, profile: { waterGoal: 8 }, checkins: { [today]: 'low' } }, EX, now);
+  const high = RECOVERY.compute({ history: hist, water: {}, profile: { waterGoal: 8 }, checkins: { [today]: 'high' } }, EX, now);
+  assert.equal(low.checkin, 'low');
+  assert.ok(low.overall < base.overall, `Expected low (${low.overall}) < base (${base.overall})`);
+  assert.ok(high.overall >= base.overall, `Expected high (${high.overall}) >= base (${base.overall})`);
+});
+
+await test('recovery.js: findAlternatives respects muscles & equipment profile', () => {
+  const bpBw = RECOVERY.findAlternatives('bench-press', EX, { place: 'home', equipment: 'bodyweight' });
+  assert.ok(bpBw.length > 0, 'bench-press should have bodyweight alternatives');
+  assert.ok(bpBw.every((a) => a.id !== 'bench-press' && a.ex.equip !== true && a.ex.group !== 'mobility'));
+  assert.ok(bpBw.some((a) => a.id === 'pushup' || a.id === 'knee-pushup'), `Expected pushup/knee-pushup in ${bpBw.map((x) => x.id).join(',')}`);
+
+  const rowBw = RECOVERY.findAlternatives('db-row', EX, { place: 'home', equipment: 'bodyweight' });
+  assert.ok(rowBw.some((a) => a.id === 'inverted-row' || a.id === 'towel-row'), `Expected inverted-row/towel-row in ${rowBw.map((x) => x.id).join(',')}`);
+
+  const bpGym = RECOVERY.findAlternatives('bench-press', EX, { place: 'gym', equipment: 'gym' });
+  assert.ok(bpGym.length > 0 && bpGym.every((a) => a.id !== 'bench-press'));
+});
+
 // 5. Spark AI Memory, Offline Recall, Cloud Backup & Plan Sync
 await test('spark-ai.js: memory extraction, recall, backup & user_plans sync', async () => {
   let mockRes = () => ({ ok: true, status: 200, json: async () => [] });
