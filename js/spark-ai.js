@@ -52,7 +52,7 @@
       kind: 'action',
       icon: 'heartPulse',
       title: { en: 'Adapt today’s workout', fr: 'Adapter ma séance du jour' },
-      desc: { en: 'Match today’s plan to your muscle recovery.', fr: 'Ajuste le planning selon ta récupération.' },
+      desc: { en: 'Match today’s plan to your muscle recovery.', fr: 'Ajuste le planning selon votre récupération.' },
       prompt: { en: 'Adapt today’s workout to my recovery', fr: 'Adapte ma séance selon ma récupération' },
       keywords: ['adapt', 'adapte', 'fatigue', 'tired', 'sore', 'courbature', 'recup', 'recovery', 'jambes', 'legs', 'douleur', 'today', 'aujourd hui']
     },
@@ -72,7 +72,7 @@
       kind: 'action',
       icon: 'flameDt',
       title: { en: 'Core & Abs workout', fr: 'Séance Abdos & Gainage' },
-      desc: { en: 'Build a targeted core session for your level.', fr: 'Génère une séance abdos calibrée à ton niveau.' },
+      desc: { en: 'Build a targeted core session for your level.', fr: 'Génère une séance abdos calibrée à votre niveau.' },
       prompt: { en: 'Create a core & abs workout for today', fr: 'Crée une séance abdos et gainage' },
       keywords: ['abs', 'abdos', 'core', 'gainage', 'plank', 'planche', 'ventre', 'six pack', 'crunch', 'taille']
     },
@@ -82,7 +82,7 @@
       kind: 'action',
       icon: 'calendar',
       title: { en: 'Organize my week', fr: 'Organiser ma semaine' },
-      desc: { en: 'Auto-fill 7 days matching your weekly goal.', fr: 'Remplit les 7 jours selon ton objectif hebdo.' },
+      desc: { en: 'Auto-fill 7 days matching your weekly goal.', fr: 'Remplit les 7 jours selon votre objectif hebdo.' },
       prompt: { en: 'Organize my weekly workout schedule', fr: 'Organise mon planning de la semaine' },
       keywords: ['week', 'semaine', 'plan', 'planning', 'schedule', 'emploi', 'organise', 'organiser', 'agenda', 'calendrier', 'jours', 'days']
     },
@@ -102,7 +102,7 @@
       kind: 'action',
       icon: 'moon',
       title: { en: 'Set today as Rest', fr: 'Mettre aujourd’hui en repos' },
-      desc: { en: 'Protect recovery and mark today as rest.', fr: 'Protège ta récup et passe ce jour en repos.' },
+      desc: { en: 'Protect recovery and mark today as rest.', fr: 'Protège votre récupération et passe ce jour en repos.' },
       prompt: { en: 'Set today as a rest day', fr: 'Mets aujourd’hui en jour de repos' },
       keywords: ['rest', 'repos', 'pause', 'off', 'recuperer', 'sleep', 'break', 'arret', 'jour off', 'conge']
     },
@@ -112,7 +112,7 @@
       kind: 'action',
       icon: 'bell',
       title: { en: 'Set daily reminder', fr: 'Poser un rappel quotidien' },
-      desc: { en: 'Schedule your daily nudge (default 18:30).', fr: 'Programme ton alerte (18:30 par défaut).' },
+      desc: { en: 'Schedule your daily nudge (default 18:30).', fr: 'Programme votre rappel (18:30 par défaut).' },
       prompt: { en: 'Set my daily reminder at 18:30', fr: 'Mets un rappel quotidien à 18h30' },
       keywords: ['remind', 'reminder', 'rappel', 'alarme', 'notif', 'notification', 'heure', 'clock', 'alert', '18h', '19h', '7h', '8h', 'matin', 'soir']
     },
@@ -122,7 +122,7 @@
       kind: 'action',
       icon: 'droplet',
       title: { en: 'Log +2 glasses of water', fr: 'Ajouter +2 verres d’eau' },
-      desc: { en: 'Quick-update today’s hydration tracker.', fr: 'Met à jour ton suivi hydratation du jour.' },
+      desc: { en: 'Quick-update today’s hydration tracker.', fr: 'Met à jour votre suivi d’hydratation du jour.' },
       prompt: { en: 'Log 2 glasses of water', fr: 'Ajoute 2 verres d’eau' },
       keywords: ['water', 'eau', 'hydrat', 'boire', 'drink', 'verre', 'glass', 'soif', 'hydrate', 'litre']
     },
@@ -186,7 +186,7 @@
       if (p.id === 'launch-cardio') {
         desc = place === 'gym'
           ? pick(lang, 'Open Treadmill / Rower calibrated cardio.', 'Ouvre le Tapis / Rameur calibré en salle.')
-          : pick(lang, 'Start Fat Burner HIIT at home.', 'Lance Brûle-graisse HIIT à la maison.');
+          : pick(lang, 'Start Fat Burner HIIT at home.', 'Lancez Brûle-graisse HIIT à la maison.');
       }
       return {
         id: p.id,
@@ -381,7 +381,7 @@
         mood: st >= 3 ? 'fire' : 'happy',
         reply: pick(lang,
           'Hey ' + name + '! Readiness is ' + read + '%' + (st ? ' and your streak is ' + st + ' day' + (st > 1 ? 's' : '') : '') + '. Pick a quick action below or tell me what you need — I always ask before changing your app.',
-          'Salut ' + name + ' ! Ta récupération est à ' + read + '%' + (st ? ' et ta série est à ' + st + ' jour' + (st > 1 ? 's' : '') : '') + '. Choisis une action ci-dessous ou écris ce qu’il te faut — je demande toujours ton accord avant de modifier l’app.'),
+          'Bonjour ' + name + ' ! Votre récupération est à ' + read + '%' + (st ? ' et votre série est à ' + st + ' jour' + (st > 1 ? 's' : '') : '') + '. Choisissez une action ci-dessous ou écrivez ce dont vous avez besoin — je demande toujours votre accord avant de modifier l’app.'),
         suggestions: contextualChips(ctx)
       };
     }
@@ -391,7 +391,7 @@
         mood: 'fire',
         reply: pick(lang,
           'Motivation comes and goes — systems win. Even a 10–15 min session protects your momentum and tells your brain you keep promises to yourself. Want me to build a quick Express session right now?',
-          'La motivation va et vient — la régularité gagne toujours. Même une séance de 10–15 min entretient ton élan et renforce ta discipline. Tu veux que je te prépare une séance Express tout de suite ?'),
+          'La motivation va et vient — la régularité gagne toujours. Même une séance de 10–15 min entretient votre élan et renforce votre discipline. Souhaitez-vous que je vous prépare une séance Express tout de suite ?'),
         suggestions: ['quick-15', 'launch-warmup', 'rest-day']
       };
     }
@@ -411,7 +411,7 @@
           mood: 'happy',
           reply: pick(lang,
             'Your recovery looks solid (' + (ctx.readiness || 100) + '%). You can stay on your current workout — or switch today to a Rest day if you feel tired.',
-            'Ta récupération est bonne (' + (ctx.readiness || 100) + '%). Tu peux garder ta séance actuelle — ou passer aujourd’hui en jour de repos si tu te sens fatigué.'),
+            'Votre récupération est bonne (' + (ctx.readiness || 100) + '%). Vous pouvez conserver votre séance actuelle — ou passer aujourd’hui en jour de repos si vous vous sentez fatigué.'),
           suggestions: ['rest-day', 'quick-15']
         };
       }
@@ -420,7 +420,7 @@
         mood: fatList.length ? 'comeback' : 'happy',
         reply: pick(lang,
           'I checked your recovery (' + (ctx.readiness || 100) + '% · fatigued: ' + fatTxt + '). Here’s the safest swap for today — authorize to apply it:',
-          'J’ai vérifié ta récupération (' + (ctx.readiness || 100) + '% · fatigués : ' + fatTxt + '). Voici l’ajustement idéal pour aujourd’hui — autorise pour l’appliquer :'),
+          'J’ai vérifié votre récupération (' + (ctx.readiness || 100) + '% · fatigués : ' + fatTxt + '). Voici l’ajustement idéal pour aujourd’hui — confirmez pour l’appliquer :'),
         action: {
           type: 'adapt-today',
           title: pick(lang, 'Swap today’s planned session', 'Remplacer la séance du jour'),
@@ -483,7 +483,7 @@
         mood: 'fire',
         reply: pick(lang,
           'Here’s a clean, balanced core builder tuned to your level. It targets upper abs, lower abs, and deep stability.',
-          'Voici une séance gainage & abdos calibrée à ton niveau. Elle cible le haut, le bas et la sangle profonde.'),
+          'Voici une séance gainage & abdos calibrée à votre niveau. Elle cible le haut, le bas et la sangle profonde.'),
         action: {
           type: 'build-abs',
           title: pick(lang, 'Create & schedule Core & Abs', 'Créer & planifier Abdos & Gainage'),
@@ -535,13 +535,13 @@
         mood: 'proud',
         reply: pick(lang,
           'Based on your ' + place + ' mode and goal, **' + pgName + '** is my top pick. Activating it will fill your weekly schedule and start progress tracking.',
-          'Selon ton mode ' + (place === 'gym' ? 'salle' : 'maison') + ' et ton objectif, **' + pgName + '** est mon meilleur choix. L’activer remplira automatiquement ton planning de la semaine.'),
+          'Selon votre mode ' + (place === 'gym' ? 'salle' : 'maison') + ' et votre objectif, **' + pgName + '** est mon meilleur choix. L’activer remplira automatiquement votre planning de la semaine.'),
         action: {
           type: 'activate-program',
           title: pick(lang, 'Activate program: ' + pgName, 'Activer : ' + pgName),
           summaryLines: [
             pick(lang, pg.weeks + ' weeks · ' + pg.perWeek + '×/week', pg.weeks + ' semaines · ' + pg.perWeek + '×/semaine'),
-            pick(lang, 'Auto-fills weekly schedule', 'Remplit automatiquement ton planning'),
+            pick(lang, 'Auto-fills weekly schedule', 'Remplit automatiquement votre planning'),
             pick(lang, 'Tracks progress (+200 XP bonus at completion)', 'Suivi de progression (+200 XP en bonus)')
           ],
           params: { programId: pg.id }
@@ -554,14 +554,14 @@
         mood: 'done',
         reply: pick(lang,
           'Rest days are when your muscles actually grow stronger. Want me to mark today (' + dayNames[td] + ') as a Rest day?',
-          'C’est pendant le repos que tes muscles se reconstruisent plus forts. Veux-tu marquer aujourd’hui (' + dayNames[td] + ') comme jour de repos ?'),
+          'C’est pendant le repos que vos muscles se reconstruisent plus forts. Souhaitez-vous marquer aujourd’hui (' + dayNames[td] + ') comme jour de repos ?'),
         action: {
           type: 'rest-day',
           title: pick(lang, 'Mark today as Rest', 'Passer aujourd’hui en repos'),
           summaryLines: [
             pick(lang, 'Day: ' + dayNames[td] + ' (today)', 'Jour : ' + dayNames[td] + ' (aujourd’hui)'),
             pick(lang, 'Slot becomes: Rest', 'Créneau : Repos'),
-            pick(lang, 'Tip: drink water & consider a 3-min stretch', 'Conseil : hydrate-toi et pense aux étirements 3 min')
+            pick(lang, 'Tip: drink water & consider a 3-min stretch', 'Conseil : hydratez-vous et pensez aux étirements 3 min')
           ],
           params: { day: td }
         }
@@ -574,7 +574,7 @@
         mood: 'happy',
         reply: pick(lang,
           'Consistency loves a fixed time. I’ll set your daily training reminder to ' + time + '.',
-          'La régularité adore une heure fixe. Je vais régler ton rappel quotidien à ' + time + '.'),
+          'La régularité adore une heure fixe. Je vais régler votre rappel quotidien à ' + time + '.'),
         action: {
           type: 'set-reminder',
           title: pick(lang, 'Set daily reminder to ' + time, 'Régler le rappel à ' + time),
@@ -602,7 +602,7 @@
           title: pick(lang, 'Log +' + glasses + ' glass' + (glasses > 1 ? 'es' : '') + ' of water', 'Ajouter +' + glasses + ' verre' + (glasses > 1 ? 's' : '') + ' d’eau'),
           summaryLines: [
             pick(lang, 'Today: ' + curW + ' → ' + nextW + ' / ' + goalW + ' glasses', 'Aujourd’hui : ' + curW + ' → ' + nextW + ' / ' + goalW + ' verres'),
-            pick(lang, nextW >= goalW ? 'Completes hydration quest (+30 XP if not claimed)' : 'Keeps your hydration on track', nextW >= goalW ? 'Valide la quête eau (+30 XP si dispo)' : 'Garde ton hydratation sur les rails')
+            pick(lang, nextW >= goalW ? 'Completes hydration quest (+30 XP if not claimed)' : 'Keeps your hydration on track', nextW >= goalW ? 'Valide la quête eau (+30 XP si dispo)' : 'Garde votre hydratation sur les rails')
           ],
           params: { glasses: glasses }
         }
@@ -619,8 +619,8 @@
         ? fatList.join(', ')
         : pick(lang, 'None — all zones are fresh', 'Aucune — tous les muscles sont prêts');
       var advice = readScore < 60
-        ? pick(lang, 'Take it light today: 3-min stretch or swap to a non-fatigued zone.', 'Reste léger aujourd’hui : étirements 3 min ou autre groupe musculaire.')
-        : pick(lang, 'Green light to train hard! Warm up for 3 minutes first.', 'Feu vert pour t’entraîner à fond ! Fais 3 min d’échauffement avant.');
+        ? pick(lang, 'Take it light today: 3-min stretch or swap to a non-fatigued zone.', 'Restez léger aujourd’hui : étirements 3 min ou autre groupe musculaire.')
+        : pick(lang, 'Green light to train hard! Warm up for 3 minutes first.', 'Feu vert pour vous entraîner à fond. Faites 3 min d’échauffement avant.');
       return {
         mood: readScore < 60 ? 'comeback' : 'proud',
         reply: pick(lang,
@@ -643,7 +643,7 @@
       if (!t || !wr) {
         return {
           mood: 'happy',
-          reply: pick(lang, 'Complete your height, weight & age in Me → Profile to unlock exact BMR/TDEE formulas.', 'Complète ta taille, ton poids et ton âge dans Moi → Profil pour débloquer tes cibles exactes.')
+          reply: pick(lang, 'Complete your height, weight & age in Me → Profile to unlock exact BMR/TDEE formulas.', 'Complétez votre taille, votre poids et votre âge dans Moi → Profil pour débloquer vos cibles exactes.')
         };
       }
       var wLbl = sc.waterFmt || (wr.totalL + ' L');
@@ -667,7 +667,7 @@
     if (intent === 'launch-warmup') {
       var wu = (ctx.workouts || []).find(function (w) { return w.kind === 'warmup'; });
       if (!wu) {
-        return { mood: 'happy', reply: pick(lang, 'No warm-up routine found in your library.', 'Aucun échauffement trouvé dans ta bibliothèque.') };
+        return { mood: 'happy', reply: pick(lang, 'No warm-up routine found in your library.', 'Aucun échauffement trouvé dans votre bibliothèque.') };
       }
       return {
         mood: 'fire',
@@ -735,7 +735,7 @@
       mood: 'happy',
       reply: pick(lang,
         'I’m currently offline. Reconnect to chat freely, or tap one of the smart actions below — they work anytime!',
-        'Je suis actuellement hors-ligne. Reconnecte-toi pour discuter librement, ou touche une action rapide ci-dessous — elles fonctionnent à tout moment !'),
+        'Vous êtes actuellement hors-ligne. Reconnectez-vous pour discuter librement, ou sélectionnez une action rapide ci-dessous — elles fonctionnent à tout moment.'),
       suggestions: contextualChips(ctx).slice(0, 3)
     };
   }
@@ -844,7 +844,7 @@
       }
       return { ok: true, needsConfirm: true, account: getAccount() };
     } catch (e) {
-      return { ok: false, error: lg === 'fr' ? 'Hors-ligne — vérifie ta connexion.' : 'Offline — check your connection.' };
+      return { ok: false, error: lg === 'fr' ? 'Hors-ligne — vérifiez votre connexion.' : 'Offline — check your connection.' };
     }
   }
 
@@ -868,7 +868,7 @@
       saveAnonSession(data);
       return { ok: true, account: getAccount() };
     } catch (e) {
-      return { ok: false, error: lg === 'fr' ? 'Hors-ligne — vérifie ta connexion.' : 'Offline — check your connection.' };
+      return { ok: false, error: lg === 'fr' ? 'Hors-ligne — vérifiez votre connexion.' : 'Offline — check your connection.' };
     }
   }
 
