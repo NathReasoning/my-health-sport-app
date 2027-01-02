@@ -1857,7 +1857,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.1 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.2 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -4633,21 +4633,139 @@
     renderSparkAI(false);
   }
 
-  /* ================= onboarding ================= */
-  function openOnboarding() {
+  /* ================= onboarding (V5.2 3-step wizard) ================= */
+  let onbStep = 1;
+  let onbDraft = { name: '', weight: '', goalWeight: '', weeklyGoal: 4, goalType: 'fit', level: 'beginner', place: 'home' };
+
+  function recommendProgram(place, goalType, level) {
+    if (!window.PROGRAMS || !Array.isArray(window.PROGRAMS.LIST)) return null;
+    const find = (id) => window.PROGRAMS.LIST.find((p) => p.id === id) || null;
+    if (place === 'gym') {
+      if (goalType === 'cut') return find('hybrid-cut-4w');
+      if (goalType === 'muscle' && level === 'advanced') return find('upper-lower-6w');
+      if (goalType === 'muscle' || goalType === 'strength') return find('muscle-6w');
+      return find('cardio-engine-4w') || find('muscle-6w');
+    }
+    if (goalType === 'cut' && level !== 'beginner') return find('burn-4w');
+    if (goalType === 'muscle' || goalType === 'strength') return find('core-3w');
+    return find('fit-4w');
+  }
+
+  function saveOnbStepInputs() {
+    const nEl = $('#onb-name');
+    const wEl = $('#onb-w');
+    const gEl = $('#onb-g');
+    const fEl = $('#onb-f');
+    if (nEl) onbDraft.name = nEl.value.trim();
+    if (wEl) onbDraft.weight = wEl.value;
+    if (gEl) onbDraft.goalWeight = gEl.value;
+    if (fEl) onbDraft.weeklyGoal = clamp(parseInt(fEl.value, 10) || 4, 1, 14);
+  }
+
+  function renderOnboarding() {
     const wu = U ? U.wUnit() : 'kg';
     const phW = U && U.isImp() ? '165' : '75';
     const phG = U && U.isImp() ? '155' : '70';
-    openLayer('onb', '<div class="layer-inner"><div class="onb-hero"><div class="onb-fig">' + slot('jack') + '</div>' +
-      '<p class="eyebrow">My Health Sport</p><h1>' + L('Train smarter.<br><em>Stay consistent.</em>', 'Entraîne-toi mieux.<br><em>Reste constant.</em>') + '</h1><p>' + L('Guided sessions, smart recovery & clear stats.<br>Set up your profile.', 'Séances guidées, récupération intelligente & stats claires.<br>Configure ton profil.') + '</p>' + langSeg() + '</div>' +
-      '<div class="card settings-card pad" style="margin-top:14px">' +
-      '<div class="field"><span>' + L('Units', 'Unités') + '</span>' + unitsSeg('onbUnits') + '</div>' +
-      '<label class="field"><span>' + L('Your name', 'Ton prénom') + '</span><input class="input" id="onb-name" maxlength="40" placeholder="' + L('e.g. Alex', 'ex. Alex') + '" value="' + esc(S.profile.name) + '"></label>' +
-      '<div class="row2"><label class="field"><span id="onb-w-lbl">' + L('Weight', 'Poids') + ' (' + wu + ')</span><input class="input" id="onb-w" type="number" step="0.1" inputmode="decimal" placeholder="' + phW + '"></label>' +
-      '<label class="field"><span id="onb-g-lbl">' + L('Goal', 'Objectif') + ' (' + wu + ')</span><input class="input" id="onb-g" type="number" step="0.1" inputmode="decimal" placeholder="' + phG + '"></label></div>' +
-      '<label class="field"><span>' + L('Workouts per week', 'Séances par semaine') + '</span><input class="input" id="onb-f" type="number" min="1" max="14" inputmode="numeric" value="4"></label>' +
-      '<div class="field" style="margin:0"><span>' + L('Where do you train right now?', 'Où t\'entraînes-tu actuellement ?') + '</span>' + placeSwitch(S.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div></div>' +
-      '<button class="btn btn-accent btn-lg wide" style="margin-top:14px" data-action="finishOnb">' + L('Get started ', 'Commencer ') + I.next + '</button></div>');
+    const dots = '<div class="onb-dots" aria-label="Étape ' + onbStep + '/3">' +
+      [1, 2, 3].map((i) => '<i class="' + (i === onbStep ? 'on' : (i < onbStep ? 'done' : '')) + '"></i>').join('') +
+      '<span>' + onbStep + ' / 3</span></div>';
+
+    let body = '';
+    if (onbStep === 1) {
+      body = '<div class="onb-hero"><div class="onb-fig">' + slot('jack') + '</div>' +
+        '<p class="eyebrow">My Health Sport</p>' +
+        '<h1>' + L('Train smarter.<br><em>Stay consistent.</em>', 'Entraîne-toi mieux.<br><em>Reste constant.</em>') + '</h1>' +
+        '<p>' + L('A personalized plan built around your body, goals & schedule.', 'Un plan personnalisé selon ton profil, tes objectifs et ton rythme.') + '</p>' +
+        langSeg() + '</div>' +
+        dots +
+        '<div class="card settings-card pad" style="margin-top:12px">' +
+          '<div class="field"><span>' + L('Units', 'Unités') + '</span>' + unitsSeg('onbUnits') + '</div>' +
+          '<label class="field"><span>' + L('Your name', 'Ton prénom') + '</span><input class="input" id="onb-name" maxlength="40" placeholder="' + L('e.g. Alex', 'ex. Alex') + '" value="' + esc(onbDraft.name) + '"></label>' +
+          '<div class="field" style="margin:0"><span>' + L('Where do you train?', 'Où t’entraînes-tu ?') + '</span>' + placeSwitch(onbDraft.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-accent btn-lg wide" style="margin-top:14px" data-action="onbNext">' + L('Continue ', 'Continuer ') + I.next + '</button>';
+    } else if (onbStep === 2) {
+      const goals = [
+        { id: 'cut', ic: 'flameDt', label: L('Lose fat', 'Sèche') },
+        { id: 'muscle', ic: 'muscle', label: L('Build muscle', 'Muscle') },
+        { id: 'strength', ic: 'barbell', label: L('Strength', 'Force') },
+        { id: 'fit', ic: 'boltDt', label: L('Fitness', 'Forme') }
+      ];
+      const levels = [
+        { id: 'beginner', label: L('Beginner', 'Débutant') },
+        { id: 'intermediate', label: L('Intermediate', 'Intermédiaire') },
+        { id: 'advanced', label: L('Advanced', 'Avancé') }
+      ];
+      body = '<div class="onb-step-head">' +
+        '<p class="eyebrow">' + L('Personalization', 'Personnalisation') + '</p>' +
+        '<h1 class="onb-title">' + L('Tell us your <em>goal</em>', 'Dis-nous ton <em>objectif</em>') + '</h1>' +
+        dots + '</div>' +
+        '<div class="card settings-card pad" style="margin-top:12px">' +
+          '<div class="field"><span>' + L('Primary goal', 'Objectif principal') + '</span><div class="me-goal-grid">' +
+            goals.map((g) => '<button type="button" class="me-goal-btn' + (onbDraft.goalType === g.id ? ' on' : '') + '" data-action="onbGoal" data-v="' + g.id + '">' + I[g.ic] + '<span>' + g.label + '</span></button>').join('') +
+          '</div></div>' +
+          '<div class="field"><span>' + L('Fitness level', 'Niveau sportif') + '</span><div class="seg3">' +
+            levels.map((lv) => '<button type="button" class="' + (onbDraft.level === lv.id ? 'on' : '') + '" data-action="onbLevel" data-v="' + lv.id + '">' + lv.label + '</button>').join('') +
+          '</div></div>' +
+          '<div class="row2">' +
+            '<label class="field"><span id="onb-w-lbl">' + L('Weight', 'Poids') + ' (' + wu + ')</span><input class="input" id="onb-w" type="number" step="0.1" inputmode="decimal" placeholder="' + phW + '" value="' + esc(onbDraft.weight) + '"></label>' +
+            '<label class="field"><span id="onb-g-lbl">' + L('Goal', 'Objectif') + ' (' + wu + ')</span><input class="input" id="onb-g" type="number" step="0.1" inputmode="decimal" placeholder="' + phG + '" value="' + esc(onbDraft.goalWeight) + '"></label>' +
+          '</div>' +
+          '<label class="field" style="margin:0"><span>' + L('Workouts per week', 'Séances par semaine') + '</span><input class="input" id="onb-f" type="number" min="1" max="14" inputmode="numeric" value="' + esc(String(onbDraft.weeklyGoal || 4)) + '"></label>' +
+        '</div>' +
+        '<div class="row2" style="margin-top:14px">' +
+          '<button type="button" class="btn btn-soft btn-lg" data-action="onbBack">' + L('Back', 'Retour') + '</button>' +
+          '<button type="button" class="btn btn-accent btn-lg" data-action="onbNext">' + L('See my plan ', 'Voir mon plan ') + I.next + '</button>' +
+        '</div>';
+    } else {
+      const pg = recommendProgram(onbDraft.place, onbDraft.goalType, onbDraft.level);
+      const rawW = parseFloat(onbDraft.weight) || (U && U.isImp() ? 165 : 75);
+      const kgEst = clamp(U ? U.fromWeight(rawW) : rawW, 30, 250);
+      const wr = SCI ? SCI.waterRec(kgEst, 0) : { totalL: 2.5, glasses: 10 };
+      const recRest = recommendedRest(onbDraft.goalType);
+      const pgName = pg ? (LANG === 'fr' ? pg.name.fr : pg.name.en) : '';
+      const pgDesc = pg ? (LANG === 'fr' ? pg.desc.fr : pg.desc.en) : '';
+      const pgLvl = pg ? (LANG === 'fr' ? pg.level.fr : pg.level.en) : '';
+      const placeLbl = onbDraft.place === 'gym' ? L('Gym', 'Salle') : L('Home', 'Maison');
+
+      body = '<div class="onb-step-head">' +
+        '<div class="onb-spark">' + mascotSVG('proud') + '</div>' +
+        '<p class="eyebrow">' + L('Ready to roll', 'Prêt à démarrer') + '</p>' +
+        '<h1 class="onb-title">' + (onbDraft.name ? esc(onbDraft.name) + ', ' : '') + L('your plan is <em>ready</em>', 'ton plan est <em>prêt</em>') + '</h1>' +
+        dots + '</div>' +
+        (pg ? '<div class="card onb-plan-card">' +
+          '<span class="onb-plan-badge">' + I.sparkles + L('Recommended for you', 'Recommandé pour toi') + '</span>' +
+          '<h2 class="onb-plan-title">' + esc(pgName) + '</h2>' +
+          '<p class="muted small" style="margin:4px 0 10px">' + esc(pgDesc) + '</p>' +
+          '<div class="meta"><span>' + I.calendar + pg.weeks + ' ' + L('weeks', 'sem.') + '</span><span>' + I.target + esc(pgLvl) + '</span><span>' + I.boltDt + esc(placeLbl) + '</span></div>' +
+        '</div>' : '') +
+        '<div class="onb-kpis">' +
+          '<div><span>' + ic('droplet', 'ic-water') + L('Water', 'Eau auto') + '</span><b>' + (U ? U.fmtVol(wr.totalL) : wr.totalL + ' L') + '</b><small>' + wr.glasses + ' ' + L('glasses/d', 'verres/j') + '</small></div>' +
+          '<div><span>' + I.clock + L('Rest', 'Repos') + '</span><b>' + recRest + ' s</b><small>' + L('calibrated', 'calibré') + '</small></div>' +
+          '<div><span>' + I.flameDt + L('Goal', 'Rythme') + '</span><b>' + onbDraft.weeklyGoal + '×</b><small>' + L('per week', 'par sem.') + '</small></div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-accent btn-lg wide" style="margin-top:14px" data-action="finishOnb" data-activate="1">' + I.sparkles + (pg ? L('Activate plan & start', 'Activer mon plan & commencer') : L('Get started', 'Commencer')) + '</button>' +
+        '<div class="row2" style="margin-top:8px">' +
+          '<button type="button" class="btn btn-soft" data-action="onbBack">' + L('Back', 'Retour') + '</button>' +
+          '<button type="button" class="btn btn-soft" data-action="finishOnb" data-activate="0">' + L('Explore freely', 'Explorer librement') + '</button>' +
+        '</div>';
+    }
+
+    openLayer('onb', '<div class="layer-inner">' + body + '</div>');
+  }
+
+  function openOnboarding() {
+    onbStep = 1;
+    onbDraft = {
+      name: S.profile.name || '',
+      weight: '',
+      goalWeight: '',
+      weeklyGoal: S.profile.weeklyGoal || 4,
+      goalType: S.profile.goalType || 'fit',
+      level: S.profile.level || 'beginner',
+      place: S.place || 'home'
+    };
+    renderOnboarding();
   }
 
   /* ================= actions ================= */
@@ -5861,7 +5979,7 @@
       }, { yes: L('Erase all', 'Tout effacer') });
     },
 
-    // onboarding
+    // onboarding (V5.2 3-step wizard)
     onbUnits: (el) => {
       const v = el.dataset.v === 'imperial' ? 'imperial' : 'metric';
       if (window.SFX) window.SFX.tap();
@@ -5870,30 +5988,67 @@
       const seg = el.parentElement;
       seg.className = 'seg small ' + (v === 'imperial' ? 'is-right' : '');
       $$('button', seg).forEach((b) => b.classList.toggle('on', b === el));
-      const wu = U ? U.wUnit() : 'kg';
-      const wLbl = $('#onb-w-lbl'), gLbl = $('#onb-g-lbl');
-      const wInp = $('#onb-w'), gInp = $('#onb-g');
-      if (wLbl) wLbl.textContent = L('Weight', 'Poids') + ' (' + wu + ')';
-      if (gLbl) gLbl.textContent = L('Goal', 'Objectif') + ' (' + wu + ')';
-      if (wInp) wInp.placeholder = v === 'imperial' ? '165' : '75';
-      if (gInp) gInp.placeholder = v === 'imperial' ? '155' : '70';
     },
     onbPlace: (el) => {
       if (window.SFX) window.SFX.tap();
-      S.place = el.dataset.v;
+      onbDraft.place = el.dataset.v === 'gym' ? 'gym' : 'home';
+      S.place = onbDraft.place;
       document.body.dataset.place = S.place;
       const seg = el.parentElement;
       seg.className = 'seg small is-' + S.place;
       $$('button', seg).forEach((b) => b.classList.toggle('on', b === el));
     },
-    finishOnb: () => {
-      const n = $('#onb-name').value.trim(), rawW = parseFloat($('#onb-w').value), rawG = parseFloat($('#onb-g').value), f = parseInt($('#onb-f').value, 10);
+    onbGoal: (el) => {
+      if (window.SFX) window.SFX.tap();
+      saveOnbStepInputs();
+      onbDraft.goalType = el.dataset.v || 'fit';
+      $$('.me-goal-btn', el.parentElement).forEach((b) => b.classList.toggle('on', b === el));
+    },
+    onbLevel: (el) => {
+      if (window.SFX) window.SFX.tap();
+      saveOnbStepInputs();
+      onbDraft.level = el.dataset.v || 'beginner';
+      $$('button', el.parentElement).forEach((b) => b.classList.toggle('on', b === el));
+    },
+    onbNext: () => {
+      if (window.SFX) window.SFX.tap();
+      saveOnbStepInputs();
+      onbStep = Math.min(3, onbStep + 1);
+      renderOnboarding();
+    },
+    onbBack: () => {
+      if (window.SFX) window.SFX.tap();
+      saveOnbStepInputs();
+      onbStep = Math.max(1, onbStep - 1);
+      renderOnboarding();
+    },
+    finishOnb: (el) => {
+      saveOnbStepInputs();
+      const rawW = parseFloat(onbDraft.weight);
+      const rawG = parseFloat(onbDraft.goalWeight);
       const w = rawW ? (U ? Math.round(U.fromWeight(rawW) * 10) / 10 : Math.round(rawW * 10) / 10) : 0;
       const g = rawG ? (U ? Math.round(U.fromWeight(rawG) * 10) / 10 : Math.round(rawG * 10) / 10) : 0;
-      if (n) S.profile.name = n;
-      if (w) { S.profile.weight = w; S.weights = [{ date: dk(), kg: w }]; }
-      if (g) S.profile.goalWeight = g;
-      if (f) S.profile.weeklyGoal = clamp(f, 1, 14);
+      if (onbDraft.name) S.profile.name = onbDraft.name.slice(0, 40);
+      if (w >= 30 && w <= 250) { S.profile.weight = w; S.weights = [{ date: dk(), kg: w }]; }
+      if (g >= 30 && g <= 250) S.profile.goalWeight = g;
+      S.profile.weeklyGoal = clamp(onbDraft.weeklyGoal || 4, 1, 14);
+      S.profile.goalType = onbDraft.goalType || 'fit';
+      S.profile.level = onbDraft.level || 'beginner';
+      S.place = onbDraft.place === 'gym' ? 'gym' : 'home';
+      document.body.dataset.place = S.place;
+      S.settings.defaultRest = recommendedRest(S.profile.goalType);
+      S.settings.restAuto = true;
+      S.profile.waterGoalAuto = true;
+
+      const wantActivate = !el || el.dataset.activate !== '0';
+      if (wantActivate) {
+        const pg = recommendProgram(S.place, S.profile.goalType, S.profile.level);
+        if (pg) {
+          S.program = { id: pg.id, startedAt: new Date().toISOString(), completed: 0 };
+          if (pg.schedule) S.plan = clone(pg.schedule);
+        }
+      }
+
       S.onboarded = true;
       save();
       initAudio();
