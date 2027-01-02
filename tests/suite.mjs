@@ -364,10 +364,11 @@ await test('polish (V6.0): non-blocking fonts, HTML lang, EX_FR vouvoiement & AR
   assert.ok(appSrc.includes("'role', 'dialog'") || appSrc.includes('"role", "dialog"'), 'openLayer must set role="dialog"');
   assert.ok(appSrc.includes("'aria-current'") || appSrc.includes('"aria-current"'), 'render() must set aria-current on active tab');
   assert.ok(appSrc.includes("e.key === 'Escape'"), 'keydown listener must handle Escape key');
-  assert.ok(appSrc.includes('My Health Sport v6.3'), 'About footer should read My Health Sport v6.3');
+  assert.ok(appSrc.includes('My Health Sport v6.4'), 'About footer should read My Health Sport v6.4');
   assert.ok(appSrc.includes('readiness-card'), 'viewToday should render unified readiness-card');
   assert.ok(appSrc.includes('openFeedback'), 'Me -> Other should expose beta Feedback sheet');
   assert.ok(appSrc.includes('fbSend'), 'Feedback sheet should expose direct send to developers');
+  assert.ok(appSrc.includes('openTour'), 'App should expose 5-slide Quick Tour guide');
 });
 
 // 7. V6.1 Extracted Modules: store.js, voice.js, share.js
