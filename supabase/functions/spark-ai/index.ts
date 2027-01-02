@@ -123,6 +123,101 @@ serve(async (req: Request) => {
       );
     }
 
+    // V4.6 Smart Pick mode — Gemini chooses the best workout from the user's real candidates
+    if (body.mode === "pick") {
+      const candidates = Array.isArray(body.candidates) ? body.candidates.slice(0, 16) : [];
+      if (!candidates.length) {
+        return new Response(JSON.stringify({ error: "No candidates" }), {
+          status: 400,
+          headers: { ...CORS, "Content-Type": "application/json" },
+        });
+      }
+      const apiKey = Deno.env.get("GEMINI_API_KEY");
+      if (!apiKey) {
+        return new Response(JSON.stringify({ error: "Missing GEMINI_API_KEY secret" }), {
+          status: 500,
+          headers: { ...CORS, "Content-Type": "application/json" },
+        });
+      }
+      const validIds = new Set(candidates.map((c: { id?: string }) => String(c.id || "")));
+      const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+      const pickPrompt = `Pick the SINGLE best workout for today from the provided candidates.
+Rules:
+1. Choose strictly one "workoutId" that appears verbatim in candidates.
+2. Match the user's level (avoid brutal HIIT as day-1 for beginners unless goal is cut and readiness is 100%), goalType (cut, muscle, strength, fit), muscle recovery (avoid fatiguedZones), and variety (prefer not repeating the very last workout in recentIds).
+3. Write "reason" strictly in "${lang}" (French if "fr", English if "en"), max 15 words, warm and concrete like a real coach (no markdown).
+4. If the user asks to swap/exclude an ID in excludeIds, avoid it whenever another candidate exists.`;
+
+      const pickPayload = {
+        lang,
+        profile: body.profile || {},
+        recovery: body.recovery || {},
+        recentIds: Array.isArray(body.recentIds) ? body.recentIds.slice(0, 6) : [],
+        excludeIds: Array.isArray(body.excludeIds) ? body.excludeIds.slice(0, 6) : [],
+        candidates: candidates.map((c: Record<string, unknown>) => ({
+          id: String(c.id || ""),
+          name: String(c.name || "").slice(0, 60),
+          min: Number(c.min || 0),
+          intensity: String(c.intensity || "moderate"),
+          zones: Array.isArray(c.zones) ? c.zones.slice(0, 4) : [],
+          score: Number(c.score || 0),
+        })),
+      };
+
+      const gemRes = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: pickPrompt }] },
+          contents: [{ role: "user", parts: [{ text: JSON.stringify(pickPayload) }] }],
+          generationConfig: {
+            temperature: 0.35,
+            maxOutputTokens: 160,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                workoutId: { type: "STRING" },
+                reason: { type: "STRING" },
+                mood: { type: "STRING", enum: ["happy", "fire", "proud", "comeback"] },
+              },
+              required: ["workoutId", "reason"],
+            },
+          },
+        }),
+      });
+
+      if (!gemRes.ok) {
+        const errTxt = await gemRes.text();
+        return new Response(
+          JSON.stringify({ error: "Gemini pick error", detail: errTxt.slice(0, 300) }),
+          { status: 502, headers: { ...CORS, "Content-Type": "application/json" } },
+        );
+      }
+
+      const gemJson = await gemRes.json();
+      const rawText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const parsed = JSON.parse(rawText);
+      const pickedId = String(parsed.workoutId || "");
+      if (!validIds.has(pickedId)) {
+        return new Response(JSON.stringify({ error: "Invalid workoutId returned" }), {
+          status: 502,
+          headers: { ...CORS, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({
+          workoutId: pickedId,
+          reason: String(parsed.reason || "").slice(0, 140),
+          mood: parsed.mood || "happy",
+        }),
+        { headers: { ...CORS, "Content-Type": "application/json" } },
+      );
+    }
+
     const message = String(body.message || "").trim().slice(0, 1200);
     const context = body.context || {};
     const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
