@@ -24,7 +24,129 @@ const ALLOWED_ACTIONS = [
   "launch-cardio",
 ];
 
-const FREE_DAILY_LIMIT = Number(Deno.env.get("SPARK_FREE_DAILY_LIMIT") || "20");
+const FREE_TRIAL_LIMIT = Number(Deno.env.get("SPARK_FREE_TRIAL_LIMIT") || "3");
+const PRO_LIMITS: Record<string, number> = {
+  chat: Number(Deno.env.get("SPARK_PRO_CHAT_LIMIT") || "60"),
+  tts: Number(Deno.env.get("SPARK_PRO_TTS_LIMIT") || "120"),
+  pick: Number(Deno.env.get("SPARK_PRO_PICK_LIMIT") || "3"),
+};
+const BURST_MAX = Number(Deno.env.get("SPARK_BURST_PER_MIN") || "6");
+const ENFORCE_AUTH = Deno.env.get("SPARK_ENFORCE_AUTH") === "true";
+
+// Lightweight per-isolate sliding-window burst limiter (stops rapid-fire scripts)
+const burstHits = new Map<string, number[]>();
+function allowBurst(key: string): boolean {
+  const now = Date.now();
+  const arr = (burstHits.get(key) || []).filter((t) => now - t < 60_000);
+  if (arr.length >= BURST_MAX) {
+    burstHits.set(key, arr);
+    return false;
+  }
+  arr.push(now);
+  burstHits.set(key, arr);
+  if (burstHits.size > 500) {
+    const first = burstHits.keys().next().value;
+    if (first !== undefined) burstHits.delete(first);
+  }
+  return true;
+}
+
+async function checkQuota(
+  req: Request,
+  kind: "chat" | "tts" | "pick",
+  lang: "fr" | "en",
+): Promise<{ ok: true; trialRemaining?: number } | { ok: false; res: Response }> {
+  const clientIp = (req.headers.get("x-forwarded-for") || "anon").split(",")[0].trim();
+  const authHeader = req.headers.get("Authorization") || "";
+  const burstKey = authHeader ? authHeader.slice(-18) : clientIp;
+  if (!allowBurst(burstKey)) {
+    return {
+      ok: false,
+      res: new Response(
+        JSON.stringify({
+          error: "Too many requests",
+          code: "rate_limit",
+          reply: lang === "fr"
+            ? "Doucement champion ! Trop de requêtes en une minute, réessaie dans quelques secondes."
+            : "Easy champ! Too many requests in a minute, try again in a few seconds.",
+        }),
+        { status: 429, headers: { ...CORS, "Content-Type": "application/json" } },
+      ),
+    };
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) {
+    return { ok: true };
+  }
+
+  if (!authHeader.startsWith("Bearer ")) {
+    if (ENFORCE_AUTH) {
+      return {
+        ok: false,
+        res: new Response(
+          JSON.stringify({ error: "Auth required", code: "auth_required" }),
+          { status: 401, headers: { ...CORS, "Content-Type": "application/json" } },
+        ),
+      };
+    }
+    return { ok: true };
+  }
+
+  const token = authHeader.slice(7);
+  const sb = createClient(supabaseUrl, serviceKey);
+  const { data: userData } = await sb.auth.getUser(token);
+  const userId = userData?.user?.id;
+  if (!userId) {
+    if (ENFORCE_AUTH) {
+      return {
+        ok: false,
+        res: new Response(
+          JSON.stringify({ error: "Invalid session", code: "auth_required" }),
+          { status: 401, headers: { ...CORS, "Content-Type": "application/json" } },
+        ),
+      };
+    }
+    return { ok: true };
+  }
+
+  const day = new Date().toISOString().slice(0, 10);
+  const { data: q, error: qErr } = await sb.rpc("check_spark_quota", {
+    p_user_id: userId,
+    p_day: day,
+    p_kind: kind,
+    p_free_trial_limit: FREE_TRIAL_LIMIT,
+    p_pro_daily_limit: PRO_LIMITS[kind] || 60,
+  });
+
+  if (qErr || !q) return { ok: true };
+  if (q.allowed === false) {
+    const isDaily = q.reason === "daily_limit";
+    return {
+      ok: false,
+      res: new Response(
+        JSON.stringify({
+          error: isDaily ? "Daily limit reached" : "Pro plan required",
+          code: q.reason || "pro_required",
+          trialRemaining: q.trial_remaining ?? 0,
+          reply: isDaily
+            ? (lang === "fr"
+                ? `Limite quotidienne atteinte (${q.limit} requêtes). Reviens demain !`
+                : `Daily limit reached (${q.limit} requests). Come back tomorrow!`)
+            : (lang === "fr"
+                ? "Tu as utilisé tes 3 essais Spark IA offerts ! Passe à Pro pour débloquer Spark IA illimité, la voix Studio IA et le Mode Pro."
+                : "You used your 3 free Spark IA trials! Upgrade to Pro to unlock unlimited Spark IA, Studio IA voice, and Pro Mode."),
+          mood: "comeback",
+          action: null,
+          suggestions: ["recovery-check", "quick-15"],
+        }),
+        { status: isDaily ? 429 : 402, headers: { ...CORS, "Content-Type": "application/json" } },
+      ),
+    };
+  }
+  return { ok: true, trialRemaining: typeof q.trial_remaining === "number" ? q.trial_remaining : undefined };
+}
 
 const TTS_VOICES = new Set(["Kore", "Puck", "Charon", "Aoede", "Fenrir", "Enceladus", "Zephyr", "Orus"]);
 const STYLE_VOICE_MAP: Record<string, string> = {
@@ -57,6 +179,8 @@ serve(async (req: Request) => {
 
     // V4.5 Neural TTS mode (Gemini 3.8 Flash-Lite TTS) — shares the same Edge Function & GEMINI_API_KEY
     if (body.mode === "tts") {
+      const qTts = await checkQuota(req, "tts", lang);
+      if (!qTts.ok) return qTts.res;
       const text = String(body.text || "").trim().slice(0, 500);
       if (!text) {
         return new Response(JSON.stringify({ error: "Empty TTS text" }), {
@@ -125,6 +249,8 @@ serve(async (req: Request) => {
 
     // V4.6 Smart Pick mode — Gemini chooses the best workout from the user's real candidates
     if (body.mode === "pick") {
+      const qPick = await checkQuota(req, "pick", lang);
+      if (!qPick.ok) return qPick.res;
       const candidates = Array.isArray(body.candidates) ? body.candidates.slice(0, 16) : [];
       if (!candidates.length) {
         return new Response(JSON.stringify({ error: "No candidates" }), {
@@ -229,35 +355,9 @@ Rules:
       });
     }
 
-    // Optional authenticated per-user quota check
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const authHeader = req.headers.get("Authorization") || "";
-    if (supabaseUrl && serviceKey && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.slice(7);
-      const sb = createClient(supabaseUrl, serviceKey);
-      const { data: userData } = await sb.auth.getUser(token);
-      if (userData?.user?.id) {
-        const day = new Date().toISOString().slice(0, 10);
-        const { data: used } = await sb.rpc("increment_spark_usage", {
-          p_user_id: userData.user.id,
-          p_day: day,
-        });
-        if (typeof used === "number" && used > FREE_DAILY_LIMIT) {
-          return new Response(
-            JSON.stringify({
-              reply: lang === "fr"
-                ? `Quota quotidien atteint (${FREE_DAILY_LIMIT} messages). Reviens demain ou passe à Pro !`
-                : `Daily limit reached (${FREE_DAILY_LIMIT} messages). Come back tomorrow or upgrade to Pro!`,
-              mood: "comeback",
-              action: null,
-              suggestions: ["recovery-check", "quick-15"],
-            }),
-            { status: 429, headers: { ...CORS, "Content-Type": "application/json" } },
-          );
-        }
-      }
-    }
+    // Unified V4.8 quota + anti-abuse burst check
+    const qChat = await checkQuota(req, "chat", lang);
+    if (!qChat.ok) return qChat.res;
 
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) {
@@ -367,6 +467,7 @@ Rules:
         mood: parsed.mood || "happy",
         action: safeAction,
         suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions.slice(0, 3) : null,
+        trialRemaining: qChat.trialRemaining,
       }),
       { headers: { ...CORS, "Content-Type": "application/json" } },
     );
