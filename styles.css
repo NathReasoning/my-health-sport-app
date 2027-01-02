@@ -3722,6 +3722,138 @@ body.fab-hidden .spark-fab {
 }
 .sai-mem-add .input { flex: 1; min-width: 0; margin: 0; }
 
+/* V5.9: Energy Check-in, 1-Tap Swap, Weekly Recap & Auto-Backup */
+.checkin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -4px 0 12px;
+  padding: 6px 2px;
+}
+.checkin-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.checkin-pills {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+}
+.chk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.chk-pill.on {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.chk-pill:active { transform: scale(0.95); }
+@media (max-width: 375px) {
+  .checkin-bar { flex-wrap: wrap; gap: 6px; }
+  .checkin-pills { width: 100%; justify-content: space-between; }
+  .chk-pill { flex: 1; justify-content: center; padding: 5px 6px; }
+}
+
+.pl-phase-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.pl-swap-btn .i { width: 13px; height: 13px; }
+.pl-swap-btn[hidden] { display: none; }
+
+.swap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  margin-bottom: 6px;
+}
+.swap-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease), transform 0.14s var(--ease-spring);
+}
+.swap-item:active { transform: scale(0.98); border-color: var(--accent); }
+.swap-item > div { min-width: 0; }
+.swap-item b { display: block; font-size: 13.5px; font-weight: 700; }
+.swap-item small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swap-badge {
+  flex: none;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+}
+.swap-badge.is-exact {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.week-recap-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.week-recap-top b { display: block; font-size: 15px; font-weight: 800; margin-top: 2px; }
+.week-recap-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+.week-recap-kpis > div { display: grid; gap: 2px; min-width: 0; }
+.week-recap-kpis span { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.week-recap-kpis b { font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+
+.cloud-auto-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
 
 
 
