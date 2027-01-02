@@ -541,7 +541,7 @@
     const pool = COACH_LINES[style][mood] || COACH_LINES.friendly.ready;
     const seed = Math.floor(Date.now() / 86400000) + S.history.length;
     const raw = pool[seed % pool.length];
-    const fill = (s) => s.replace(/\{name\}/g, S.profile.name || 'Champ').replace(/\{streak\}/g, st);
+    const fill = (s) => s.replace(/\{name\}/g, S.profile.name || L('Athlete', 'Athlète')).replace(/\{streak\}/g, st);
     return { mood, badge: L('Ready', 'Prêt'), text: fill(LANG === 'fr' ? raw.fr : raw.en), cta: null };
   }
 
@@ -738,7 +738,7 @@
         ? window.SPARK_AI.getCached(clean, lang, style)
         : null;
       if (cached && cached.audio) {
-        if (force) toast('Studio IA · Gemini' + (cached.voiceName ? ' (' + cached.voiceName + ')' : '') + ' ⚡');
+        if (force) toast(L('Studio IA voice ⚡', 'Voix Studio IA ⚡'));
         window.SPARK_AI.playAudioBase64(
           cached.audio,
           cached.mimeType,
@@ -752,7 +752,7 @@
         .then((clip) => {
           if (mySeq !== speechSeq) return;
           if (clip && clip.audio) {
-            if (force) toast('Studio IA · Gemini' + (clip.voiceName ? ' (' + clip.voiceName + ')' : '') + ' ✨');
+            if (force) toast(L('Studio IA voice ✨', 'Voix Studio IA ✨'));
             window.SPARK_AI.playAudioBase64(
               clip.audio,
               clip.mimeType,
@@ -763,14 +763,14 @@
           } else {
             if (force) {
               const err = (window.SPARK_AI.getLastTtsError && window.SPARK_AI.getLastTtsError()) || '';
-              toast(L('Device voice fallback', 'Repli voix appareil') + (err ? ' · ' + err.slice(0, 75) : ''));
+              toast(L('Instant voice', 'Voix instantanée') + (err ? ' · ' + err.slice(0, 75) : ''));
             }
             speakDevice(clean, lang);
           }
         })
         .catch(() => {
           if (mySeq === speechSeq) {
-            if (force) toast(L('Device voice fallback · Network error', 'Repli voix appareil · Erreur réseau'));
+            if (force) toast(L('Instant voice · Offline', 'Voix instantanée · Hors-ligne'));
             speakDevice(clean, lang);
           }
         });
@@ -887,7 +887,7 @@
     };
     const subs = {
       chat: L('You used your 3 free Spark IA trials. Local quick actions remain 100% free!', 'Tu as utilisé tes 3 essais Spark IA offerts. Les 12 actions locales restent 100 % gratuites !'),
-      voice: L('Enjoy ultra-natural Gemini 3.8 coaching voices that match Spark’s mood.', 'Profite de voix neurales Gemini 3.8 ultra-naturelles adaptées à Spark.'),
+      voice: L('Enjoy ultra-natural Studio IA coaching voices that match Spark’s mood.', 'Profite de voix neurales Studio IA ultra-naturelles adaptées à Spark.'),
       mode: L('Create custom exercises, supersets, tempo, notes, and live kg/reps tracking.', 'Crée tes propres exos, supersets, tempo, notes et suivi kg/reps en direct.'),
       default: L('Train smarter with unlimited AI coaching, neural voice, and full Pro customization.', 'Entraîne-toi plus intelligemment avec l’IA, la voix studio et le mode Pro complet.')
     };
@@ -899,10 +899,10 @@
         '<h3 class="pro-sheet-title">' + esc(t) + '</h3>' +
         '<p class="muted small" style="margin:6px 0 14px">' + esc(sub) + '</p>' +
         '<ul class="pro-perk-list">' +
-          '<li>' + I.sparkles + '<span>' + L('Spark IA chat & Gemini Smart Pick', 'Chat Spark IA & Smart Pick Gemini') + '</span></li>' +
-          '<li>' + I.sound + '<span>' + L('Studio IA neural voice (Gemini 3.8)', 'Voix neurale Studio IA (Gemini 3.8)') + '</span></li>' +
+          '<li>' + I.sparkles + '<span>' + L('Spark IA chat & smart daily pick', 'Chat Spark IA & Smart Pick intelligent') + '</span></li>' +
+          '<li>' + I.sound + '<span>' + L('Studio IA neural voice', 'Voix neurale Studio IA') + '</span></li>' +
           '<li>' + I.sliders + '<span>' + L('Pro Mode: custom exercises, tempo & supersets', 'Mode Pro : exos perso, tempo & supersets') + '</span></li>' +
-          '<li>' + I.shield + '<span>' + L('Anti-abuse fair use · Cloud sync ready', 'Anti-abus souple · Sauvegarde Cloud prête') + '</span></li>' +
+          '<li>' + I.shield + '<span>' + L('Generous daily access · Cloud backup ready', 'Accès quotidien généreux · Sauvegarde Cloud incluse') + '</span></li>' +
         '</ul>' +
         '<button type="button" class="btn btn-accent wide" data-action="proComingSoon">' + I.crown + L('Start 7-day free trial (Google Play)', 'Essai gratuit 7 jours (Google Play)') + '</button>' +
         '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeProSheet">' + L('Continue with Free', 'Continuer en gratuit') + '</button>' +
@@ -1598,8 +1598,8 @@
     let head = '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Voice engine', 'Moteur vocal') + '</b>' +
       '<span>' + (aiOn
         ? (cloudReady
-            ? L('Studio IA (Gemini) for Spark IA, demos & coach tests; instant offline voice for live workout timers.', 'Studio IA (Gemini) pour Spark IA, démos et tests ; voix instantanée hors-ligne pendant les chronos de séance.')
-            : L('Studio IA selected — connects automatically when Cloud is active (falls back to device voice offline).', 'Studio IA sélectionné — s’active dès que le Cloud est connecté (repli automatique sur la voix système hors-ligne).'))
+            ? L('Studio IA voice for Spark IA, demos & coach tests; instant offline voice for live workout timers.', 'Voix Studio IA pour Spark IA, démos et tests ; voix instantanée hors-ligne pendant les chronos de séance.')
+            : L('Studio IA selected — activates automatically when online (instant offline voice during workouts).', 'Studio IA sélectionné — s’active automatiquement en ligne (voix instantanée hors-ligne en séance).'))
         : L('Device voice active (100% offline, instant, zero data usage).', 'Voix système active (100 % hors-ligne, instantanée, sans données).')) + '</span></div>' +
       '<div class="seg small ' + (!aiOn ? 'is-right' : '') + '">' +
         '<button type="button" class="' + (aiOn ? 'on' : '') + '" data-action="voiceMode" data-v="ai">' + I.sparkles + L('Studio IA', 'Studio IA') + '</button>' +
@@ -1607,12 +1607,12 @@
         '<i class="seg-thumb"></i>' +
       '</div></div>';
     if (window.NATIVE && typeof window.NATIVE.hasTTS === 'function' && window.NATIVE.hasTTS()) {
-      return head + '<div class="toggle-row" style="display:block"><b>' + L('Device fallback voice', 'Voix de secours Android') + '</b>' +
-        '<span>' + L('Native Android voice ready (Google Speech Services) for offline workouts.', 'Voix native Android prête (Google Speech Services) pour les séances hors-ligne.') + '</span></div>';
+      return head + '<div class="toggle-row" style="display:block"><b>' + L('Instant workout voice', 'Voix instantanée de séance') + '</b>' +
+        '<span>' + L('Used during live workout timers for zero delay, even offline.', 'Utilisée pendant tes chronos en direct pour zéro délai, même hors-ligne.') + '</span></div>';
     }
     const list = voicesFor(LANG).slice().sort((a, b) => voiceScore(b, LANG) - voiceScore(a, LANG));
     const cur = S.settings.voiceName;
-    let html = head + '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Device fallback voice', 'Voix de secours appareil') + '</b><span>' +
+    let html = head + '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Instant workout voice', 'Voix instantanée de séance') + '</b><span>' +
       (list.length ? L('Used when offline or in System mode. Pick the most natural voice on your device.', 'Utilisée hors-ligne ou en mode Système. Choisis la voix la plus naturelle.') : L('No voice found for this language on this device.', 'Aucune voix trouvée pour cette langue sur cet appareil.')) + '</span></div>';
     if (list.length) {
       html += '<select class="input" data-bind="settings.voiceName"><option value="">' + L('Automatic (best available)', 'Automatique (meilleure disponible)') + '</option>' +
@@ -1851,8 +1851,8 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.6 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
-        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.9 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
 
@@ -3539,7 +3539,7 @@
       '<div class="priv-list">' +
         '<div><b>' + ic('shield', 'ic-accent ic-gap') + L('100% Local Storage', 'Stockage 100 % local') + '</b><p class="muted small">' + L('All workouts, weights, measurements, PRs, and photos stay strictly on this device (localStorage & IndexedDB).', 'Séances, poids, mensurations, PRs et réglages restent strictement sur ton téléphone (localStorage & IndexedDB).') + '</p></div>' +
         '<div><b>' + ic('lock', 'ic-accent ic-gap') + L('Zero Tracking · Zero Ads', 'Zéro traceur · Zéro pub') + '</b><p class="muted small">' + L('No analytics SDK, no advertising cookies, no account required, no hidden uploads.', 'Aucun SDK de suivi, aucun cookie pub, aucun compte requis, aucun envoi caché.') + '</p></div>' +
-        '<div><b>' + ic('checkCircle', 'ic-accent ic-gap') + L('Full Control', 'Contrôle total') + '</b><p class="muted small">' + L('Export a JSON backup anytime or permanently erase everything from Data & Backup.', 'Exporte une sauvegarde JSON à tout moment ou efface tout définitivement depuis Données & Sauvegarde.') + '</p></div>' +
+        '<div><b>' + ic('checkCircle', 'ic-accent ic-gap') + L('Full Control', 'Contrôle total') + '</b><p class="muted small">' + L('Export a backup file anytime or permanently erase everything from Data & Backup.', 'Exporte un fichier de sauvegarde à tout moment ou efface tout définitivement depuis Données & Sauvegarde.') + '</p></div>' +
       '</div>' +
       '<a class="btn btn-soft wide" style="margin-top:14px;text-align:center;text-decoration:none" href="privacy.html" target="_blank" rel="noopener">' + I.shield + L('Full Privacy Policy (EN / FR)', 'Politique complète (FR / EN)') + '</a>' +
       '<button type="button" class="btn btn-accent wide" style="margin-top:10px" data-action="closePrivacy">' + L('Got it', 'Compris') + '</button></div>', true);
@@ -4384,7 +4384,7 @@
       : '<span class="sai-beta">' + L('Local', 'Local') + '</span>';
     const liveSub = saiTyping
       ? L('Spark is thinking…', 'Spark réfléchit…')
-      : (isCloud ? L('Gemini Coach · Online', 'Coach Gemini · En ligne') : L('Hybrid Coach · Offline', 'Coach hybride · Hors-ligne'));
+      : (isCloud ? L('Spark IA Coach · Online', 'Coach Spark IA · En ligne') : L('Hybrid Coach · Offline', 'Coach hybride · Hors-ligne'));
 
     const html = '<div class="sai-shell">' +
       '<header class="sai-head">' +
