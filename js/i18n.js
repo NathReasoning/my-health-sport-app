@@ -189,7 +189,12 @@
     // V3.12: Pillar 4 screen refinement
     'Your workouts': 'Vos séances',
     'Overview': 'Bilan',
-    'Body': 'Corps'
+    'Body': 'Corps',
+    // V5.8: balanced presets
+    'Beginner Full Body': 'Corps entier Débutant',
+    'Home Strength Push/Pull': 'Force Maison Push/Pull',
+    'Pure Pull Day': 'Tirage Dos & Bras',
+    'Upper Body Hypertrophy': 'Haut du corps Hypertrophie'
   };
 
   /* ---------- pattern rules (applied to each " · " piece) ---------- */
