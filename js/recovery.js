@@ -481,7 +481,7 @@
       // 3. Level fit (0..18 pts)
       var lvlPts = 12;
       if (level === 'beginner') {
-        lvlPts = isHiit ? 3 : (isFull ? 18 : 15);
+        lvlPts = isHiit ? 1 : (isFull ? 18 : 16);
       } else if (level === 'advanced') {
         lvlPts = isHiit ? 18 : ((w.items || []).length >= 5 ? 16 : 13);
       } else {
