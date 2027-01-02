@@ -943,6 +943,41 @@
     }
   }
 
+  // V4.6 Smart Pick client — asks Gemini to pick today's best workout from real local candidates
+  async function pickTodayAsync(payload) {
+    if (!payload || !Array.isArray(payload.candidates) || !payload.candidates.length) return null;
+    if (!isCloudReady() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+    try {
+      var headers = { 'Content-Type': 'application/json' };
+      if (apiToken) {
+        headers.Authorization = 'Bearer ' + apiToken;
+        headers.apikey = apiToken;
+      }
+      var res = await fetch(apiEndpoint, {
+        method: 'POST',
+        headers: headers,
+        signal: ctrl ? ctrl.signal : undefined,
+        body: JSON.stringify(Object.assign({ mode: 'pick' }, payload))
+      });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) return null;
+      var data = await res.json();
+      if (!data || !data.workoutId) return null;
+      var exists = payload.candidates.some(function (c) { return c && c.id === data.workoutId; });
+      if (!exists) return null;
+      return {
+        workoutId: String(data.workoutId),
+        reason: String(data.reason || '').slice(0, 140),
+        mood: data.mood || 'happy'
+      };
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      return null;
+    }
+  }
+
   window.SPARK_AI = {
     CATEGORIES: CATEGORIES,
     PRESETS: PRESETS,
@@ -957,6 +992,7 @@
     askAsync: askAsync,
     synthesizeAsync: synthesizeAsync,
     playAudioBase64: playAudioBase64,
-    stopAudio: stopAudio
+    stopAudio: stopAudio,
+    pickTodayAsync: pickTodayAsync
   };
 })();
