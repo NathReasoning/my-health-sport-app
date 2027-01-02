@@ -95,6 +95,20 @@
     return { baseL: baseL, extraL: extraL, totalL: totalL, glasses: glasses };
   }
 
+  /* ================= Daily Protein Target (ISSN 2017) ================= */
+  function proteinTarget(weightKg, goalType) {
+    var w = clamp(Number(weightKg) || 75, 30, 250);
+    var effW = Math.min(w, 115);
+    var lo = 1.4, hi = 1.6;
+    if (goalType === 'cut') { lo = 1.8; hi = 2.2; }
+    else if (goalType === 'muscle' || goalType === 'strength') { lo = 1.6; hi = 2.0; }
+    return {
+      minG: Math.round(effW * lo),
+      maxG: Math.round(effW * hi),
+      targetG: Math.round(effW * ((lo + hi) / 2))
+    };
+  }
+
   /* ================= ACWR (Foster sRPE + Gabbett 2016) ================= */
   var FEEL_RPE = [9.0, 8.0, 6.5, 4.5, 7.5];
 
@@ -119,6 +133,7 @@
     var hist = Array.isArray(history) ? history : [];
     var acute = 0;
     var sum28 = 0;
+    var oldestTs = nowMs;
 
     hist.forEach(function (h) {
       if (!h || !h.date) return;
@@ -126,13 +141,15 @@
       if (!Number.isFinite(ts)) return;
       var ageD = (nowMs - ts) / 86400000;
       if (ageD < 0 || ageD >= 28) return;
+      if (ts < oldestTs) oldestTs = ts;
       var load = sessionLoad(h);
       sum28 += load;
       if (ageD < 7) acute += load;
     });
 
+    var spanDays = (nowMs - oldestTs) / 86400000;
     var chronic = sum28 / 4;
-    if (chronic < 20) {
+    if (chronic < 20 || spanDays < 13) {
       return {
         ratio: null,
         acute: Math.round(acute),
@@ -141,7 +158,7 @@
         label: { en: 'Calibrating', fr: 'Calibration' },
         tip: {
           en: 'Log a few workouts across 2+ weeks to activate workload balance.',
-          fr: 'Enregistre quelques séances sur 2+ semaines pour activer le ratio.'
+          fr: 'Enregistrez quelques séances sur 2+ semaines pour activer le ratio.'
         }
       };
     }
@@ -167,7 +184,7 @@
       label = { en: 'High load', fr: 'Vigilance' };
       tip = {
         en: 'Weekly load jumped noticeably. Prioritize sleep, hydration & mobility.',
-        fr: 'Hausse marquée de la charge hebdo. Priorise sommeil, eau et mobilité.'
+        fr: 'Hausse marquée de la charge hebdo. Priorisez sommeil, eau et mobilité.'
       };
     } else {
       zone = 'overload';
@@ -482,6 +499,15 @@
         fr: 'Équation verticale ACSM adaptée avec une hauteur standard de 20 cm par marche à cadence SPM (marches/min). 16 marches ≈ 1 étage.'
       },
       source: 'ACSM Stepping Metabolic Equation'
+    },
+    protein: {
+      title: { en: 'Daily Protein Target', fr: 'Objectif protéines / jour' },
+      equation: 'g/day = Weight(kg, max 115) × Factor (1.4–2.2)',
+      explain: {
+        en: 'Recommended daily protein range tailored to your goal: 1.4–1.6 g/kg for general fitness, 1.6–2.0 g/kg for muscle or strength, and 1.8–2.2 g/kg during a fat-loss phase to preserve lean mass.',
+        fr: 'Plage quotidienne recommandée selon votre objectif : 1,4–1,6 g/kg pour la forme générale, 1,6–2,0 g/kg pour le muscle ou la force, et 1,8–2,2 g/kg en sèche pour préserver votre masse musculaire.'
+      },
+      source: 'ISSN Position Stand (Jäger et al., 2017)'
     }
   };
 
@@ -492,6 +518,7 @@
     weeklyWorkoutsAvg: weeklyWorkoutsAvg,
     tdee: tdee,
     waterRec: waterRec,
+    proteinTarget: proteinTarget,
     sessionLoad: sessionLoad,
     acwr: acwr,
     bikeLevelToWatts: bikeLevelToWatts,
