@@ -2894,7 +2894,11 @@ body.fab-hidden .spark-fab {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sai-head-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+.sai-head-acts { display: flex; align-items: center; gap: 5px; flex: none; }
+@media (max-width: 420px) {
+  .sai-act-toggle span { display: none; }
+  .sai-act-toggle { padding: 0 9px; min-width: 34px; justify-content: center; }
+}
 .sai-act-toggle {
   display: inline-flex;
   align-items: center;
@@ -3654,6 +3658,53 @@ body.fab-hidden .spark-fab {
   min-width: 0;
   white-space: nowrap;
 }
+
+/* V5.7 Spark IA Memory Sheet */
+.sai-mem-btn { position: relative; }
+.sai-mem-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--accent, #38bdf8);
+  box-shadow: 0 0 0 2px var(--bg-card, #111827);
+}
+.sai-mem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.sai-mem-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.sai-mem-item > div { min-width: 0; }
+.sai-mem-item p { margin: 3px 0 0; font-size: 13px; line-height: 1.35; word-break: break-word; }
+.sai-mem-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent, #38bdf8);
+}
+.sai-mem-add {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.sai-mem-add .input { flex: 1; min-width: 0; margin: 0; }
 
 
 
