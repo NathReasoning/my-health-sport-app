@@ -4752,6 +4752,19 @@
       );
     },
     saiTestCloud: () => {
+      const urlInp = $('[data-bind="settings.sparkAiUrl"]');
+      const keyInp = $('[data-bind="settings.sparkAiKey"]');
+      if (urlInp) {
+        const uVal = String(urlInp.value || '').trim();
+        S.settings.sparkAiUrl = uVal;
+        urlInp.value = uVal;
+      }
+      if (keyInp) {
+        const kVal = String(keyInp.value || '').trim();
+        S.settings.sparkAiKey = kVal;
+        keyInp.value = kVal;
+      }
+      save();
       syncSparkAICloud();
       const stEl = $('#sai-cloud-status');
       if (!window.SPARK_AI || !window.SPARK_AI.isCloudReady()) {
@@ -5355,6 +5368,12 @@
     if (el.id === 'sai-input') {
       saiQuery = el.value || '';
       renderSparkSuggestions(saiQuery);
+      return;
+    }
+    if (el.dataset && (el.dataset.bind === 'settings.sparkAiUrl' || el.dataset.bind === 'settings.sparkAiKey')) {
+      setPath(el.dataset.bind, String(el.value || '').trim());
+      save();
+      syncSparkAICloud();
       return;
     }
     if (el.dataset && el.dataset.bind === 'settings.rate') { $('#rate-val').textContent = (+el.value).toFixed(1) + '×'; }
