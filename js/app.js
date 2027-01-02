@@ -920,7 +920,7 @@
     try {
       const d = new Date(iso);
       if (isNaN(d.getTime())) return '';
-      return d.toLocaleString(curLang() === 'fr' ? 'fr-FR' : 'en-US', {
+      return d.toLocaleString(LANG === 'fr' ? 'fr-FR' : 'en-US', {
         day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
       });
     } catch (e) { return ''; }
@@ -1894,7 +1894,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v5.6 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v5.7 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p></section>';
     }
 
@@ -4228,6 +4228,36 @@
       .replace(/\n/g, '<br>');
   }
 
+  function openSparkMemorySheet() {
+    const list = Array.isArray(S.sparkMemory) ? S.sparkMemory : [];
+    const kindLabel = (k) => {
+      if (k === 'injury') return L('Health', 'Santé');
+      if (k === 'pref') return L('Preference', 'Préférence');
+      if (k === 'equip') return L('Equipment', 'Matériel');
+      if (k === 'time') return L('Schedule', 'Rythme');
+      return L('Note', 'Note');
+    };
+    const itemsHtml = list.length
+      ? '<div class="sai-mem-list">' + list.slice().reverse().map((m) => (
+          '<div class="sai-mem-item"><div><span class="sai-mem-tag">' + esc(kindLabel(m.kind)) + '</span><p>' + esc(m.text) + '</p></div>' +
+          '<button type="button" class="icon-btn sm" data-action="saiDelMemory" data-id="' + esc(m.id) + '" aria-label="' + L('Delete', 'Supprimer') + '">' + I.trash + '</button></div>'
+        )).join('') + '</div>'
+      : '<p class="muted small" style="margin:8px 0 12px">' + L('Nothing saved yet. Spark remembers injuries, dislikes, equipment, and schedule notes you share — or add one below.', 'Rien en mémoire pour le moment. Spark retient vos douleurs, préférences, matériel ou contraintes — ou ajoutez une note ci-dessous.') + '</p>';
+    openLayer('saiMem',
+      '<div class="panel sai-mem-sheet"><div class="grabber"></div>' +
+        '<p class="eyebrow">' + I.layers + ' ' + L('Spark IA Memory', 'Mémoire de Spark IA') + '</p>' +
+        '<h3 class="pro-sheet-title">' + L('What Spark remembers', 'Ce que Spark retient') + '</h3>' +
+        '<p class="muted small" style="margin:4px 0 12px">' + L('Stored privately on your device (and in your optional Cloud backup).', 'Stocké en privé sur votre appareil (et dans votre sauvegarde Cloud optionnelle).') + '</p>' +
+        itemsHtml +
+        '<div class="sai-mem-add">' +
+          '<input class="input" id="sai-mem-input" maxlength="110" placeholder="' + L('e.g. Mild knee pain, no jumps', 'ex. Sensible du genou, sans sauts') + '">' +
+          '<button type="button" class="btn btn-accent btn-sm" data-action="saiAddMemory">' + L('Add', 'Ajouter') + '</button>' +
+        '</div>' +
+        (list.length ? '<button type="button" class="btn btn-danger wide" style="margin-top:10px" data-action="saiClearMemory">' + L('Clear all memories', 'Tout effacer') + '</button>' : '') +
+        '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeSaiMemory">' + L('Close', 'Fermer') + '</button>' +
+      '</div>', true);
+  }
+
   function sparkAICtx() {
     const base = sparkCtx();
     const todayActiveMin = S.history
@@ -4236,11 +4266,22 @@
     const tdeeRes = SCI ? SCI.tdee(S.profile, S.history) : null;
     const waterRes = SCI ? SCI.waterRec(S.profile.weight, todayActiveMin) : null;
     const acwrRes = SCI ? SCI.acwr(S.history) : null;
+    const recentWorkouts = (S.history || []).slice(0, 5).map((h) => ({
+      day: h.day || '',
+      name: h.name || '',
+      min: h.duration ? Math.round(h.duration / 60) : 0,
+      kcal: h.kcal ? Math.round(h.kcal) : 0,
+      feeling: h.feeling || ''
+    }));
+    const memNotes = Array.isArray(S.sparkMemory) ? S.sparkMemory.map((m) => m && m.text).filter(Boolean).slice(-16) : [];
     return Object.assign({}, base, {
       place: S.place,
       level: S.profile.level || 'intermediate',
       goalType: S.profile.goalType || 'fit',
       weeklyGoal: S.profile.weeklyGoal || 4,
+      weight: S.profile.weight || null,
+      goalWeight: S.profile.goalWeight || null,
+      totalWorkouts: (S.history || []).length,
       proMode: !!S.settings.proMode,
       workouts: S.workouts,
       programs: window.PROGRAMS ? window.PROGRAMS.all(S.customPrograms) : [],
@@ -4249,6 +4290,8 @@
       plan: S.plan,
       todayDow: todayDow(),
       reminderTime: S.settings.reminderTime || '',
+      memory: memNotes,
+      recentWorkouts: recentWorkouts,
       science: {
         tdee: tdeeRes,
         waterRec: waterRes,
@@ -4432,9 +4475,10 @@
       '<header class="sai-head">' +
         '<button type="button" class="icon-btn" data-action="closeSparkAI" aria-label="' + L('Back', 'Retour') + '">' + I.back + '</button>' +
         '<div class="sai-head-id"><div class="sai-head-av">' + mascotSVG(mood) + '</div>' +
-          '<div class="sai-head-txt"><b>Spark IA ' + modeBadge + '</b><small>' + esc(saiListening ? L('Listening… speak now', 'Écoute en cours… parle maintenant') : liveSub) + '</small></div></div>' +
+          '<div class="sai-head-txt"><b>Spark IA ' + modeBadge + '</b><small>' + esc(saiListening ? L('Listening… speak now', 'Écoute en cours… parlez maintenant') : liveSub) + '</small></div></div>' +
         '<div class="sai-head-acts">' +
           '<button type="button" class="sai-act-toggle' + (saiDrawerOpen ? ' on' : '') + '" data-action="saiToggleActions">' + I.boltDt + '<span>' + L('Actions', 'Actions') + '</span></button>' +
+          '<button type="button" class="icon-btn sm sai-mem-btn" data-action="saiOpenMemory" aria-label="' + L('Spark memory', 'Mémoire de Spark') + '">' + I.layers + (Array.isArray(S.sparkMemory) && S.sparkMemory.length ? '<i class="sai-mem-dot"></i>' : '') + '</button>' +
           (S.sparkChat.length ? '<button type="button" class="icon-btn sm" data-action="saiClearChat" aria-label="' + L('Clear chat', 'Vider le chat') + '">' + I.trash + '</button>' : '') +
         '</div>' +
       '</header>' +
@@ -4494,7 +4538,27 @@
     if (saiRec && typeof saiRec.stop === 'function') { try { saiRec.stop(); } catch (e) { /* ignore */ } saiRec = null; saiListening = false; }
     saiQuery = '';
     saiDrawerOpen = false;
-    const histSnapshot = S.sparkChat.slice(-8).map((m) => ({ role: m.role, text: m.text }));
+    const histSnapshot = S.sparkChat.slice(-12).map((m) => ({ role: m.role, text: m.text }));
+    // V5.7 Automatic lightweight memory capture
+    if (!presetId && window.SPARK_AI && typeof window.SPARK_AI.extractMemories === 'function') {
+      const foundMem = window.SPARK_AI.extractMemories(text, LANG);
+      if (foundMem && foundMem.length) {
+        if (!Array.isArray(S.sparkMemory)) S.sparkMemory = [];
+        let added = 0;
+        foundMem.forEach((fm) => {
+          const norm = fm.text.toLowerCase();
+          if (!S.sparkMemory.some((x) => x && String(x.text || '').toLowerCase() === norm)) {
+            S.sparkMemory.push({ id: 'mem-' + uid(), kind: fm.kind, text: fm.text, ts: Date.now() });
+            added++;
+          }
+        });
+        if (S.sparkMemory.length > 24) S.sparkMemory = S.sparkMemory.slice(-24);
+        if (added > 0) {
+          save();
+          toast(L('Saved to Spark memory', 'Ajouté à la mémoire de Spark'));
+        }
+      }
+    }
     const userMsg = { id: 'm-' + uid(), role: 'user', text, ts: Date.now() };
     S.sparkChat.push(userMsg);
     if (S.sparkChat.length > 40) S.sparkChat = S.sparkChat.slice(-40);
@@ -5167,10 +5231,10 @@
       render(true);
       if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
       const payload = JSON.parse(JSON.stringify(S));
-      window.SPARK_AI.uploadBackupAsync(payload, curLang()).then((res) => {
+      window.SPARK_AI.uploadBackupAsync(payload, LANG).then((res) => {
         cloudSyncBusy = false;
         if (res && res.ok) {
-          if (window.SFX) window.SFX.done();
+          if (window.SFX) window.SFX.success();
           toast(L('Cloud backup complete ✓', 'Sauvegarde Cloud effectuée ✓'));
         } else {
           toast((res && res.error) ? res.error : L('Cloud backup failed.', 'Sauvegarde Cloud impossible.'));
@@ -5188,7 +5252,7 @@
       cloudSyncBusy = true;
       render(true);
       if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
-      window.SPARK_AI.fetchBackupAsync(curLang()).then((res) => {
+      window.SPARK_AI.fetchBackupAsync(LANG).then((res) => {
         cloudSyncBusy = false;
         if (!res || !res.ok) {
           toast((res && res.error) ? res.error : L('No Cloud backup found.', 'Aucune sauvegarde Cloud trouvée.'));
@@ -5213,7 +5277,7 @@
             save();
             closeAuthSheet();
             render(true);
-            if (window.SFX) window.SFX.done();
+            if (window.SFX) window.SFX.success();
             toast(L('Cloud backup restored ✓', 'Sauvegarde Cloud restaurée ✓'));
           }
         );
@@ -5464,6 +5528,44 @@
         saiQuery = '';
         save();
         renderSparkAI(false);
+      }, { yes: L('Clear', 'Vider') });
+    },
+    saiOpenMemory: () => {
+      if (window.SFX) window.SFX.tap();
+      openSparkMemorySheet();
+    },
+    closeSaiMemory: () => closeLayer('saiMem'),
+    saiAddMemory: () => {
+      const inp = $('#sai-mem-input');
+      const txt = inp ? inp.value.trim().slice(0, 110) : '';
+      if (txt.length < 3) {
+        toast(L('Write a short note first (3+ chars).', 'Écrivez une courte note (3 car. min.).'));
+        return;
+      }
+      if (!Array.isArray(S.sparkMemory)) S.sparkMemory = [];
+      const norm = txt.toLowerCase();
+      if (!S.sparkMemory.some((m) => m && String(m.text || '').toLowerCase() === norm)) {
+        S.sparkMemory.push({ id: 'mem-' + uid(), kind: 'note', text: txt, ts: Date.now() });
+        if (S.sparkMemory.length > 24) S.sparkMemory = S.sparkMemory.slice(-24);
+        save();
+      }
+      if (window.SFX) window.SFX.success();
+      openSparkMemorySheet();
+      if (saiOpen) renderSparkAI(false);
+    },
+    saiDelMemory: (el) => {
+      const id = el.dataset.id;
+      S.sparkMemory = (Array.isArray(S.sparkMemory) ? S.sparkMemory : []).filter((m) => m && m.id !== id);
+      save();
+      openSparkMemorySheet();
+      if (saiOpen) renderSparkAI(false);
+    },
+    saiClearMemory: () => {
+      uiConfirm(L('Clear all Spark memory notes?', 'Effacer toutes les notes mémorisées par Spark ?'), () => {
+        S.sparkMemory = [];
+        save();
+        openSparkMemorySheet();
+        if (saiOpen) renderSparkAI(false);
       }, { yes: L('Clear', 'Vider') });
     },
     saiSpeakMsg: (el) => {
