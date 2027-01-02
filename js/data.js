@@ -170,12 +170,12 @@
         { en: 'Let\'s burn some energy and level up today!', fr: 'Brûlons de l\'énergie et montons de niveau aujourd\'hui !' }
       ],
       done: [
-        { en: 'You showed up today! I\'m proud of you, {name}.', fr: 'Tu as répondu présent aujourd\'hui ! Je suis fier de toi, {name}.' },
-        { en: 'Workout done! Now hydrate and let your muscles grow.', fr: 'Séance terminée ! Hydrate-toi bien et laisse tes muscles se construire.' }
+        { en: 'You showed up today! I\'m proud of you, {name}.', fr: 'Vous avez répondu présent aujourd\'hui ! Bravo pour votre régularité, {name}.' },
+        { en: 'Workout done! Now hydrate and let your muscles grow.', fr: 'Séance terminée ! Hydratez-vous bien et laissez vos muscles récupérer.' }
       ],
       streak: [
         { en: '{streak} days in a row! Keep that fire alive!', fr: '{streak} jours d\'affilée ! Garde cette flamme allumée !' },
-        { en: 'Consistency looks great on you, {name}!', fr: 'La régularité te va super bien, {name} !' }
+        { en: 'Consistency looks great on you, {name}!', fr: 'La régularité vous va à merveille, {name} !' }
       ],
       comeback: [
         { en: 'Missed a day? No stress — today is a fresh start.', fr: 'Un jour manqué ? Pas de stress — aujourd\'hui est un nouveau départ.' }
@@ -183,36 +183,36 @@
     },
     strict: {
       ready: [
-        { en: 'No excuses, {name}. Lace up and start the timer.', fr: 'Aucune excuse, {name}. Prépare-toi et lance le chrono.' },
+        { en: 'No excuses, {name}. Lace up and start the timer.', fr: 'Pas d\'excuses, {name}. Préparez-vous et lancez le chrono.' },
         { en: 'Fat doesn\'t burn itself. Hit Start now.', fr: 'La graisse ne brûle pas toute seule. Appuie sur Start.' },
         { en: 'Discipline beats motivation every single day.', fr: 'La discipline bat la motivation tous les jours.' }
       ],
       done: [
-        { en: 'Solid work, soldier. Drink your water and recover.', fr: 'Bon boulot, soldat. Bois ton eau et récupère.' },
+        { en: 'Solid work, soldier. Drink your water and recover.', fr: 'Excellent travail, {name}. Hydratez-vous et récupérez.' },
         { en: 'Mission complete. Tomorrow we go even harder.', fr: 'Mission accomplie. Demain on pousse encore plus fort.' }
       ],
       streak: [
         { en: '{streak}-day streak. Do NOT break the chain.', fr: 'Série de {streak} jours. Ne brise PAS la chaîne.' }
       ],
       comeback: [
-        { en: 'You rested enough. Time to get back to work.', fr: 'Tu t\'es assez reposé. Retour au travail.' }
+        { en: 'You rested enough. Time to get back to work.', fr: 'Le repos est terminé. Place à l\'action.' }
       ]
     },
     funny: {
       ready: [
-        { en: 'Your future six-pack is waiting for you to tap Start.', fr: 'Tes futurs abdos attendent que tu appuies sur Start.' },
+        { en: 'Your future six-pack is waiting for you to tap Start.', fr: 'Votre prochaine progression n\'attend que votre clic sur Start.' },
         { en: 'Sweat is just fat crying, {name}. Let\'s go!', fr: 'La sueur, c\'est juste la graisse qui pleure, {name}. On y va !' },
-        { en: 'Don\'t skip leg day… I\'m watching you 👀', fr: 'Ne saute pas la séance jambes… je te surveille 👀' }
+        { en: 'Don\'t skip leg day… I\'m watching you 👀', fr: 'Ne manquez pas la séance jambes… je vous garde à l\'œil 👀' }
       ],
       done: [
-        { en: 'Boom! You officially earned your couch time today.', fr: 'Boum ! Tu as officiellement mérité ton repos aujourd\'hui.' },
-        { en: 'Look at you, turning into a machine!', fr: 'Regarde-toi, tu deviens une vraie machine !' }
+        { en: 'Boom! You officially earned your couch time today.', fr: 'Bravo ! Vous avez officiellement mérité votre repos aujourd\'hui.' },
+        { en: 'Look at you, turning into a machine!', fr: 'Quelle régularité, vous passez au niveau supérieur !' }
       ],
       streak: [
-        { en: '{streak} days straight! Are you even human?! 🔥', fr: '{streak} jours d\'affilée ! Tu es vraiment humain ?! 🔥' }
+        { en: '{streak} days straight! Are you even human?! 🔥', fr: '{streak} jours d\'affilée ! Une discipline exemplaire 🔥' }
       ],
       comeback: [
-        { en: 'I missed you! Let\'s pretend yesterday was a strategic rest.', fr: 'Tu m\'as manqué ! Disons qu\'hier était un repos stratégique.' }
+        { en: 'I missed you! Let\'s pretend yesterday was a strategic rest.', fr: 'Ravi de vous retrouver ! Disons qu\'hier était un repos stratégique.' }
       ]
     }
   };
