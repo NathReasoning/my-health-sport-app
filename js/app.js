@@ -1086,47 +1086,6 @@
       '<span class="xp-nums">' + fmtNum(rk.xp) + (rk.next ? ' / ' + fmtNum(rk.next.min) + ' XP' : ' XP · MAX') + '</span></div>' +
       '<div class="xp-bar"><i style="width:' + rk.pct + '%"></i></div></div></section>';
 
-    // Recovery Readiness Strip: simple in Guided, detailed zone/ETA telemetry in Pro
-    if (rec && window.RECOVERY) {
-      const rs = recSummary(rec);
-      const fatTop = rec.fatiguedZones[0];
-      const rSub = isPro
-        ? (fatTop
-          ? window.RECOVERY.zoneLabel(fatTop.id, LANG) + ' ' + fatTop.readiness + '% · ' + window.RECOVERY.formatEta(fatTop.etaH, LANG)
-          : (rec.recoveringZones.length
-            ? window.RECOVERY.zoneLabel(rec.recoveringZones[0].id, LANG) + ' ' + rec.recoveringZones[0].readiness + '%'
-            : L('All muscles fresh', 'Tous les muscles prêts')))
-        : (fatTop ? L('Take it easy today', 'Journée adaptée en douceur') : L('Ready to train', 'Prêt pour votre séance'));
-      html += '<button type="button" class="card rec-strip" data-action="openRecovery">' +
-        '<span class="rec-strip-ic ' + rs.cls + '">' + I.heartPulse + '</span>' +
-        '<span class="rec-strip-body"><b>' + L('Recovery', 'Récupération') + '</b><small>' + esc(rSub) + '</small></span>' +
-        '<span class="rec-pill ' + rs.cls + '">' + rec.overall + '%</span>' +
-        '<span class="rec-chev">›</span></button>';
-      const curChk = rec.checkin || '';
-      const chkBtn = (v, em, lbl) => '<button type="button" class="chk-pill' + (curChk === v ? ' on' : '') + '" data-action="setCheckin" data-v="' + v + '"><span>' + em + '</span>' + lbl + '</button>';
-      html += '<div class="checkin-bar"><span class="checkin-lbl">' + L('Today’s energy', 'Énergie du jour') + '</span>' +
-        '<div class="checkin-pills">' +
-          chkBtn('low', '😴', L('Tired', 'Fatigué')) +
-          chkBtn('ok', '🙂', L('Normal', 'Normal')) +
-          chkBtn('high', '⚡', L('Fresh', 'En forme')) +
-        '</div></div>';
-    }
-
-    if (S.program && window.PROGRAMS) {
-      const pr = window.PROGRAMS.progress(S.program, S.customPrograms);
-      if (pr) {
-        const pName = LANG === 'fr' ? pr.prog.name.fr : pr.prog.name.en;
-        const pSub = pr.finished
-          ? L('Completed! Pick a new challenge', 'Terminé ! Choisissez un nouveau défi')
-          : L('Week ' + pr.week + '/' + pr.prog.weeks + ' · Session ' + pr.completed + '/' + pr.total, 'Semaine ' + pr.week + '/' + pr.prog.weeks + ' · Séance ' + pr.completed + '/' + pr.total);
-        html += '<button class="card prog-banner" data-action="openProg" data-id="' + esc(pr.prog.id) + '">' +
-          '<span class="prog-ic">' + progIcon(pr.prog.id) + '</span>' +
-          '<div class="prog-bbody"><div class="prog-btop"><b>' + esc(pName) + '</b><small>' + pr.pct + '%</small></div>' +
-          '<p class="muted small">' + esc(pSub) + '</p>' +
-          '<div class="prog-bar"><i style="width:' + pr.pct + '%"></i></div></div></button>';
-      }
-    }
-
     const isRestDayToday = S.plan && S.plan[todayDow()] === 'rest';
     if (w) {
       const e = estimate(w);
@@ -1188,6 +1147,49 @@
       }
     } else {
       html += '<section class="card empty">No ' + S.place + ' workout yet.<br><br><button class="btn btn-accent" data-action="newWorkout">' + I.plus + 'Create one</button></section>';
+    }
+
+    // Unified Readiness Card: Recovery strip + daily energy check-in
+    if (rec && window.RECOVERY) {
+      const rs = recSummary(rec);
+      const fatTop = rec.fatiguedZones[0];
+      const rSub = isPro
+        ? (fatTop
+          ? window.RECOVERY.zoneLabel(fatTop.id, LANG) + ' ' + fatTop.readiness + '% · ' + window.RECOVERY.formatEta(fatTop.etaH, LANG)
+          : (rec.recoveringZones.length
+            ? window.RECOVERY.zoneLabel(rec.recoveringZones[0].id, LANG) + ' ' + rec.recoveringZones[0].readiness + '%'
+            : L('All muscles fresh', 'Tous les muscles prêts')))
+        : (fatTop ? L('Take it easy today', 'Journée adaptée en douceur') : L('Ready to train', 'Prêt pour votre séance'));
+      const curChk = rec.checkin || '';
+      const chkBtn = (v, em, lbl) => '<button type="button" class="chk-pill' + (curChk === v ? ' on' : '') + '" data-action="setCheckin" data-v="' + v + '"><span>' + em + '</span>' + lbl + '</button>';
+      html += '<section class="card readiness-card">' +
+        '<button type="button" class="rec-strip is-embedded" data-action="openRecovery">' +
+        '<span class="rec-strip-ic ' + rs.cls + '">' + I.heartPulse + '</span>' +
+        '<span class="rec-strip-body"><b>' + L('Recovery', 'Récupération') + '</b><small>' + esc(rSub) + '</small></span>' +
+        '<span class="rec-pill ' + rs.cls + '">' + rec.overall + '%</span>' +
+        '<span class="rec-chev">›</span></button>' +
+        '<div class="checkin-bar is-embedded"><span class="checkin-lbl">' + L('Today’s energy', 'Énergie du jour') + '</span>' +
+        '<div class="checkin-pills">' +
+          chkBtn('low', '😴', L('Tired', 'Fatigué')) +
+          chkBtn('ok', '🙂', L('Normal', 'Normal')) +
+          chkBtn('high', '⚡', L('Fresh', 'En forme')) +
+        '</div></div></section>';
+    }
+
+    if (S.program && window.PROGRAMS) {
+      const pr = window.PROGRAMS.progress(S.program, S.customPrograms);
+      if (pr) {
+        const pName = LANG === 'fr' ? pr.prog.name.fr : pr.prog.name.en;
+        const pSub = pr.finished
+          ? L('Completed! Pick a new challenge', 'Terminé ! Choisissez un nouveau défi')
+          : L('Week ' + pr.week + '/' + pr.prog.weeks + ' · Session ' + pr.completed + '/' + pr.total, 'Semaine ' + pr.week + '/' + pr.prog.weeks + ' · Séance ' + pr.completed + '/' + pr.total) +
+            (pr.isDeloadWeek ? L(' · Deload week', ' · Semaine allégée') : '');
+        html += '<button class="card prog-banner" data-action="openProg" data-id="' + esc(pr.prog.id) + '">' +
+          '<span class="prog-ic">' + progIcon(pr.prog.id) + '</span>' +
+          '<div class="prog-bbody"><div class="prog-btop"><b>' + esc(pName) + '</b><small>' + pr.pct + '%</small></div>' +
+          '<p class="muted small">' + esc(pSub) + '</p>' +
+          '<div class="prog-bar"><i style="width:' + pr.pct + '%"></i></div></div></button>';
+      }
     }
 
     // Unified Daily Habits & Hydration card (clean iOS divider rows, zero card-in-card nesting)
@@ -1959,7 +1961,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v5.9 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.0 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p></section>';
     }
 
@@ -1982,7 +1984,12 @@
     }
     v.innerHTML = VIEWS[S.tab]();
     mountFigures(v);
-    $$('.nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
+    $$('.nav button').forEach((b) => {
+      const on = b.dataset.tab === S.tab;
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
     syncSparkFab();
     if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
   }
@@ -2007,8 +2014,17 @@
     if (!l) {
       l = document.createElement('div');
       l.className = 'layer layer-' + name + (sheet ? ' sheet' : '');
+      l.setAttribute('role', 'dialog');
+      l.setAttribute('aria-modal', 'true');
+      l.setAttribute('tabindex', '-1');
+      l._opener = (document.activeElement && document.activeElement !== document.body) ? document.activeElement : null;
       $('#layers').appendChild(l);
-      requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add('open')));
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        l.classList.add('open');
+        if (!l.contains(document.activeElement)) {
+          try { l.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        }
+      }));
     }
     l.innerHTML = html;
     mountFigures(l);
@@ -2029,12 +2045,16 @@
     }
     const l = $('.layer-' + name);
     if (!l) return;
+    const opener = l._opener;
     l.classList.remove('open');
     setTimeout(() => {
       l.remove();
       if (!$('#layers').children.length) {
         document.body.style.overflow = '';
         document.body.classList.remove('has-layer');
+        if (opener && opener.isConnected && typeof opener.focus === 'function') {
+          try { opener.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        }
       }
     }, 380);
     if (!fromPop && name !== 'onb') {
@@ -6536,6 +6556,11 @@
     }
   });
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && layerStack.length) {
+      e.preventDefault();
+      if (typeof window.__mhsHandleBack === 'function') window.__mhsHandleBack();
+      return;
+    }
     if (e.target && e.target.id === 'sai-input' && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       A.saiSend();
