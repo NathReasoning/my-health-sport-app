@@ -174,7 +174,7 @@
         { en: 'Workout done! Now hydrate and let your muscles grow.', fr: 'Séance terminée ! Hydratez-vous bien et laissez vos muscles récupérer.' }
       ],
       streak: [
-        { en: '{streak} days in a row! Keep that fire alive!', fr: '{streak} jours d\'affilée ! Garde cette flamme allumée !' },
+        { en: '{streak} days in a row! Keep that fire alive!', fr: '{streak} jours d\'affilée ! Gardez cette flamme allumée !' },
         { en: 'Consistency looks great on you, {name}!', fr: 'La régularité vous va à merveille, {name} !' }
       ],
       comeback: [
@@ -184,7 +184,7 @@
     strict: {
       ready: [
         { en: 'No excuses, {name}. Lace up and start the timer.', fr: 'Pas d\'excuses, {name}. Préparez-vous et lancez le chrono.' },
-        { en: 'Fat doesn\'t burn itself. Hit Start now.', fr: 'La graisse ne brûle pas toute seule. Appuie sur Start.' },
+        { en: 'Fat doesn\'t burn itself. Hit Start now.', fr: 'La graisse ne brûle pas toute seule. Appuyez sur Start.' },
         { en: 'Discipline beats motivation every single day.', fr: 'La discipline bat la motivation tous les jours.' }
       ],
       done: [
@@ -192,7 +192,7 @@
         { en: 'Mission complete. Tomorrow we go even harder.', fr: 'Mission accomplie. Demain on pousse encore plus fort.' }
       ],
       streak: [
-        { en: '{streak}-day streak. Do NOT break the chain.', fr: 'Série de {streak} jours. Ne brise PAS la chaîne.' }
+        { en: '{streak}-day streak. Do NOT break the chain.', fr: 'Série de {streak} jours. Ne brisez PAS la chaîne.' }
       ],
       comeback: [
         { en: 'You rested enough. Time to get back to work.', fr: 'Le repos est terminé. Place à l\'action.' }
