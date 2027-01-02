@@ -3418,22 +3418,7 @@ body.fab-hidden .spark-fab {
 }
 
 .me-about { position: relative; }
-.dev-dot {
-  position: absolute;
-  left: 8px;
-  bottom: 6px;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  opacity: 0.14;
-  font-size: 18px;
-  line-height: 1;
-  transition: opacity 0.2s var(--ease);
-}
-.dev-dot:active { opacity: 0.55; }
+
 
 /* V4.6 Smart Pick 2.0 Hero Reason Row */
 .hero-tag.is-ai {
