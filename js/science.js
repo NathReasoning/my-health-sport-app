@@ -153,7 +153,7 @@
       label = { en: 'Underload', fr: 'Sous-charge' };
       tip = {
         en: 'Load is light compared to your 4-week baseline. Good for recovery or building up.',
-        fr: 'Charge faible par rapport à ta moyenne sur 4 sem. Idéal en récup ou reprise.'
+        fr: 'Charge faible par rapport à votre moyenne sur 4 sem. Idéal en récupération ou reprise.'
       };
     } else if (ratio <= 1.3) {
       zone = 'optimal';
@@ -174,7 +174,7 @@
       label = { en: 'Overload risk', fr: 'Risque surcharge' };
       tip = {
         en: 'Acute spike above 1.5× chronic baseline. Consider an easier or stretch day.',
-        fr: 'Pic aigu > 1,5× ta moyenne habituelle. Prévois une séance légère ou récup.'
+        fr: 'Pic aigu > 1,5× votre moyenne habituelle. Prévoyez une séance légère ou de récupération.'
       };
     }
 
@@ -407,7 +407,7 @@
       equation: 'TDEE = BMR × Activity Factor (1.2 – 1.9)',
       explain: {
         en: 'Multiplies your Mifflin–St Jeor BMR by an activity coefficient inferred from your trailing 4-week workout frequency (or weekly goal while calibrating).',
-        fr: 'Multiplie ton BMR Mifflin–St Jeor par un facteur d’activité estimé d’après ta fréquence sur les 4 dernières semaines (ou ton objectif au départ).'
+        fr: 'Multiplie votre BMR Mifflin–St Jeor par un facteur d’activité estimé d’après votre fréquence sur les 4 dernières semaines (ou votre objectif au départ).'
       },
       source: 'Mifflin–St Jeor (1990) · FAO/WHO PAL'
     },
@@ -425,7 +425,7 @@
       equation: 'ACWR = Load(7d) / (Load(28d) / 4)',
       explain: {
         en: 'Compares your last 7 days of sRPE training load (duration × intensity) against your 4-week rolling average. The 0.8–1.3 sweet spot balances fitness gains and injury prevention.',
-        fr: 'Compare ta charge d’entraînement sRPE des 7 derniers jours (durée × intensité) à ta moyenne sur 4 semaines. La zone 0,8–1,3 optimise les progrès en limitant le risque de blessure.'
+        fr: 'Compare votre charge d’entraînement sRPE des 7 derniers jours (durée × intensité) à votre moyenne sur 4 semaines. La zone 0,8–1,3 optimise vos progrès en limitant le risque de blessure.'
       },
       source: 'Foster sRPE · Gabbett (2016), Br J Sports Med'
     },
@@ -434,7 +434,7 @@
       equation: 'Net kcal = Gross kcal − Resting BMR(1 MET)',
       explain: {
         en: 'Gross calories include your resting baseline metabolism during the session (what gym consoles show). Net calories isolate the extra energy burned solely by the exercise.',
-        fr: 'Les kcal brutes incluent ton métabolisme de repos pendant la séance (ce qu’affichent les machines). Les kcal nettes isolent l’énergie dépensée uniquement par l’effort.'
+        fr: 'Les kcal brutes incluent votre métabolisme de repos pendant la séance (ce qu’affichent les machines). Les kcal nettes isolent l’énergie dépensée uniquement par l’effort.'
       },
       source: 'ACSM Guidelines for Exercise Testing & Prescription'
     },
