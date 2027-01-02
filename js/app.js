@@ -782,6 +782,13 @@
       '<div class="streak-chip ' + (st ? 'on' : '') + '">' + I.flame + '<b>' + st + '</b><span>' + (LANG === 'fr' ? (st <= 1 ? 'jour' : 'jours') : (st === 1 ? 'day' : 'days')) + '</span></div></div></header>';
     html += placeSwitch();
 
+    if (!S.tourSeen) {
+      html += '<div class="tour-banner">' +
+        '<button type="button" class="tour-banner-btn" data-action="openTour">' + I.compass + '<span>' + L('New here? Discover the app in 30s →', 'Nouveau ? Découvrir l’app en 30 s →') + '</span></button>' +
+        '<button type="button" class="tour-banner-x" data-action="dismissTourBanner" aria-label="' + L('Dismiss guide', 'Fermer le guide') + '">' + I.close + '</button>' +
+      '</div>';
+    }
+
     // Spark 2.0 Spotlight + slim XP telemetry
     currentSparkText = cs.text;
     html += '<section class="card coach-card"><div class="coach-top">' +
@@ -1670,9 +1677,10 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.3 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.4 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
-        '<button type="button" class="btn btn-soft wide" style="margin-top:12px" data-action="openFeedback">' + I.sparkles + L('Send feedback / Report a bug', 'Donner un avis / Signaler un bug') + '</button></section>';
+        '<button type="button" class="btn btn-soft wide" style="margin-top:12px" data-action="openTour">' + I.compass + L('Quick app guide (30s)', 'Guide express de l’app (30 s)') + '</button>' +
+        '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="openFeedback">' + I.sparkles + L('Send feedback / Report a bug', 'Donner un avis / Signaler un bug') + '</button></section>';
     }
 
     return html;
@@ -3407,7 +3415,7 @@
     const mode = S.settings.proMode ? 'Pro' : 'Guided';
     const plan = isProUser() ? 'pro' : 'free';
     const scr = (typeof window !== 'undefined' ? (window.innerWidth + '×' + window.innerHeight) : '');
-    return 'My Health Sport v6.3 · ' + env + ' · ' + LANG.toUpperCase() + ' · ' + S.place + ' · ' + mode + ' (' + plan + ') · ' + scr;
+    return 'My Health Sport v6.4 · ' + env + ' · ' + LANG.toUpperCase() + ' · ' + S.place + ' · ' + mode + ' (' + plan + ') · ' + scr;
   }
   function buildFeedbackReport() {
     const msg = ($('#fb-msg') ? $('#fb-msg').value : '').trim();
@@ -3435,6 +3443,63 @@
         '<button type="button" class="btn btn-soft" data-action="fbShare">' + I.share + L('Share', 'Partager') + '</button>' +
       '</div>' +
       '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeFeedback">' + L('Close', 'Fermer') + '</button></div>', true);
+  }
+
+  let tourStep = 0;
+  function openTour(step) {
+    const slides = [
+      {
+        ic: 'today',
+        title: L('Home ↔ Gym & Today’s Pick', 'Maison ↔ Salle & Séance du jour'),
+        desc: L('Switch between Home and Gym anytime. Your Today screen always recommends the best session for your goal and equipment.', 'Basculez entre Maison et Salle en un clic. Votre écran Aujourd’hui vous recommande automatiquement la meilleure séance pour votre objectif et votre matériel.'),
+        tip: L('Tip: tap “Swap” on the hero card to pick another session anytime.', 'Astuce : appuyez sur « Autre » sur la carte séance pour changer de proposition à tout moment.')
+      },
+      {
+        ic: 'heartPulse',
+        title: L('Smart Recovery & Daily Energy', 'Récupération & Énergie du jour'),
+        desc: L('Log how you feel each morning (Tired, Normal, Fresh). The app tracks fatigue across 6 muscle zones and adapts your workouts to prevent overtraining.', 'Indiquez votre forme chaque matin (Fatigué, Normal, En forme). L’app suit la fatigue de vos 6 zones musculaires et adapte vos séances pour éviter le surentraînement.'),
+        tip: L('Tip: tap the Recovery card to see your interactive Front/Back muscle map.', 'Astuce : touchez la carte Récupération pour afficher votre carte musculaire avant/arrière.')
+      },
+      {
+        ic: 'repeat',
+        title: L('Live Swap, Voice & Music', 'En séance : Remplacer, Voix & Musique'),
+        desc: L('During a workout, follow the animated anatomy and countdown ring. An exercise feels uncomfortable? Swap it live without breaking your session.', 'Pendant l’effort, suivez l’anatomie animée et le chrono. Un exercice ne vous convient pas ? Remplacez-le en direct sans interrompre votre séance.'),
+        tip: L('Tip: switch Anatomy ↔ Minimal visuals or add MP3/YouTube/Spotify music in 1 tap.', 'Astuce : basculez Anatomie ↔ Épuré ou lancez votre musique (MP3, YouTube, Spotify) en 1 clic.')
+      },
+      {
+        ic: 'sparkles',
+        title: L('Spark IA Coach & Memory', 'Coach Spark IA & Mémoire'),
+        desc: L('Tap Spark IA to ask for a 15-min express workout, adjust your weekly plan, or share constraints — Spark remembers them automatically.', 'Appuyez sur Spark IA pour demander une séance express de 15 min, ajuster votre planning ou lui confier une contrainte — Spark s’en souvient automatiquement.'),
+        tip: L('Tip: try saying “Remember I have a sensitive knee” or tap the Memory icon in Spark IA.', 'Astuce : essayez « Retiens que j’ai mal au genou » ou ouvrez l’icône Mémoire dans Spark IA.')
+      },
+      {
+        ic: 'shield',
+        title: L('Progress, Share Cards & Cloud', 'Progrès, Partage & Compte Cloud'),
+        desc: L('Track your weight, records, 30 badges, and share your Weekly Recap. Create an optional account in Me → Account to back up everything to the Cloud.', 'Suivez votre poids, vos records, vos 30 badges et partagez votre Bilan de la semaine. Créez un compte optionnel dans Moi → Compte pour sauvegarder dans le Cloud.'),
+        tip: L('Need help or spotted a bug? Go to Me → Other → Send feedback.', 'Une idée ou un bug ? Rendez-vous dans Moi → Autre → Donner un avis / Signaler un bug.')
+      }
+    ];
+    tourStep = clamp(typeof step === 'number' ? step : 0, 0, slides.length - 1);
+    const sl = slides[tourStep];
+    const isFirst = tourStep === 0;
+    const isLast = tourStep === slides.length - 1;
+    const dotsHtml = '<div class="tour-dots">' + slides.map((_, i) => '<i class="' + (i === tourStep ? 'on' : '') + '"></i>').join('') + '</div>';
+    openLayer('tour', '<div class="panel"><div class="grabber"></div>' +
+      '<div class="tour-top"><span class="eyebrow">' + L('Quick guide', 'Guide express') + ' · ' + (tourStep + 1) + '/' + slides.length + '</span>' +
+      '<button type="button" class="tour-skip" data-action="closeTour">' + L('Skip', 'Passer') + '</button></div>' +
+      '<div class="tour-ic-wrap">' + (I[sl.ic] || I.sparkles) + '</div>' +
+      '<h2 class="tour-title">' + esc(sl.title) + '</h2>' +
+      '<p class="tour-desc">' + esc(sl.desc) + '</p>' +
+      '<div class="tour-tip">' + esc(sl.tip) + '</div>' +
+      dotsHtml +
+      '<div class="row2">' +
+        (isFirst
+          ? '<button type="button" class="btn btn-soft" data-action="closeTour">' + L('Later', 'Plus tard') + '</button>'
+          : '<button type="button" class="btn btn-soft" data-action="tourPrev">' + L('Back', 'Précédent') + '</button>') +
+        (isLast
+          ? '<button type="button" class="btn btn-accent" data-action="closeTour">' + L('Let’s go!', 'C’est parti !') + '</button>'
+          : '<button type="button" class="btn btn-accent" data-action="tourNext">' + L('Next', 'Suivant') + '</button>') +
+      '</div></div>', true);
   }
 
   function renderShareCanvas(canvas, entry) {
@@ -5457,6 +5522,23 @@
     closePrivacy: () => closeLayer('privacy'),
     openFeedback: () => { if (window.SFX) window.SFX.tap(); openFeedback(); },
     closeFeedback: () => closeLayer('feedback'),
+    openTour: () => {
+      if (window.SFX) window.SFX.tap();
+      if (!S.tourSeen) { S.tourSeen = true; save(); if (S.tab === 'today') render(true); }
+      openTour(0);
+    },
+    dismissTourBanner: () => {
+      if (window.SFX) window.SFX.tap();
+      S.tourSeen = true;
+      save();
+      render(true);
+    },
+    tourNext: () => { if (window.SFX) window.SFX.tap(); openTour(tourStep + 1); },
+    tourPrev: () => { if (window.SFX) window.SFX.tap(); openTour(tourStep - 1); },
+    closeTour: () => {
+      if (!S.tourSeen) { S.tourSeen = true; save(); if (S.tab === 'today') render(true); }
+      closeLayer('tour');
+    },
     fbKind: (el) => {
       fbKind = el.dataset.v || 'bug';
       $$('.layer-feedback .fb-pill').forEach((b) => b.classList.toggle('on', b.dataset.v === fbKind));
@@ -6201,6 +6283,7 @@
       else if (e.target.classList.contains('layer-share')) closeLayer('share');
       else if (e.target.classList.contains('layer-privacy')) closeLayer('privacy');
       else if (e.target.classList.contains('layer-feedback')) closeLayer('feedback');
+      else if (e.target.classList.contains('layer-tour')) closeLayer('tour');
       else if (e.target.classList.contains('layer-confirm')) { confirmCb = null; closeLayer('confirm'); }
     }
   });
