@@ -281,6 +281,7 @@
   function maybeFetchGeminiPick(ranked, rec, forceSwap, excludeIds) {
     if (!isProUser()) return;
     if (!ranked || ranked.length < 2) return;
+    if (typeof syncSparkAICloud === 'function') syncSparkAICloud();
     if (!window.SPARK_AI || typeof window.SPARK_AI.pickTodayAsync !== 'function' || !window.SPARK_AI.isCloudReady()) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     const ctx = smartPickContext(rec);
@@ -723,6 +724,7 @@
     if (!clean) return;
     cancelSpeech();
     const mySeq = speechSeq;
+    if (typeof syncSparkAICloud === 'function') syncSparkAICloud();
     const useAI = isProUser()
       && S.settings.voiceMode !== 'device'
       && window.SPARK_AI
@@ -1542,6 +1544,7 @@
   }
 
   function voicePicker() {
+    if (typeof syncSparkAICloud === 'function') syncSparkAICloud();
     const aiOn = isProUser() && S.settings.voiceMode !== 'device';
     const cloudReady = !!(window.SPARK_AI && window.SPARK_AI.isCloudReady());
     let head = '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Voice engine', 'Moteur vocal') + '</b>' +
@@ -1800,7 +1803,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.2 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.3 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
