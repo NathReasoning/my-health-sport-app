@@ -46,6 +46,7 @@
       sparkMemory: [],
       planTier: 'free',
       aiTrialUsed: 0,
+      tourSeen: false,
       v3PresetsAdded: true,
       v58PresetsAdded: true
     };
