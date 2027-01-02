@@ -131,6 +131,70 @@
         return null;
       }
     },
+    hasNotif() {
+      return !!(isNative && plugins.LocalNotifications && typeof plugins.LocalNotifications.schedule === 'function');
+    },
+    async requestNotifPermission() {
+      if (!isNative || !plugins.LocalNotifications) return 'unsupported';
+      try {
+        const cur = await plugins.LocalNotifications.checkPermissions();
+        if (cur && cur.display === 'granted') return 'granted';
+        const res = await plugins.LocalNotifications.requestPermissions();
+        return (res && res.display === 'granted') ? 'granted' : 'denied';
+      } catch (e) {
+        return 'denied';
+      }
+    },
+    async scheduleDailyReminder(timeStr, title, body) {
+      if (!isNative || !plugins.LocalNotifications || !timeStr) return false;
+      const parts = String(timeStr).split(':');
+      const hour = parseInt(parts[0], 10);
+      const minute = parseInt(parts[1], 10);
+      if (!Number.isFinite(hour) || !Number.isFinite(minute)) return false;
+      try {
+        const perm = await plugins.LocalNotifications.checkPermissions();
+        if (!perm || perm.display !== 'granted') return false;
+        await plugins.LocalNotifications.cancel({ notifications: [{ id: 1001 }] }).catch(() => {});
+        await plugins.LocalNotifications.schedule({
+          notifications: [{
+            id: 1001,
+            title: String(title || 'My Health Sport'),
+            body: String(body || 'Time to train!'),
+            schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true },
+          }],
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    async cancelReminder() {
+      if (!isNative || !plugins.LocalNotifications) return false;
+      try {
+        await plugins.LocalNotifications.cancel({ notifications: [{ id: 1001 }] });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    async testNotification(title, body) {
+      if (!isNative || !plugins.LocalNotifications) return false;
+      try {
+        const p = await this.requestNotifPermission();
+        if (p !== 'granted') return false;
+        await plugins.LocalNotifications.schedule({
+          notifications: [{
+            id: 1002,
+            title: String(title || 'My Health Sport'),
+            body: String(body || 'Spark is ready!'),
+            schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
+          }],
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
   };
 
   if (document.readyState === 'loading') {
