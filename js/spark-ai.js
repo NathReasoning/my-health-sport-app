@@ -1083,6 +1083,50 @@
     }
   }
 
+  async function submitFeedbackAsync(entry, lang) {
+    var lg = lang === 'fr' ? 'fr' : 'en';
+    var msg = String((entry && entry.message) || '').trim().slice(0, 1200);
+    if (!msg) {
+      return { ok: false, reason: 'empty', error: lg === 'fr' ? 'Écrivez un message avant d’envoyer.' : 'Please write a message before sending.' };
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, reason: 'offline', error: lg === 'fr' ? 'Hors-ligne — rapport copié à la place.' : 'Offline — report copied instead.' };
+    }
+    var base = supabaseBaseUrl();
+    if (!base || !apiToken) {
+      return { ok: false, reason: 'config', error: lg === 'fr' ? 'Envoi indisponible pour le moment.' : 'Sending unavailable right now.' };
+    }
+    try {
+      var tok = await ensureAnonAuth();
+      var acc = getAccount();
+      var uid = getAnonUserId() || null;
+      var kind = (entry && (entry.kind === 'idea' || entry.kind === 'review')) ? entry.kind : 'bug';
+      var headers = {
+        'Content-Type': 'application/json',
+        apikey: apiToken,
+        Prefer: 'return=minimal'
+      };
+      if (tok) headers.Authorization = 'Bearer ' + tok;
+      var res = await fetch(base + '/rest/v1/user_feedback', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          user_id: uid,
+          email: acc.signedIn ? acc.email : null,
+          kind: kind,
+          message: msg,
+          diag: String((entry && entry.diag) || '').slice(0, 300)
+        })
+      });
+      if (!res.ok) {
+        return { ok: false, reason: 'http', status: res.status, error: lg === 'fr' ? 'Envoi impossible (' + res.status + ').' : 'Send failed (' + res.status + ').' };
+      }
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: 'offline', error: lg === 'fr' ? 'Erreur réseau — réessayez.' : 'Network error — please try again.' };
+    }
+  }
+
   async function ensureAnonAuth() {
     if (!apiToken || !isCloudReady()) return '';
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return '';
@@ -1359,7 +1403,7 @@
         } catch (pe) { /* ignore */ }
         if (res.status === 429 || /"code"\s*:\s*429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(rawTxt)) {
           ttsCooldownUntil = Date.now() + 30000;
-          lastTtsError = lg === 'fr' ? 'Voix Studio IA occupée (réessaie dans 30 s)' : 'Studio IA voice busy (retry in 30s)';
+          lastTtsError = lg === 'fr' ? 'Voix Studio IA occupée (réessayez dans 30 s)' : 'Studio IA voice busy (retry in 30s)';
           return null;
         }
         if (rawTxt) {
@@ -1473,6 +1517,7 @@
     uploadBackupAsync: uploadBackupAsync,
     fetchBackupAsync: fetchBackupAsync,
     fetchUserPlanAsync: fetchUserPlanAsync,
+    submitFeedbackAsync: submitFeedbackAsync,
     localizedPresets: localizedPresets,
     contextualChips: contextualChips,
     matchPrompts: matchPrompts,
