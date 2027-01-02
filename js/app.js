@@ -910,6 +910,56 @@
     if (window.SFX) window.SFX.tap();
   }
 
+  // V5.3 Optional Email Account Bottom Sheet (zero forced login; local mode always works)
+  let authMode = 'signup';
+  let authBusy = false;
+
+  function closeAuthSheet() {
+    closeLayer('auth');
+  }
+
+  function openAuthSheet(mode, errMsg, okMsg) {
+    if (mode === 'signin' || mode === 'signup') authMode = mode;
+    const isUp = authMode === 'signup';
+    const acc = (window.SPARK_AI && typeof window.SPARK_AI.getAccount === 'function')
+      ? window.SPARK_AI.getAccount()
+      : { signedIn: false, email: '' };
+
+    if (acc.signedIn) {
+      openLayer('auth',
+        '<div class="panel auth-sheet-card"><div class="grabber"></div>' +
+          '<p class="eyebrow">' + L('Account', 'Compte') + '</p>' +
+          '<h3 class="pro-sheet-title">' + L('Connected ✓', 'Connecté ✓') + '</h3>' +
+          '<p class="muted small" style="margin:6px 0 14px">' + esc(acc.email) + '</p>' +
+          '<div class="auth-status-box">' + I.shield + '<span>' + L('Your account is linked for Cloud sync & Pro access.', 'Ton compte est lié pour la sauvegarde Cloud et ton accès Pro.') + '</span></div>' +
+          '<button type="button" class="btn btn-danger wide" style="margin-top:14px" data-action="authSignOut">' + L('Sign out', 'Se déconnecter') + '</button>' +
+          '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeAuthSheet">' + L('Close', 'Fermer') + '</button>' +
+        '</div>', true);
+      return;
+    }
+
+    openLayer('auth',
+      '<div class="panel auth-sheet-card"><div class="grabber"></div>' +
+        '<p class="eyebrow">' + L('Optional account', 'Compte optionnel') + '</p>' +
+        '<h3 class="pro-sheet-title">' + (isUp ? L('Create your account', 'Créer ton compte') : L('Welcome back', 'Content de te revoir')) + '</h3>' +
+        '<p class="muted small" style="margin:6px 0 12px">' + L('Save your progress across devices and keep your Pro access anywhere. Local mode stays free.', 'Sauvegarde tes progrès sur tous tes appareils et retrouve ton accès Pro partout. Le mode local reste gratuit.') + '</p>' +
+        '<div class="seg small ' + (!isUp ? 'is-right' : '') + '" style="margin-bottom:12px">' +
+          '<button type="button" class="' + (isUp ? 'on' : '') + '" data-action="authTab" data-v="signup">' + L('Sign up', 'Inscription') + '</button>' +
+          '<button type="button" class="' + (!isUp ? 'on' : '') + '" data-action="authTab" data-v="signin">' + L('Sign in', 'Connexion') + '</button>' +
+          '<i class="seg-thumb"></i>' +
+        '</div>' +
+        '<label class="field"><span>Email</span><input class="input" id="auth-email" type="email" autocomplete="email" inputmode="email" placeholder="alex@email.com"></label>' +
+        '<label class="field"><span>' + L('Password', 'Mot de passe') + '</span><input class="input" id="auth-pass" type="password" autocomplete="' + (isUp ? 'new-password' : 'current-password') + '" placeholder="••••••••"></label>' +
+        (errMsg ? '<p class="auth-msg is-err">' + esc(errMsg) + '</p>' : '') +
+        (okMsg ? '<p class="auth-msg is-ok">' + esc(okMsg) + '</p>' : '') +
+        '<button type="button" class="btn btn-accent wide" style="margin-top:8px" data-action="authSubmit"' + (authBusy ? ' disabled' : '') + '>' +
+          (authBusy ? L('Please wait…', 'Connexion…') : (isUp ? L('Create account', 'Créer mon compte') : L('Sign in', 'Se connecter'))) +
+        '</button>' +
+        '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeAuthSheet">' + L('Continue locally (no account)', 'Continuer en local (sans compte)') + '</button>' +
+      '</div>', true);
+    if (window.SFX) window.SFX.tap();
+  }
+
   async function sha256Hex(str) {
     const s = 'mhs.dev.v1:' + String(str || '');
     if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
@@ -1747,6 +1797,19 @@
           '<div><span class="eyebrow">' + L('Freezes', 'Gels') + '</span><b>' + I.snowflake + (S.freezes || 0) + '</b></div>' +
         '</div>' +
         '<button class="btn btn-soft wide" data-action="goProgress">' + L('Open full Progress →', 'Voir tous mes Progrès →') + '</button></section>';
+
+      // Optional Cloud Account card (V5.3)
+      const accInfo = (window.SPARK_AI && typeof window.SPARK_AI.getAccount === 'function')
+        ? window.SPARK_AI.getAccount()
+        : { signedIn: false, email: '' };
+      html += '<h2 class="section-title">' + L('Account', 'Compte') + '</h2>' +
+        '<section class="card settings-card pad auth-profile-card">' +
+        (accInfo.signedIn
+          ? '<div class="auth-profile-row"><div><b>' + esc(accInfo.email) + '</b><p class="muted small" style="margin:2px 0 0">' + L('Signed in · Sync ready', 'Connecté · Synchro prête') + '</p></div>' +
+            '<button type="button" class="btn btn-soft btn-sm" data-action="openAuthSheet">' + L('Manage', 'Gérer') + '</button></div>'
+          : '<p class="muted small" style="margin:0 0 10px">' + L('Using local mode. Create an optional account to save progress across devices.', 'Tu es en mode local. Crée un compte optionnel pour sauvegarder tes progrès sur tous tes appareils.') + '</p>' +
+            '<button type="button" class="btn btn-soft wide" data-action="openAuthSheet">' + I.shield + L('Sign up / Sign in', 'Créer un compte / Se connecter') + '</button>') +
+        '</section>';
     } else if (meTab === 'settings') {
       const isPro = !!s.proMode;
       const isAnat = s.figStyle !== 'classic';
@@ -1857,7 +1920,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.2 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.3 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -4748,7 +4811,8 @@
         '<div class="row2" style="margin-top:8px">' +
           '<button type="button" class="btn btn-soft" data-action="onbBack">' + L('Back', 'Retour') + '</button>' +
           '<button type="button" class="btn btn-soft" data-action="finishOnb" data-activate="0">' + L('Explore freely', 'Explorer librement') + '</button>' +
-        '</div>';
+        '</div>' +
+        '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="openAuthSheet">' + I.shield + L('Optional: create an account for Cloud backup', 'Optionnel : créer un compte pour le Cloud') + '</button>';
     }
 
     openLayer('onb', '<div class="layer-inner">' + body + '</div>');
@@ -5071,6 +5135,55 @@
       toast(S.settings.proMode ? L('Pro Control enabled 🎛️', 'Mode Contrôle Pro activé 🎛️') : L('Guided mode enabled 🧭', 'Mode Guidé activé 🧭'));
     },
     closeProSheet: () => closeProSheet(),
+    openAuthSheet: () => openAuthSheet(),
+    closeAuthSheet: () => closeAuthSheet(),
+    authTab: (el) => {
+      if (window.SFX) window.SFX.tap();
+      openAuthSheet(el.dataset.v === 'signin' ? 'signin' : 'signup');
+    },
+    authSubmit: () => {
+      if (authBusy || !window.SPARK_AI) return;
+      const email = ($('#auth-email') ? $('#auth-email').value : '').trim();
+      const pass = $('#auth-pass') ? $('#auth-pass').value : '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        openAuthSheet(authMode, L('Please enter a valid email address.', 'Entre une adresse email valide.'));
+        return;
+      }
+      if (!pass || pass.length < 6) {
+        openAuthSheet(authMode, L('Password must be at least 6 characters.', 'Le mot de passe doit contenir au moins 6 caractères.'));
+        return;
+      }
+      if (typeof syncSparkAICloud === 'function') syncSparkAICloud();
+      authBusy = true;
+      openAuthSheet(authMode);
+      const fn = authMode === 'signup' ? window.SPARK_AI.signUpEmail : window.SPARK_AI.signInEmail;
+      fn(email, pass, LANG).then((res) => {
+        authBusy = false;
+        if (!res || !res.ok) {
+          openAuthSheet(authMode, (res && res.error) || L('Unable to connect right now.', 'Connexion impossible pour le moment.'));
+          return;
+        }
+        if (res.needsConfirm) {
+          openAuthSheet('signin', '', L('Check your inbox to confirm your email, then sign in.', 'Vérifie tes emails pour confirmer ton compte, puis connecte-toi.'));
+          return;
+        }
+        closeAuthSheet();
+        render(true);
+        if (window.SFX) window.SFX.success();
+        toast(L('Account connected ✓', 'Compte connecté ✓'));
+      }).catch(() => {
+        authBusy = false;
+        openAuthSheet(authMode, L('Network error. Try again.', 'Erreur réseau. Réessaie.'));
+      });
+    },
+    authSignOut: () => {
+      if (!window.SPARK_AI || typeof window.SPARK_AI.signOutAccount !== 'function') return;
+      window.SPARK_AI.signOutAccount().then(() => {
+        closeAuthSheet();
+        render(true);
+        toast(L('Signed out — local mode active', 'Déconnecté — mode local actif'));
+      });
+    },
     proComingSoon: () => {
       if (window.SFX) window.SFX.tap();
       toast(L('Google Play Billing coming soon at launch ✨', 'Paiement Google Play activé à la sortie ✨'));
