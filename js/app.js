@@ -1670,7 +1670,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.2 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.2.1 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="btn btn-soft wide" style="margin-top:12px" data-action="openFeedback">' + I.sparkles + L('Send feedback / Report a bug', 'Donner un avis / Signaler un bug') + '</button></section>';
     }
@@ -3406,7 +3406,7 @@
     const mode = S.settings.proMode ? 'Pro' : 'Guided';
     const plan = isProUser() ? 'pro' : 'free';
     const scr = (typeof window !== 'undefined' ? (window.innerWidth + '×' + window.innerHeight) : '');
-    return 'My Health Sport v6.2 · ' + env + ' · ' + LANG.toUpperCase() + ' · ' + S.place + ' · ' + mode + ' (' + plan + ') · ' + scr;
+    return 'My Health Sport v6.2.1 · ' + env + ' · ' + LANG.toUpperCase() + ' · ' + S.place + ' · ' + mode + ' (' + plan + ') · ' + scr;
   }
   function buildFeedbackReport() {
     const msg = ($('#fb-msg') ? $('#fb-msg').value : '').trim();
