@@ -4,6 +4,7 @@
   "private": true,
   "description": "My Health Sport — Offline-first fitness PWA & Android Capacitor app",
   "scripts": {
+    "lint": "node scripts/lint.mjs",
     "test": "node tests/suite.mjs",
     "sync:web": "node scripts/sync-web.mjs",
     "cap:sync": "npm run sync:web && npx cap sync android",
