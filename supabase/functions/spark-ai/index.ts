@@ -30,21 +30,25 @@ const PRO_LIMITS: Record<string, number> = {
   tts: Number(Deno.env.get("SPARK_PRO_TTS_LIMIT") || "120"),
   pick: Number(Deno.env.get("SPARK_PRO_PICK_LIMIT") || "3"),
 };
-const BURST_MAX = Number(Deno.env.get("SPARK_BURST_PER_MIN") || "6");
+const BURST_LIMITS: Record<string, number> = {
+  chat: Number(Deno.env.get("SPARK_BURST_CHAT_PER_MIN") || "12"),
+  pick: Number(Deno.env.get("SPARK_BURST_PICK_PER_MIN") || "6"),
+  tts: Number(Deno.env.get("SPARK_BURST_TTS_PER_MIN") || "45"),
+};
 const ENFORCE_AUTH = Deno.env.get("SPARK_ENFORCE_AUTH") === "true";
 
-// Lightweight per-isolate sliding-window burst limiter (stops rapid-fire scripts)
+// Lightweight per-isolate sliding-window burst limiter (per kind so workout TTS never triggers chat limits)
 const burstHits = new Map<string, number[]>();
-function allowBurst(key: string): boolean {
+function allowBurst(key: string, maxPerMin: number): boolean {
   const now = Date.now();
   const arr = (burstHits.get(key) || []).filter((t) => now - t < 60_000);
-  if (arr.length >= BURST_MAX) {
+  if (arr.length >= maxPerMin) {
     burstHits.set(key, arr);
     return false;
   }
   arr.push(now);
   burstHits.set(key, arr);
-  if (burstHits.size > 500) {
+  if (burstHits.size > 600) {
     const first = burstHits.keys().next().value;
     if (first !== undefined) burstHits.delete(first);
   }
@@ -58,8 +62,8 @@ async function checkQuota(
 ): Promise<{ ok: true; trialRemaining?: number } | { ok: false; res: Response }> {
   const clientIp = (req.headers.get("x-forwarded-for") || "anon").split(",")[0].trim();
   const authHeader = req.headers.get("Authorization") || "";
-  const burstKey = authHeader ? authHeader.slice(-18) : clientIp;
-  if (!allowBurst(burstKey)) {
+  const burstKey = `${kind}:${authHeader ? authHeader.slice(-18) : clientIp}`;
+  if (!allowBurst(burstKey, BURST_LIMITS[kind] || 12)) {
     return {
       ok: false,
       res: new Response(
