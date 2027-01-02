@@ -725,7 +725,8 @@
     cancelSpeech();
     const mySeq = speechSeq;
     if (typeof syncSparkAICloud === 'function') syncSparkAICloud();
-    const useAI = isProUser()
+    const useAI = !!force
+      && isProUser()
       && S.settings.voiceMode !== 'device'
       && window.SPARK_AI
       && typeof window.SPARK_AI.synthesizeAsync === 'function'
@@ -1597,7 +1598,7 @@
     let head = '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Voice engine', 'Moteur vocal') + '</b>' +
       '<span>' + (aiOn
         ? (cloudReady
-            ? L('Studio IA active (Gemini neural voice). Adapts to Spark personality, with automatic offline fallback.', 'Studio IA actif (voix neurale Gemini). S’adapte à la personnalité de Spark, avec repli hors-ligne automatique.')
+            ? L('Studio IA (Gemini) for Spark IA, demos & coach tests; instant offline voice for live workout timers.', 'Studio IA (Gemini) pour Spark IA, démos et tests ; voix instantanée hors-ligne pendant les chronos de séance.')
             : L('Studio IA selected — connects automatically when Cloud is active (falls back to device voice offline).', 'Studio IA sélectionné — s’active dès que le Cloud est connecté (repli automatique sur la voix système hors-ligne).'))
         : L('Device voice active (100% offline, instant, zero data usage).', 'Voix système active (100 % hors-ligne, instantanée, sans données).')) + '</span></div>' +
       '<div class="seg small ' + (!aiOn ? 'is-right' : '') + '">' +
@@ -1850,7 +1851,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.5 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.6 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -2269,7 +2270,6 @@
     const st = curStep();
     if (st.kind === 'ready') {
       PL.total = PL.remaining = 10;
-      prefetchWorkoutSpeech(PL.steps);
       say('ready', { name: EX[PL.steps[0].it.ex].name });
     } else if (st.kind === 'work') {
       if (st.it.type === 'time') { PL.total = PL.remaining = st.it.value; } else { PL.total = PL.remaining = null; }
