@@ -1,5 +1,5 @@
 /* My Health Sport — service worker (offline support) */
-const CACHE = 'mhs-v4.8.5';
+const CACHE = 'mhs-v4.8.6';
 const ASSETS = [
   './',
   './index.html',
