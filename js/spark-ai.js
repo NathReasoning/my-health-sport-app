@@ -1069,9 +1069,12 @@
       if (!Array.isArray(rows) || !rows.length || !rows[0]) {
         return { ok: true, plan: 'free', trialUsed: 0, empty: true };
       }
+      var rawPlan = rows[0].plan === 'dev' ? 'dev' : (rows[0].plan === 'pro' ? 'pro' : 'free');
       return {
         ok: true,
-        plan: rows[0].plan === 'pro' ? 'pro' : 'free',
+        plan: (rawPlan === 'pro' || rawPlan === 'dev') ? 'pro' : 'free',
+        rawPlan: rawPlan,
+        unlimited: rawPlan === 'dev',
         trialUsed: Math.max(0, parseInt(rows[0].trial_used, 10) || 0)
       };
     } catch (e) {
