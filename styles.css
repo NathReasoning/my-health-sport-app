@@ -3421,4 +3421,64 @@ body.fab-hidden .spark-fab {
 }
 .dev-dot:active { opacity: 0.55; }
 
+/* V4.6 Smart Pick 2.0 Hero Reason Row */
+.hero-tag.is-ai {
+  background: linear-gradient(135deg, rgba(255, 114, 71, 0.24), rgba(245, 158, 11, 0.18));
+  border-color: rgba(255, 138, 91, 0.45);
+  color: #ffe2d5;
+}
+.hero-reason-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: -2px 0 14px;
+}
+.hero-reason {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.hero-ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: rgba(255, 94, 58, 0.16);
+  color: var(--accent-2);
+  border: 1px solid rgba(255, 94, 58, 0.34);
+  white-space: nowrap;
+}
+.hero-ai-badge svg { width: 11px; height: 11px; }
+.hero-swap-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), background 0.15s var(--ease);
+}
+.hero-swap-btn svg { width: 13px; height: 13px; color: var(--accent-2); }
+.hero-swap-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.09); }
+
+
 
