@@ -71,7 +71,7 @@
   add('shadow-box', {
     name: 'Shadow Boxing', place: 'both', group: 'cardio', muscles: 'Shoulders · Core · Cardio', type: 'time', value: 40, anim: 'boxing', met: 6,
     cues: ['Stay light on your feet, hands up.', 'Jab, cross: rotate your hips with every punch.', 'Breathe out sharply on each punch.'],
-    fr: { name: 'Boxe dans le vide', muscles: 'Épaules · Gainage · Cardio', cues: ['Reste léger sur tes appuis, garde haute.', 'Direct, croisé : tourne les hanches à chaque coup.', 'Expire fort à chaque coup.'] }
+    fr: { name: 'Boxe dans le vide', muscles: 'Épaules · Gainage · Cardio', cues: ['Restez léger sur vos appuis, garde haute.', 'Direct, croisé : tournez les hanches à chaque coup.', 'Expirez fort à chaque coup.'] }
   });
   add('sumo-squat', {
     name: 'Sumo Squats', place: 'both', group: 'legs', muscles: 'Legs · Glutes', type: 'reps', value: 15, anim: 'sumo', met: 5,
@@ -81,7 +81,7 @@
   add('calf-raise', {
     name: 'Calf Raises', place: 'both', group: 'legs', muscles: 'Calves', type: 'reps', value: 20, anim: 'calf', met: 3,
     cues: ['Stand tall, feet hip-width apart.', 'Rise up on your toes as high as you can.', 'Lower slowly.'],
-    fr: { name: 'Montées sur pointes', muscles: 'Mollets', cues: ['Tiens-toi droit, pieds largeur de hanches.', 'Monte sur la pointe des pieds le plus haut possible.', 'Redescends lentement.'] }
+    fr: { name: 'Montées sur pointes', muscles: 'Mollets', cues: ['Tenez-vous droit, pieds largeur de hanches.', 'Montez sur la pointe des pieds le plus haut possible.', 'Redescendez lentement.'] }
   });
   add('wall-sit', {
     name: 'Wall Sit', place: 'both', group: 'legs', muscles: 'Legs · Glutes', type: 'time', value: 40, anim: 'wallsit', met: 4,
@@ -118,12 +118,12 @@
   add('torso-twist', {
     name: 'Torso Twists', place: 'both', group: 'mobility', muscles: 'Core · Spine', type: 'time', value: 30, anim: 'twist', met: 2.5,
     cues: ['Feet planted, arms out.', 'Rotate your upper body side to side.', 'Keep your hips facing forward.'],
-    fr: { name: 'Rotations du buste', muscles: 'Gainage · Colonne', cues: ['Pieds ancrés, bras écartés.', 'Tourne le haut du corps d’un côté à l’autre.', 'Garde les hanches face à toi.'] }
+    fr: { name: 'Rotations du buste', muscles: 'Gainage · Colonne', cues: ['Pieds ancrés, bras écartés.', 'Tournez le haut du corps d’un côté à l’autre.', 'Gardez les hanches face à vous.'] }
   });
   add('leg-swings', {
     name: 'Leg Swings', place: 'both', group: 'mobility', muscles: 'Hips · Hamstrings', type: 'time', value: 30, anim: 'legswing', met: 2.5,
     cues: ['Hold onto something if you need balance.', 'Swing one leg forward and back.', 'Keep it loose, then switch legs.'],
-    fr: { name: 'Balancés de jambe', muscles: 'Hanches · Ischios', cues: ['Tiens-toi à un support si besoin.', 'Balance une jambe d’avant en arrière.', 'Reste relâché, puis change de jambe.'] }
+    fr: { name: 'Balancés de jambe', muscles: 'Hanches · Ischios', cues: ['Tenez-vous à un support si besoin.', 'Balancez une jambe d’avant en arrière.', 'Restez relâché, puis changez de jambe.'] }
   });
   add('quad-stretch', {
     name: 'Quad Stretch', place: 'both', group: 'mobility', muscles: 'Quads', type: 'time', value: 30, anim: 'quadstretch', met: 2,
@@ -133,12 +133,12 @@
   add('hamstring-stretch', {
     name: 'Hamstring Stretch', place: 'both', group: 'mobility', muscles: 'Hamstrings · Lower back', type: 'time', value: 30, anim: 'hamstretch', met: 2,
     cues: ['Fold forward from your hips.', 'Legs almost straight, let your arms hang.', 'Relax your neck and breathe out.'],
-    fr: { name: 'Étirement des ischios', muscles: 'Ischios · Bas du dos', cues: ['Penche-toi en avant depuis les hanches.', 'Jambes presque tendues, laisse pendre les bras.', 'Relâche la nuque et expire.'] }
+    fr: { name: 'Étirement des ischios', muscles: 'Ischios · Bas du dos', cues: ['Penchez-vous en avant depuis les hanches.', 'Jambes presque tendues, laissez pendre les bras.', 'Relâchez la nuque et expirez.'] }
   });
   add('calf-stretch', {
     name: 'Calf Stretch', place: 'both', group: 'mobility', muscles: 'Calves', type: 'time', value: 30, anim: 'calfstretch', met: 2,
     cues: ['Hands on a wall, one leg back.', 'Keep the back heel on the floor.', 'Lean forward gently, switch legs halfway.'],
-    fr: { name: 'Étirement des mollets', muscles: 'Mollets', cues: ['Mains sur un mur, une jambe en arrière.', 'Garde le talon arrière au sol.', 'Penche-toi doucement, change de jambe à mi-parcours.'] }
+    fr: { name: 'Étirement des mollets', muscles: 'Mollets', cues: ['Mains sur un mur, une jambe en arrière.', 'Gardez le talon arrière au sol.', 'Penchez-vous doucement, changez de jambe à mi-parcours.'] }
   });
   add('cobra', {
     name: 'Cobra Stretch', place: 'both', group: 'mobility', muscles: 'Abs · Lower back', type: 'time', value: 30, anim: 'cobra', met: 2,
