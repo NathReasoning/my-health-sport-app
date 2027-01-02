@@ -38,135 +38,24 @@
   }
 
   /* ================= state ================= */
-  const KEY = 'mhs.v1';
-  function defaults() {
-    return {
-      onboarded: false,
-      tab: 'today',
-      place: 'home',
-      profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', equipment: 'bodyweight', waterGoal: 8, waterGoalAuto: true },
-      settings: { voice: true, voiceMode: 'ai', lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 45, restAuto: true, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '', devHash: '', autoCloudBackup: true },
-      workouts: clone(PRESETS),
-      history: [],
-      weights: [],
-      xp: 0,
-      freezes: 1,
-      frozenDays: [],
-      water: {},
-      quests: {},
-      measurements: [],
-      plan: {},
-      prs: {},
-      program: null,
-      customPrograms: [],
-      customExercises: [],
-      lastPerf: {},
-      soreness: {},
-      checkins: {},
-      challenges: {},
-      sparkChat: [],
-      sparkMemory: [],
-      planTier: 'free',
-      aiTrialUsed: 0,
-      v3PresetsAdded: true,
-      v58PresetsAdded: true
-    };
-  }
-  function load() {
-    const d = defaults();
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && typeof s === 'object') {
-        const out = Object.assign(d, s, {
-          profile: Object.assign(d.profile, s.profile || {}),
-          settings: Object.assign(d.settings, s.settings || {}),
-          water: s.water || {},
-          quests: s.quests || {},
-          frozenDays: Array.isArray(s.frozenDays) ? s.frozenDays : [],
-          measurements: Array.isArray(s.measurements) ? s.measurements : [],
-          plan: s.plan && typeof s.plan === 'object' ? s.plan : {},
-          prs: s.prs && typeof s.prs === 'object' ? s.prs : {},
-          program: s.program && typeof s.program === 'object' ? s.program : null,
-          customPrograms: Array.isArray(s.customPrograms) ? s.customPrograms : [],
-          customExercises: Array.isArray(s.customExercises) ? s.customExercises : [],
-          lastPerf: s.lastPerf && typeof s.lastPerf === 'object' ? s.lastPerf : {},
-          soreness: s.soreness && typeof s.soreness === 'object' ? s.soreness : {},
-          checkins: s.checkins && typeof s.checkins === 'object' ? s.checkins : {},
-          challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {},
-          sparkChat: Array.isArray(s.sparkChat) ? s.sparkChat.slice(-40) : [],
-          sparkMemory: Array.isArray(s.sparkMemory) ? s.sparkMemory.slice(-24) : [],
-          planTier: s.planTier === 'pro' ? 'pro' : 'free',
-          aiTrialUsed: clamp(parseInt(s.aiTrialUsed, 10) || 0, 0, 999)
-        });
-        out.profile.waterGoal = clamp(Math.round(out.profile.waterGoal) || 8, 4, 20);
-        out.profile.waterGoalAuto = out.profile.waterGoalAuto !== false;
-        if (out.profile.sex !== 'male' && out.profile.sex !== 'female') out.profile.sex = 'unspecified';
-        if (out.profile.equipment !== 'bodyweight' && out.profile.equipment !== 'dumbbells' && out.profile.equipment !== 'gym') out.profile.equipment = out.place === 'gym' ? 'gym' : 'bodyweight';
-        const st = out.settings;
-        st.proMode = !!st.proMode;
-        st.haptics = st.haptics !== false;
-        st.restAuto = st.restAuto !== false;
-        st.autoCloudBackup = st.autoCloudBackup !== false;
-        st.sparkFab = st.sparkFab !== false;
-        if (!st.sparkFabPos || typeof st.sparkFabPos !== 'object' || (st.sparkFabPos.side !== 'left' && st.sparkFabPos.side !== 'right') || !Number.isFinite(Number(st.sparkFabPos.y))) {
-          st.sparkFabPos = null;
-        }
-        if (st.figStyle !== 'classic' && st.figStyle !== 'anatomy') st.figStyle = 'anatomy';
-        if (st.units !== 'metric' && st.units !== 'imperial') st.units = U ? U.detect() : 'metric';
-        if (st.theme === 'violet') st.theme = 'emerald';
-        if (st.musicUrl) {
-          if (!st.spotifyUrl && /spotify\.com/i.test(st.musicUrl)) st.spotifyUrl = st.musicUrl;
-          else if (!st.youtubeUrl && /youtu(\.be|be\.com)/i.test(st.musicUrl)) st.youtubeUrl = st.musicUrl;
-        }
-        if (!st.musicSource) {
-          st.musicSource = st.spotifyUrl ? 'spotify' : st.youtubeUrl ? 'youtube' : 'local';
-        }
-        if (st.musicWaves === undefined) st.musicWaves = true;
-        if (typeof st.musicVol !== 'number' || isNaN(st.musicVol)) st.musicVol = 0.8;
-        if (!s.v3PresetsAdded && Array.isArray(out.workouts)) {
-          const have = new Set(out.workouts.map((w) => w.id));
-          PRESETS.forEach((pr) => { if (!have.has(pr.id)) out.workouts.push(clone(pr)); });
-          out.v3PresetsAdded = true;
-        }
-        if (!s.v58PresetsAdded && Array.isArray(out.workouts)) {
-          const have = new Set(out.workouts.map((w) => w.id));
-          PRESETS.forEach((pr) => { if (!have.has(pr.id)) out.workouts.push(clone(pr)); });
-          const legacyUpper = out.workouts.find((w) => w.id === 'home-upper');
-          const freshUpper = PRESETS.find((w) => w.id === 'home-upper');
-          if (legacyUpper && freshUpper && Array.isArray(legacyUpper.items)) {
-            const sig = legacyUpper.items.map((it) => it.ex).join(',');
-            if (sig === 'pushup,chair-dip,mountain-climber,plank') {
-              legacyUpper.items = clone(freshUpper.items);
-            }
-          }
-          out.v58PresetsAdded = true;
-        }
-        return out;
-      }
-    } catch (e) { /* ignore */ }
-    d.settings.musicSource = 'local';
-    return d;
-  }
+  const STORE = window.MHS_STORE;
+  const KEY = STORE.KEY;
+  const storeOpts = () => ({ presets: PRESETS, lang: LANG, units: U ? U.detect() : 'metric' });
+  function defaults() { return STORE.defaults(storeOpts()); }
+  function load() { return STORE.load(storeOpts()); }
   let S = load();
   S.settings.lang = LANG; S.settings.voiceLang = LANG;
   if (U) U.set(S.settings.units);
   if (window.SFX) window.SFX.configure({ sounds: () => S.settings.sounds !== false, haptics: () => S.settings.haptics !== false });
   if (window.FIG && window.FIG.setStyle) window.FIG.setStyle(S.settings.figStyle);
-  let lastSaveWarnAt = 0;
   function save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(S));
-    } catch (e) {
-      const now = Date.now();
-      if (now - lastSaveWarnAt > 15000) {
-        lastSaveWarnAt = now;
-        try {
-          if (typeof toast === 'function') {
-            toast(L('Local storage full — please export a backup.', 'Stockage local plein — exportez une sauvegarde.'));
-          }
-        } catch (err) { /* ignore */ }
-      }
-    }
+    STORE.save(S, () => {
+      try {
+        if (typeof toast === 'function') {
+          toast(L('Local storage full — please export a backup.', 'Stockage local plein — exportez une sauvegarde.'));
+        }
+      } catch (err) { /* ignore */ }
+    });
   }
 
   function syncCustomExercises() {
@@ -195,7 +84,7 @@
         intensity: c.intensity || 'mod',
         equip: !!c.equip,
         kg: c.equip ? (c.kg || 0) : 0,
-        cues: c.cue ? [c.cue] : [L('Control each rep and breathe steadily.', 'Contrôle chaque rep et respire régulièrement.')],
+        cues: c.cue ? [c.cue] : [L('Control each rep and breathe steadily.', 'Contrôlez chaque rep et respirez régulièrement.')],
         custom: true
       };
     });
@@ -656,206 +545,26 @@
   }
   function fanfare() { if (window.SFX) window.SFX.fanfare(); }
 
-  const VOICE = {
-    en: {
-      ready: 'Get ready. First up: {name}.',
-      reps: '{name}. {set}{v} reps.',
-      time: '{name}. {set}{v} seconds. Go!',
-      setOf: 'Set {s} of {n}. ',
-      half: 'Halfway there. Keep pushing!',
-      ten: 'Ten seconds left.',
-      rest: 'Rest, {secs} seconds. Next up: {name}.',
-      done: 'Workout complete. Amazing job, {user}!',
-      test: 'Hi {user}! I am your coach. Let\'s get fit this year.'
-    },
-    fr: {
-      ready: 'Préparez-vous. On commence par : {name}.',
-      reps: '{name}. {set}{v} répétitions.',
-      time: '{name}. {set}{v} secondes. C\'est parti !',
-      setOf: 'Série {s} sur {n}. ',
-      half: 'À mi-chemin. Continuez !',
-      ten: 'Plus que dix secondes.',
-      rest: 'Repos, {secs} secondes. Ensuite : {name}.',
-      done: 'Séance terminée. Bravo {user}, excellent travail !',
-      test: 'Bonjour {user} ! Je suis votre coach. Ensemble, passons au niveau supérieur.'
-    }
-  };
-
-  let voicesCache = [];
-  function loadVoices() { try { voicesCache = window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { voicesCache = []; } }
-  if ('speechSynthesis' in window) {
-    loadVoices();
-    speechSynthesis.onvoiceschanged = () => { loadVoices(); if (window.__mhsReady && S.tab === 'settings' && !PL) render(true); };
-  }
-
-  function voicesFor(lang) {
-    const pre = lang === 'fr' ? 'fr' : 'en';
-    return voicesCache.filter((v) => v.lang && v.lang.replace('_', '-').toLowerCase().indexOf(pre) === 0);
-  }
-  function voiceScore(v, lang) {
-    const n = v.name || '';
-    let sc = 0;
-    if (/natural|neural|online/i.test(n)) sc += 10;
-    if (/premium|enhanced|améliorée|siri/i.test(n)) sc += 8;
-    if (/google/i.test(n)) sc += 6;
-    if (/amélie|amelie|thomas|audrey|denise|henri|samantha|daniel|karen|serena|aaron|nicky|jenny|guy|aria/i.test(n)) sc += 3;
-    if (!v.localService) sc += 2;
-    if (/espeak|compact|robot|novelty|bad news|bahh|bells|boing|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|kathy|ralph/i.test(n)) sc -= 20;
-    const vl = v.lang.replace('_', '-').toLowerCase();
-    if (lang === 'fr' && vl === 'fr-fr') sc += 2;
-    if (lang === 'en' && (vl === 'en-us' || vl === 'en-gb')) sc += 2;
-    return sc;
-  }
-  function pickVoice(lang) {
-    const list = voicesFor(lang);
-    if (!list.length) return null;
-    if (S.settings.voiceName) {
-      const chosen = list.find((v) => v.name === S.settings.voiceName);
-      if (chosen) return chosen;
-    }
-    return list.slice().sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang))[0];
-  }
-
-  let speechSeq = 0;
-
-  function cancelSpeech() {
-    speechSeq++;
-    try {
-      if (window.SPARK_AI && typeof window.SPARK_AI.stopAudio === 'function') window.SPARK_AI.stopAudio();
-      if (window.NATIVE && typeof window.NATIVE.stopSpeak === 'function' && window.NATIVE.stopSpeak()) return;
-      if ('speechSynthesis' in window) speechSynthesis.cancel();
-    } catch (e) { /* ignore */ }
-  }
-
-  function speakDevice(text, lang) {
-    if (window.NATIVE && typeof window.NATIVE.hasTTS === 'function' && window.NATIVE.hasTTS()) {
-      window.NATIVE.speak(
-        text,
-        lang,
-        S.settings.rate || 1,
-        () => { if (window.MUSIC) window.MUSIC.duck(true); },
-        () => { if (window.MUSIC) window.MUSIC.duck(false); }
-      );
-      return;
-    }
-    if (!('speechSynthesis' in window)) return;
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang === 'fr' ? 'fr-FR' : 'en-US';
-      const v = pickVoice(lang);
-      if (v) { u.voice = v; u.lang = v.lang; }
-      u.rate = S.settings.rate || 1;
-      u.pitch = 1;
-      u.onstart = () => { if (window.MUSIC) window.MUSIC.duck(true); };
-      u.onend = u.onerror = () => { if (window.MUSIC) window.MUSIC.duck(false); };
-      speechSynthesis.speak(u);
-    } catch (e) { /* ignore */ }
-  }
-
-  function speak(text, lang, force) {
-    if (!S.settings.voice && !force) return;
-    const clean = String(text || '').trim();
-    if (!clean) return;
-    cancelSpeech();
-    const mySeq = speechSeq;
-    if (typeof syncSparkAICloud === 'function') syncSparkAICloud();
-    const useAI = !!force
-      && isProUser()
-      && S.settings.voiceMode !== 'device'
-      && window.SPARK_AI
-      && typeof window.SPARK_AI.synthesizeAsync === 'function'
-      && window.SPARK_AI.isCloudReady()
-      && (typeof navigator === 'undefined' || navigator.onLine !== false);
-    if (useAI) {
-      const style = S.settings.coachStyle || 'friendly';
-      const cached = (typeof window.SPARK_AI.getCached === 'function')
-        ? window.SPARK_AI.getCached(clean, lang, style)
-        : null;
-      if (cached && cached.audio) {
-        if (force) toast(L('Studio IA voice ⚡', 'Voix Studio IA ⚡'));
-        window.SPARK_AI.playAudioBase64(
-          cached.audio,
-          cached.mimeType,
-          S.settings.rate || 1,
-          () => { if (window.MUSIC) window.MUSIC.duck(true); },
-          () => { if (window.MUSIC) window.MUSIC.duck(false); }
-        );
-        return;
-      }
-      window.SPARK_AI.synthesizeAsync(clean, lang, style)
-        .then((clip) => {
-          if (mySeq !== speechSeq) return;
-          if (clip && clip.audio) {
-            if (force) toast(L('Studio IA voice ✨', 'Voix Studio IA ✨'));
-            window.SPARK_AI.playAudioBase64(
-              clip.audio,
-              clip.mimeType,
-              S.settings.rate || 1,
-              () => { if (window.MUSIC) window.MUSIC.duck(true); },
-              () => { if (window.MUSIC) window.MUSIC.duck(false); }
-            );
-          } else {
-            if (force) {
-              const err = (window.SPARK_AI.getLastTtsError && window.SPARK_AI.getLastTtsError()) || '';
-              toast(L('Instant voice', 'Voix instantanée') + (err ? ' · ' + err.slice(0, 75) : ''));
-            }
-            speakDevice(clean, lang);
-          }
-        })
-        .catch(() => {
-          if (mySeq === speechSeq) {
-            if (force) toast(L('Instant voice · Offline', 'Voix instantanée · Hors-ligne'));
-            speakDevice(clean, lang);
-          }
-        });
-      return;
-    }
-    if (force && S.settings.voiceMode !== 'device' && isProUser()) {
-      toast(L('Device voice (connect Cloud for Studio IA)', 'Voix appareil (connectez-vous pour Studio IA)'));
-    }
-    speakDevice(clean, lang);
-  }
-
-  function formatVoiceLine(key, vars) {
-    const lang = LANG;
-    let t = (VOICE[lang] && VOICE[lang][key]) || '';
-    vars = Object.assign({ user: S.profile.name || '' }, vars || {});
-    return t.replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? vars[k] : ''));
-  }
-
-  function prefetchWorkoutSpeech(steps) {
-    if (!isProUser() || S.settings.voiceMode === 'device' || !S.settings.voice) return;
-    if (!window.SPARK_AI || typeof window.SPARK_AI.prefetchList !== 'function') return;
-    if (typeof syncSparkAICloud === 'function') syncSparkAICloud();
-    if (!window.SPARK_AI.isCloudReady()) return;
-    const lines = [
-      formatVoiceLine('half'),
-      formatVoiceLine('ten'),
-      formatVoiceLine('done')
-    ];
-    if (Array.isArray(steps) && steps.length) {
-      const firstEx = EX[steps[0].it.ex];
-      if (firstEx) lines.push(formatVoiceLine('ready', { name: firstEx.name }));
-      for (let i = 0; i < steps.length && lines.length < 18; i++) {
-        const st = steps[i];
-        if (st.kind === 'work') {
-          const ex = EX[st.it.ex];
-          if (!ex) continue;
-          const setTxt = st.it.sets > 1 ? VOICE[LANG].setOf.replace('{s}', st.set).replace('{n}', st.it.sets) : '';
-          lines.push(formatVoiceLine(st.it.type === 'time' ? 'time' : 'reps', { name: ex.name, set: setTxt, v: st.it.value }));
-        } else if (st.kind === 'rest') {
-          const nx = steps[nextWorkIndex(i)];
-          lines.push(formatVoiceLine('rest', { secs: st.dur, name: nx && EX[nx.it.ex] ? EX[nx.it.ex].name : '' }));
-        }
-      }
-    }
-    window.SPARK_AI.prefetchList(lines, LANG, S.settings.coachStyle || 'friendly');
-  }
-
-  function say(key, vars) {
-    speak(formatVoiceLine(key, vars), LANG);
-  }
+  const VOICE_ENG = window.VOICE_ENGINE.init({
+    getState: () => S,
+    getLang: () => LANG,
+    isPro: () => isProUser(),
+    getExercises: () => EX,
+    nextWorkIndex: (idx) => nextWorkIndex(idx),
+    syncCloud: () => { if (typeof syncSparkAICloud === 'function') syncSparkAICloud(); },
+    toast: (msg) => toast(msg),
+    L,
+    onVoicesChanged: () => { if (window.__mhsReady && S.tab === 'settings' && !PL) render(true); }
+  });
+  const VOICE = VOICE_ENG.VOICE;
+  const voicesFor = VOICE_ENG.voicesFor;
+  const voiceScore = VOICE_ENG.voiceScore;
+  const pickVoice = VOICE_ENG.pickVoice;
+  const cancelSpeech = VOICE_ENG.cancelSpeech;
+  const speak = VOICE_ENG.speak;
+  const formatVoiceLine = VOICE_ENG.formatVoiceLine;
+  const prefetchWorkoutSpeech = VOICE_ENG.prefetchWorkoutSpeech;
+  const say = VOICE_ENG.say;
 
   /* ================= UI bits ================= */
   const slot = (anim, cls, group) => '<div class="fig-slot ' + (cls || '') + '" data-anim="' + esc(anim) + '"' + (group ? ' data-group="' + esc(group) + '"' : '') + '></div>';
@@ -1709,7 +1418,7 @@
     const list = voicesFor(LANG).slice().sort((a, b) => voiceScore(b, LANG) - voiceScore(a, LANG));
     const cur = S.settings.voiceName;
     let html = head + '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Instant workout voice', 'Voix instantanée de séance') + '</b><span>' +
-      (list.length ? L('Used when offline or in System mode. Pick the most natural voice on your device.', 'Utilisée hors-ligne ou en mode Système. Choisis la voix la plus naturelle.') : L('No voice found for this language on this device.', 'Aucune voix trouvée pour cette langue sur cet appareil.')) + '</span></div>';
+      (list.length ? L('Used when offline or in System mode. Pick the most natural voice on your device.', 'Utilisée hors-ligne ou en mode Système. Choisissez la voix la plus naturelle.') : L('No voice found for this language on this device.', 'Aucune voix trouvée pour cette langue sur cet appareil.')) + '</span></div>';
     if (list.length) {
       html += '<select class="input" data-bind="settings.voiceName"><option value="">' + L('Automatic (best available)', 'Automatique (meilleure disponible)') + '</option>' +
         list.map((v) => '<option value="' + esc(v.name) + '"' + (v.name === cur ? ' selected' : '') + '>' + esc(v.name.replace(/^(Microsoft|Google)\s+/i, '$1 ')) + ' · ' + esc(v.lang) + '</option>').join('') + '</select>';
@@ -1961,7 +1670,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.0 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.1 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p></section>';
     }
 
@@ -2014,6 +1723,7 @@
     if (!l) {
       l = document.createElement('div');
       l.className = 'layer layer-' + name + (sheet ? ' sheet' : '');
+      l.dataset.layer = name;
       l.setAttribute('role', 'dialog');
       l.setAttribute('aria-modal', 'true');
       l.setAttribute('tabindex', '-1');
@@ -3690,92 +3400,18 @@
   }
 
   function renderShareCanvas(canvas, entry) {
-    const W = 720, H = 900;
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d');
-    const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#ff5e3a';
-
-    // Aerospace obsidian background + subtle radial glow
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#070a10');
-    bg.addColorStop(1, '#111827');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    const glow = ctx.createRadialGradient(W * 0.82, H * 0.16, 20, W * 0.82, H * 0.16, 360);
-    glow.addColorStop(0, accent + '44');
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-
-    // Border frame
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(36, 36, W - 72, H - 72);
-
-    // Brand eyebrow
-    ctx.fillStyle = accent;
-    ctx.font = '700 22px "Space Grotesk", system-ui, sans-serif';
-    ctx.fillText('MY HEALTH SPORT', 76, 108);
-
-    const d = new Date(entry.date || Date.now());
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 20px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(d.toLocaleDateString(LOC, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), 76, 148);
-
-    // Workout title (auto-fit inside frame)
-    ctx.fillStyle = '#f8fafc';
-    const title = String(entry.name || 'Workout').slice(0, 32);
-    ctx.font = (title.length > 20 ? '800 42px' : '800 54px') + ' "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(title, 76, 250, W - 152);
-
-    // Accent bar
-    ctx.fillStyle = accent;
-    ctx.fillRect(76, 282, 92, 6);
-
-    // 2x2 KPI telemetry blocks
-    const thirdKpi = entry.kind === 'weekly'
-      ? { lbl: L('WORKOUTS', 'SÉANCES'), val: String(entry.weeklyLabel || entry.sets || 0) }
-      : entry.kind === 'machine' && entry.met
-        ? { lbl: 'INTENSITY', val: entry.met + ' MET' }
-        : (entry.volume > 0 ? { lbl: 'VOLUME', val: (U ? U.fmtTotalVol(entry.volume, LOC) : entry.volume + ' kg') } : { lbl: L('SETS', 'SÉRIES'), val: String(entry.sets || 1) });
-    const kpis = [
-      { lbl: L('DURATION', 'DURÉE'), val: mmss(entry.duration || 0) },
-      { lbl: L('CALORIES', 'CALORIES'), val: (entry.kcal || 0) + ' kcal' },
-      thirdKpi,
-      { lbl: L('STREAK', 'SÉRIE'), val: streak() + ' ' + L('days', 'jours') }
-    ];
-    kpis.forEach((k, i) => {
-      const col = i % 2, row = Math.floor(i / 2);
-      const x = 76 + col * 300;
-      const y = 370 + row * 170;
-      ctx.fillStyle = 'rgba(255,255,255,0.045)';
-      ctx.fillRect(x, y, 268, 134);
-      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, 268, 134);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 17px "Space Grotesk", system-ui, sans-serif';
-      ctx.fillText(k.lbl, x + 24, y + 44);
-      ctx.fillStyle = i === 1 ? accent : '#f8fafc';
-      ctx.font = '700 38px "Space Grotesk", system-ui, sans-serif';
-      ctx.fillText(k.val, x + 24, y + 98);
+    if (!window.SHARE_CARD || !canvas || !entry) return;
+    window.SHARE_CARD.render(canvas, entry, {
+      loc: LOC,
+      L,
+      U,
+      mmss,
+      fmtNum,
+      streak: streak(),
+      rank: rankInfo(S.xp),
+      xp: S.xp,
+      athleteName: S.profile.name || L('Athlete', 'Athlète')
     });
-
-    // Athlete footer
-    const rk = rankInfo(S.xp);
-    const ath = (S.profile.name || L('Athlete', 'Athlète'));
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '800 28px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(ath, 76, 770);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 20px "Space Grotesk", system-ui, sans-serif';
-    ctx.fillText('Lv ' + (rk.idx + 1) + ' · ' + rk.cur.name + ' · ' + fmtNum(S.xp) + ' XP', 76, 808);
-    ctx.fillStyle = accent;
-    ctx.font = '700 18px "Space Grotesk", system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(entry.place === 'gym' ? L('GYM', 'SALLE') : L('HOME', 'MAISON'), W - 76, 808);
-    ctx.textAlign = 'left';
   }
 
   function openPlayerSwapSheet() {
@@ -4314,7 +3950,7 @@
         save();
         syncSparkFab();
         if (S.tab === 'settings' && meTab === 'settings') render(true);
-        toast(L('Hidden — re-enable in Me → Settings', 'Masqué — réactive dans Moi → Réglages'));
+        toast(L('Hidden — re-enable in Me → Settings', 'Masqué — réactivez dans Moi → Réglages'));
         return;
       }
 
@@ -4325,6 +3961,7 @@
       save();
       fab.classList.add('is-snapping');
       applySparkFabPos();
+      syncSparkFabTuck();
       setTimeout(() => fab.classList.remove('is-snapping'), 340);
       if (S.tab === 'settings' && meTab === 'settings') render(true);
     };
@@ -4334,6 +3971,12 @@
     fab.addEventListener('pointerup', onUp);
     fab.addEventListener('pointercancel', onUp);
     window.addEventListener('resize', applySparkFabPos);
+    window.addEventListener('scroll', syncSparkFabTuck, { passive: true });
+  }
+
+  function syncSparkFabTuck() {
+    const tuck = S.tab === 'today' && !S.settings.sparkFabPos && (window.scrollY || 0) < 160;
+    document.body.classList.toggle('fab-tucked', tuck);
   }
 
   function syncSparkFab() {
@@ -4343,6 +3986,7 @@
     bindSparkFabDrag();
     const visible = S.settings.sparkFab !== false;
     document.body.classList.toggle('fab-hidden', !visible);
+    syncSparkFabTuck();
     const cs = coachState();
     ico.innerHTML = mascotSVG(cs.mood);
     fab.setAttribute('aria-label', L('Open Spark AI', 'Ouvrir Spark IA'));
@@ -5383,7 +5027,7 @@
       }
       cloudSyncBusy = true;
       render(true);
-      if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+      if ($('.layer-auth')) openAuthSheet();
       const payload = JSON.parse(JSON.stringify(S));
       window.SPARK_AI.uploadBackupAsync(payload, LANG).then((res) => {
         cloudSyncBusy = false;
@@ -5394,7 +5038,7 @@
           toast((res && res.error) ? res.error : L('Cloud backup failed.', 'Sauvegarde Cloud impossible.'));
         }
         render(true);
-        if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+        if ($('.layer-auth')) openAuthSheet();
       });
     },
     cloudRestoreNow: () => {
@@ -5405,20 +5049,20 @@
       }
       cloudSyncBusy = true;
       render(true);
-      if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+      if ($('.layer-auth')) openAuthSheet();
       window.SPARK_AI.fetchBackupAsync(LANG).then((res) => {
         cloudSyncBusy = false;
         if (!res || !res.ok) {
           toast((res && res.error) ? res.error : L('No Cloud backup found.', 'Aucune sauvegarde Cloud trouvée.'));
           render(true);
-          if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+          if ($('.layer-auth')) openAuthSheet();
           return;
         }
         const data = res.payload;
-        if (!data || typeof data !== 'object' || !Array.isArray(data.workouts) || !data.workouts.every((w) => w && typeof w === 'object' && Array.isArray(w.items))) {
+        if (!STORE.validateBackup(data)) {
           toast(L('Invalid Cloud backup format.', 'Format de sauvegarde Cloud invalide.'));
           render(true);
-          if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+          if ($('.layer-auth')) openAuthSheet();
           return;
         }
         const whenTxt = res.updatedAt ? (' (' + formatBackupTime(res.updatedAt) + ')') : '';
@@ -5436,7 +5080,7 @@
           }
         );
         render(true);
-        if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+        if ($('.layer-auth')) openAuthSheet();
       });
     },
     proComingSoon: () => {
@@ -5761,47 +5405,11 @@
             if (inp) inp.value = saiQuery;
           }
           if (hadErr && !finalTxt) {
-            toast(L('Could not capture voice — check mic permission.', 'Micro inaccessible — vérifie l’autorisation.'));
+            toast(L('Could not capture voice — check mic permission.', 'Micro inaccessible — vérifiez l’autorisation.'));
           }
           if (saiOpen) renderSparkAI(true);
         }
       );
-    },
-    saiTestCloud: () => {
-      const urlInp = $('[data-bind="settings.sparkAiUrl"]');
-      const keyInp = $('[data-bind="settings.sparkAiKey"]');
-      if (urlInp) {
-        const uVal = String(urlInp.value || '').trim();
-        S.settings.sparkAiUrl = uVal;
-        urlInp.value = uVal;
-      }
-      if (keyInp) {
-        const kVal = String(keyInp.value || '').trim();
-        S.settings.sparkAiKey = kVal;
-        keyInp.value = kVal;
-      }
-      save();
-      syncSparkAICloud();
-      const stEl = $('#sai-cloud-status');
-      if (!window.SPARK_AI || !window.SPARK_AI.isCloudReady()) {
-        const msg = L('Enter a valid https:// Edge Function URL first.', 'Entre d’abord une URL https:// valide.');
-        if (stEl) { stEl.style.color = '#fbbf24'; stEl.textContent = msg; }
-        toast(msg);
-        return;
-      }
-      if (stEl) { stEl.style.color = 'var(--muted)'; stEl.textContent = L('Testing Spark IA Cloud…', 'Test de Spark IA Cloud…'); }
-      window.SPARK_AI.askAsync(L('Say hello in one short sentence.', 'Dis bonjour en une courte phrase.'), sparkAICtx(), null, []).then((res) => {
-        if (res && res.source === 'cloud') {
-          if (window.SFX) window.SFX.success();
-          const ok = L('Spark IA Cloud connected ✓', 'Spark IA Cloud connecté ✓');
-          if (stEl) { stEl.style.color = '#34d399'; stEl.textContent = ok; }
-          toast(ok);
-        } else {
-          const err = (res && res.cloudError) ? res.cloudError : L('Could not reach Cloud endpoint.', 'Impossible de joindre le Cloud.');
-          if (stEl) { stEl.style.color = '#f87171'; stEl.textContent = err; }
-          toast(err);
-        }
-      });
     },
     closePrivacy: () => closeLayer('privacy'),
     shareHist: (el) => {
@@ -5810,39 +5418,10 @@
     },
     closeShare: () => closeLayer('share'),
     shareDownload: () => {
-      if (!lastShareDataUrl) return;
-      const fname = 'my-health-sport-' + dk() + '.png';
-      if (window.NATIVE && typeof window.NATIVE.hasShare === 'function' && window.NATIVE.hasShare()) {
-        const b64 = lastShareDataUrl.replace(/^data:image\/png;base64,/, '');
-        window.NATIVE.shareFile(fname, b64, true, lastShareTitle).then((ok) => {
-          toast(ok ? L('Share menu opened ✓', 'Menu de partage ouvert ✓') : L('Could not save image', 'Impossible d’enregistrer l’image'));
-        });
-        return;
-      }
-      const a = document.createElement('a');
-      a.href = lastShareDataUrl;
-      a.download = fname;
-      a.click();
-      toast(L('Image saved ✓', 'Image enregistrée ✓'));
+      if (window.SHARE_CARD) window.SHARE_CARD.download(lastShareDataUrl, lastShareTitle, { dk, L, toast });
     },
     shareNative: async () => {
-      if (window.NATIVE && typeof window.NATIVE.hasShare === 'function' && window.NATIVE.hasShare() && lastShareDataUrl) {
-        const fname = 'my-health-sport-' + dk() + '.png';
-        const b64 = lastShareDataUrl.replace(/^data:image\/png;base64,/, '');
-        await window.NATIVE.shareFile(fname, b64, true, lastShareTitle);
-        return;
-      }
-      const cv = $('#share-canvas');
-      if (!cv || !navigator.share) return;
-      try {
-        const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
-        const file = new File([blob], 'my-health-sport-' + dk() + '.png', { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ title: lastShareTitle, text: 'My Health Sport — ' + lastShareTitle, files: [file] });
-        } else {
-          A.shareDownload();
-        }
-      } catch (e) { /* user canceled */ }
+      if (window.SHARE_CARD) await window.SHARE_CARD.shareNative($('#share-canvas'), lastShareDataUrl, lastShareTitle, { dk, L, toast });
     },
     openCustomProg: () => { if (window.SFX) window.SFX.tap(); openCustomProg(); },
     closeCustomProg: () => closeLayer('customprog'),
@@ -6521,7 +6100,6 @@
       else if (e.target.classList.contains('layer-share')) closeLayer('share');
       else if (e.target.classList.contains('layer-privacy')) closeLayer('privacy');
       else if (e.target.classList.contains('layer-confirm')) { confirmCb = null; closeLayer('confirm'); }
-      else if (e.target.classList.contains('layer-devgate')) closeLayer('devgate');
     }
   });
 
@@ -6540,12 +6118,6 @@
     if (el.id === 'sai-input') {
       saiQuery = el.value || '';
       renderSparkSuggestions(saiQuery);
-      return;
-    }
-    if (el.dataset && (el.dataset.bind === 'settings.sparkAiUrl' || el.dataset.bind === 'settings.sparkAiKey')) {
-      setPath(el.dataset.bind, String(el.value || '').trim());
-      save();
-      syncSparkAICloud();
       return;
     }
     if (el.dataset && el.dataset.bind === 'settings.rate') { $('#rate-val').textContent = (+el.value).toFixed(1) + '×'; }
@@ -6586,7 +6158,7 @@
       r.onload = () => {
         try {
           const data = JSON.parse(r.result);
-          if (!data || typeof data !== 'object' || !Array.isArray(data.workouts) || !data.workouts.every((w) => w && typeof w === 'object' && Array.isArray(w.items))) {
+          if (!STORE.validateBackup(data)) {
             throw new Error('bad');
           }
           localStorage.setItem(KEY, JSON.stringify(data)); S = load(); syncCustomExercises(); save(); render(); toast(L('Backup imported ✓', 'Sauvegarde importée ✓'));
@@ -6615,7 +6187,6 @@
     setPath(el.dataset.bind, v);
     save();
     if (el.dataset.bind === 'settings.sparkFab') { syncSparkFab(); render(true); }
-    if (el.dataset.bind === 'settings.sparkAiUrl' || el.dataset.bind === 'settings.sparkAiKey') syncSparkAICloud();
     if (el.dataset.bind === 'settings.reminderTime') {
       checkReminder();
       if (v) toast(L('Daily reminder set to ' + v + ' ✓', 'Rappel quotidien réglé à ' + v + ' ✓'));
