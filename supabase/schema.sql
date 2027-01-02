@@ -4,10 +4,15 @@
 -- 1. Per-user plan & lifetime free AI trial counter (users can READ only; updates happen server-side)
 create table if not exists public.user_plans (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  plan text not null default 'free' check (plan in ('free', 'pro')),
+  plan text not null default 'free' check (plan in ('free', 'pro', 'dev')),
   trial_used integer not null default 0,
   updated_at timestamptz not null default now()
 );
+
+-- Upgrade existing databases safely to allow server-side unlimited 'dev' tier
+alter table public.user_plans drop constraint if exists user_plans_plan_check;
+alter table public.user_plans
+  add constraint user_plans_plan_check check (plan in ('free', 'pro', 'dev'));
 
 alter table public.user_plans enable row level security;
 
@@ -53,8 +58,9 @@ create policy "Users manage own backup"
   with check (auth.uid() = user_id);
 
 -- 4. Atomic quota check & increment RPC called by the spark-ai Edge Function
---    Free: 3 lifetime chat trials, 0 TTS, 0 Gemini pick
+--    Free: 3 lifetime chat trials, 0 TTS, 0 Coach pick
 --    Pro:  60 chat/day, 120 tts/day, 3 pick/day
+--    Dev:  unlimited (server-assigned only, zero client bypass)
 create or replace function public.check_spark_quota(
   p_user_id uuid,
   p_day date,
@@ -79,6 +85,14 @@ begin
   from public.user_plans
   where user_id = p_user_id
   for update;
+
+  if v_plan = 'dev' then
+    return jsonb_build_object(
+      'allowed', true,
+      'plan', 'dev',
+      'unlimited', true
+    );
+  end if;
 
   if v_plan = 'free' then
     if p_kind <> 'chat' then
