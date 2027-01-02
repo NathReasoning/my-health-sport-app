@@ -71,7 +71,7 @@ async function checkQuota(
           error: "Too many requests",
           code: "rate_limit",
           reply: lang === "fr"
-            ? "Doucement ! Trop de requêtes en une minute, réessaie dans quelques secondes."
+            ? "Doucement ! Trop de requêtes en une minute, réessayez dans quelques secondes."
             : "Easy! Too many requests in a minute, try again in a few seconds.",
         }),
         { status: 429, headers: { ...CORS, "Content-Type": "application/json" } },
