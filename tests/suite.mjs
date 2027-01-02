@@ -351,8 +351,204 @@ await test('polish (V6.0): non-blocking fonts, HTML lang, EX_FR vouvoiement & AR
   assert.ok(appSrc.includes("'role', 'dialog'") || appSrc.includes('"role", "dialog"'), 'openLayer must set role="dialog"');
   assert.ok(appSrc.includes("'aria-current'") || appSrc.includes('"aria-current"'), 'render() must set aria-current on active tab');
   assert.ok(appSrc.includes("e.key === 'Escape'"), 'keydown listener must handle Escape key');
-  assert.ok(appSrc.includes('My Health Sport v6.0'), 'About footer should read My Health Sport v6.0');
+  assert.ok(appSrc.includes('My Health Sport v6.1'), 'About footer should read My Health Sport v6.1');
   assert.ok(appSrc.includes('readiness-card'), 'viewToday should render unified readiness-card');
+});
+
+// 7. V6.1 Extracted Modules: store.js, voice.js, share.js
+await test('store.js: defaults, corrupt JSON fallback, migrations, clamping, quota throttle & backup', () => {
+  const { sb: stSb, mockLS } = makeSandbox();
+  vm.runInNewContext(read('js/store.js'), stSb);
+  const ST = stSb.MHS_STORE;
+
+  const d = ST.defaults({ presets: PRESETS, lang: 'fr', units: 'metric' });
+  assert.equal(d.onboarded, false);
+  assert.equal(d.planTier, 'free');
+  assert.equal(d.v58PresetsAdded, true);
+  assert.equal(d.settings.lang, 'fr');
+  assert.equal(d.workouts.length, PRESETS.length);
+
+  mockLS.setItem(ST.KEY, '{corrupt json!!!');
+  const recovered = ST.load({ presets: PRESETS, lang: 'en', units: 'metric' });
+  assert.equal(recovered.settings.musicSource, 'local');
+  assert.equal(recovered.workouts.length, PRESETS.length);
+
+  mockLS.setItem(ST.KEY, JSON.stringify({
+    profile: { waterGoal: 99, sex: 'other', equipment: 'unknown' },
+    place: 'home',
+    settings: { theme: 'violet', units: 'bad', sparkFabPos: { side: 'top', y: 10 } },
+    workouts: [{
+      id: 'home-upper',
+      name: 'Old Upper',
+      place: 'home',
+      items: [
+        { ex: 'pushup', type: 'reps', value: 10 },
+        { ex: 'chair-dip', type: 'reps', value: 10 },
+        { ex: 'mountain-climber', type: 'time', value: 30 },
+        { ex: 'plank', type: 'time', value: 30 }
+      ]
+    }],
+    v3PresetsAdded: true,
+    v58PresetsAdded: false
+  }));
+  const mig = ST.load({ presets: PRESETS, lang: 'fr', units: 'metric' });
+  assert.equal(mig.profile.waterGoal, 20);
+  assert.equal(mig.profile.sex, 'unspecified');
+  assert.equal(mig.profile.equipment, 'bodyweight');
+  assert.equal(mig.settings.theme, 'emerald');
+  assert.equal(mig.settings.units, 'metric');
+  assert.equal(mig.settings.sparkFabPos, null);
+  assert.equal(mig.v58PresetsAdded, true);
+  const upg = mig.workouts.find((w) => w.id === 'home-upper');
+  assert.ok(upg.items.some((it) => it.ex === 'towel-row' || it.ex === 'inverted-row'), 'Legacy push-only home-upper must upgrade to push/pull');
+
+  assert.equal(ST.validateBackup(null), false);
+  assert.equal(ST.validateBackup({ workouts: [{ id: 'bad' }] }), false);
+  assert.equal(ST.validateBackup({ workouts: [{ id: 'w1', items: [] }] }), true);
+  const restored = ST.restoreBackup({ workouts: [{ id: 'w1', items: [] }], xp: 420 }, { presets: PRESETS, lang: 'fr', units: 'metric' });
+  assert.ok(restored && restored.xp === 420);
+
+  let quotaCalls = 0;
+  const { sb: qSb } = makeSandbox({
+    localStorage: {
+      getItem: () => null,
+      setItem: () => { throw new Error('QuotaExceededError'); },
+      removeItem: () => {}
+    }
+  });
+  vm.runInNewContext(read('js/store.js'), qSb);
+  assert.equal(qSb.MHS_STORE.save({ a: 1 }, () => { quotaCalls++; }), false);
+  assert.equal(qSb.MHS_STORE.save({ a: 2 }, () => { quotaCalls++; }), false);
+  assert.equal(quotaCalls, 1, 'Quota warning must be throttled within 15s');
+});
+
+await test('voice.js: voiceScore ranking, pickVoice, formatVoiceLine & Studio IA vs instant routing', async () => {
+  const synthVoices = [
+    { name: 'eSpeak French', lang: 'fr-FR', localService: true },
+    { name: 'Google français', lang: 'fr-FR', localService: false },
+    { name: 'Microsoft Denise Online (Natural)', lang: 'fr-FR', localService: false }
+  ];
+  const spoken = [];
+  let aiCalls = 0;
+  const { sb: vSb } = makeSandbox({
+    speechSynthesis: {
+      getVoices: () => synthVoices,
+      cancel: () => {},
+      speak: (u) => { spoken.push(u.text); },
+      onvoiceschanged: null
+    },
+    SpeechSynthesisUtterance: function (text) {
+      this.text = text;
+      this.lang = '';
+      this.rate = 1;
+      this.pitch = 1;
+    },
+    SPARK_AI: {
+      stopAudio: () => {},
+      isCloudReady: () => true,
+      getCached: () => null,
+      synthesizeAsync: async () => {
+        aiCalls++;
+        return { audio: 'b64', mimeType: 'audio/mp3' };
+      },
+      playAudioBase64: () => {}
+    }
+  });
+  vm.runInNewContext(read('js/voice.js'), vSb);
+  const VE = vSb.VOICE_ENGINE;
+  const state = { profile: { name: 'Alex' }, settings: { voice: true, voiceMode: 'ai', voiceName: '', rate: 1, coachStyle: 'friendly' } };
+  VE.init({
+    getState: () => state,
+    getLang: () => 'fr',
+    isPro: () => true,
+    getExercises: () => EX,
+    nextWorkIndex: () => -1,
+    syncCloud: () => {},
+    toast: () => {},
+    L: (_en, fr) => fr
+  });
+
+  assert.ok(VE.voiceScore(synthVoices[2], 'fr') > VE.voiceScore(synthVoices[1], 'fr'));
+  assert.ok(VE.voiceScore(synthVoices[1], 'fr') > VE.voiceScore(synthVoices[0], 'fr'));
+  assert.equal(VE.pickVoice('fr').name, 'Microsoft Denise Online (Natural)');
+
+  state.settings.voiceName = 'Google français';
+  assert.equal(VE.pickVoice('fr').name, 'Google français');
+
+  const line = VE.formatVoiceLine('done');
+  assert.ok(line.includes('Alex'), `Expected user name in voice line: ${line}`);
+  assert.equal(VE.formatVoiceLine('reps', { name: 'Pompes', set: 'Série 1 sur 3. ', v: 12 }), 'Pompes. Série 1 sur 3. 12 répétitions.');
+
+  // Instant workout timer speech (force = false) must NOT call Studio IA cloud TTS
+  VE.speak('Repos 30 secondes', 'fr', false);
+  assert.equal(aiCalls, 0);
+  assert.equal(spoken.length, 1);
+
+  // Forced Pro preview/coach speech (force = true) routes to Studio IA cloud TTS
+  VE.speak('Bonjour Alex', 'fr', true);
+  await Promise.resolve();
+  assert.equal(aiCalls, 1);
+});
+
+await test('share.js: 720x900 canvas rendering, weekly SEANCES KPI & long-title auto-fit', () => {
+  const { sb: shSb } = makeSandbox();
+  vm.runInNewContext(read('js/share.js'), shSb);
+  const SC = shSb.SHARE_CARD;
+
+  function makeMockCanvas() {
+    const calls = [];
+    const ctx = {
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 0,
+      font: '',
+      textAlign: 'left',
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      fillRect: () => {},
+      strokeRect: () => {},
+      fillText(text, x, y, maxWidth) {
+        calls.push({ text, x, y, maxWidth, font: this.font });
+      }
+    };
+    return { width: 0, height: 0, getContext: () => ctx, calls };
+  }
+
+  const c1 = makeMockCanvas();
+  SC.render(c1, { name: 'Full Body', date: '2027-01-02T10:00:00Z', duration: 1500, kcal: 210, volume: 1200, place: 'gym' }, {
+    accent: '#c8f53b',
+    loc: 'fr-FR',
+    L: (_en, fr) => fr,
+    mmss: (s) => `${Math.floor(s / 60)}:00`,
+    fmtNum: (n) => String(n),
+    streak: 5,
+    rank: { idx: 1, cur: { name: 'Challenger' } },
+    xp: 450,
+    athleteName: 'Alex'
+  });
+  assert.equal(c1.width, 720);
+  assert.equal(c1.height, 900);
+  assert.ok(c1.calls.some((c) => c.text === 'VOLUME'));
+  assert.ok(c1.calls.some((c) => c.text === 'SALLE'));
+  const shortTitle = c1.calls.find((c) => c.text === 'Full Body');
+  assert.ok(shortTitle.font.includes('800 54px'));
+
+  const c2 = makeMockCanvas();
+  SC.render(c2, { name: 'Bilan de la semaine · 02 janv.', kind: 'weekly', weeklyLabel: '3 / 4', duration: 3600, kcal: 640, place: 'home' }, {
+    accent: '#ff5e3a',
+    loc: 'fr-FR',
+    L: (_en, fr) => fr,
+    mmss: () => '60:00',
+    fmtNum: (n) => String(n),
+    streak: 3,
+    rank: { idx: 0, cur: { name: 'Débutant' } },
+    xp: 120,
+    athleteName: 'Alex'
+  });
+  assert.ok(c2.calls.some((c) => c.text === 'SÉANCES'));
+  assert.ok(c2.calls.some((c) => c.text === '3 / 4'));
+  const longTitle = c2.calls.find((c) => c.text.startsWith('Bilan de la semaine'));
+  assert.ok(longTitle && longTitle.font.includes('800 42px') && longTitle.maxWidth === 568, 'Long titles must auto-fit with 42px font and maxWidth 568');
 });
 
 console.log(`\nALL ${passed} TESTS PASSED`);
