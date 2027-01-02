@@ -209,21 +209,21 @@
   var FALLBACK_LINES = {
     friendly: {
       ready: [{ en: 'Ready to crush today, {name}? Even 15 minutes counts!', fr: 'Prêt à tout donner aujourd\'hui, {name} ? Même 15 minutes comptent !' }],
-      done: [{ en: 'You showed up today! I\'m proud of you, {name}.', fr: 'Tu as répondu présent aujourd\'hui ! Je suis fier de toi, {name}.' }],
-      streak: [{ en: '{streak} days in a row! Keep that fire alive!', fr: '{streak} jours d\'affilée ! Garde cette flamme allumée !' }],
+      done: [{ en: 'You showed up today! I\'m proud of you, {name}.', fr: 'Vous avez répondu présent aujourd\'hui ! Bravo pour votre régularité, {name}.' }],
+      streak: [{ en: '{streak} days in a row! Keep that fire alive!', fr: '{streak} jours d\'affilée ! Gardez cette flamme allumée !' }],
       comeback: [{ en: 'Missed a day? No stress — today is a fresh start.', fr: 'Un jour manqué ? Pas de stress — aujourd\'hui est un nouveau départ.' }]
     },
     strict: {
-      ready: [{ en: 'No excuses, {name}. Hit Start now.', fr: 'Aucune excuse, {name}. Lance le chrono.' }],
-      done: [{ en: 'Solid work, soldier. Hydrate and recover.', fr: 'Bon boulot, soldat. Bois ton eau et récupère.' }],
+      ready: [{ en: 'No excuses, {name}. Hit Start now.', fr: 'Aucune excuse, {name}. Lancez le chrono.' }],
+      done: [{ en: 'Solid work, soldier. Hydrate and recover.', fr: 'Excellent travail, {name}. Hydratez-vous et récupérez.' }],
       streak: [{ en: '{streak}-day streak. Do NOT break the chain.', fr: 'Série de {streak} jours. Ne brise PAS la chaîne.' }],
-      comeback: [{ en: 'You rested enough. Time to get back to work.', fr: 'Tu t\'es assez reposé. Retour au travail.' }]
+      comeback: [{ en: 'You rested enough. Time to get back to work.', fr: 'Le repos est terminé. Place à l\'action.' }]
     },
     funny: {
-      ready: [{ en: 'Your future six-pack is waiting for you to tap Start.', fr: 'Tes futurs abdos attendent que tu appuies sur Start.' }],
-      done: [{ en: 'Boom! You officially earned your couch time today.', fr: 'Boum ! Tu as officiellement mérité ton repos aujourd\'hui.' }],
-      streak: [{ en: '{streak} days straight! Are you even human?! 🔥', fr: '{streak} jours d\'affilée ! Tu es vraiment humain ?! 🔥' }],
-      comeback: [{ en: 'I missed you! Let\'s pretend yesterday was a strategic rest.', fr: 'Tu m\'as manqué ! Disons qu\'hier était un repos stratégique.' }]
+      ready: [{ en: 'Your future six-pack is waiting for you to tap Start.', fr: 'Votre prochaine progression n\'attend que votre clic sur Start.' }],
+      done: [{ en: 'Boom! You officially earned your couch time today.', fr: 'Bravo ! Vous avez officiellement mérité votre repos aujourd\'hui.' }],
+      streak: [{ en: '{streak} days straight! Are you even human?! 🔥', fr: '{streak} jours d\'affilée ! Une discipline exemplaire 🔥' }],
+      comeback: [{ en: 'I missed you! Let\'s pretend yesterday was a strategic rest.', fr: 'Ravi de vous retrouver ! Disons qu\'hier était un repos stratégique.' }]
     }
   };
 
@@ -252,18 +252,18 @@
       if (style === 'strict') {
         return out('danger',
           'It\'s {hour}:00. Your {streak}-day streak dies at midnight. Move NOW!',
-          'Il est {hour}h. Ta série de {streak} jours meurt à minuit. Bouge MAINTENANT !',
+          'Il est {hour}h. Votre série de {streak} jours expire à minuit. C\'est le moment d\'agir.',
           cta);
       }
       if (style === 'funny') {
         return out('danger',
           'It\'s {hour}:00 and I\'m sweating for your {streak}-day streak 😅 Save us in 3 min!',
-          'Il est {hour}h et je transpire pour ta série de {streak} jours 😅 Sauve-nous en 3 min !',
+          'Il est {hour}h et votre série de {streak} jours est en jeu 😅 Sauvez-la en 3 min !',
           cta);
       }
       return out('danger',
         'It\'s {hour}:00… your {streak}-day streak is at risk! A quick 3-min warm-up saves it.',
-        'Il est {hour}h… ta série de {streak} jours est en danger ! Un échauffement de 3 min la sauve.',
+        'Il est {hour}h… votre série de {streak} jours est en danger. Un échauffement de 3 min la préserve.',
         cta);
     }
 
@@ -278,16 +278,16 @@
     if (wat >= Math.max(1, wg - 3) && wat < wg && !q.water) {
       var moodW = ctx.todayDone ? 'done' : (st >= 2 ? 'streak' : 'ready');
       var bonus = (q.workout && q.track) ? ' (+80 XP)' : ' (+30 XP)';
-      if (style === 'strict') return out(moodW, '{left} more glass(es) of water to lock your quest' + bonus + '.', 'Encore {left} verre(s) d\'eau pour valider ta quête' + bonus + '.');
+      if (style === 'strict') return out(moodW, '{left} more glass(es) of water to lock your quest' + bonus + '.', 'Encore {left} verre(s) d\'eau pour valider votre quête' + bonus + '.');
       if (style === 'funny') return out(moodW, 'Only {left} glass(es) left — don\'t leave me thirsty' + bonus + ' 💧', 'Plus que {left} verre(s) — me laisse pas sécher' + bonus + ' 💧');
-      return out(moodW, 'Only {left} glass(es) of water left to finish your hydration quest' + bonus + '!', 'Plus que {left} verre(s) d\'eau et tu boucles ta quête hydratation' + bonus + ' !');
+      return out(moodW, 'Only {left} glass(es) of water left to finish your hydration quest' + bonus + '!', 'Plus que {left} verre(s) d\'eau pour compléter votre quête hydratation' + bonus + ' !');
     }
 
     // 4. Only tracking quest left
     if (q.workout && q.water && !q.track) {
-      if (style === 'strict') return out('done', 'Log your weight or measurements. Claim your +80 XP bonus.', 'Note ton poids ou tes mensurations. Prends ton bonus +80 XP.');
+      if (style === 'strict') return out('done', 'Log your weight or measurements. Claim your +80 XP bonus.', 'Notez votre poids ou vos mensurations pour obtenir votre bonus +80 XP.');
       if (style === 'funny') return out('done', 'Just step on the scale (or grab a tape) and boom: +80 XP bonus!', 'Juste une pesée ou une mensuration et boum : bonus +80 XP !');
-      return out('done', 'One quest left for the 3/3 bonus: log your weight or measurements (+80 XP)!', 'Plus qu\'une quête pour le bonus 3/3 : note ton poids ou tes mensurations (+80 XP) !');
+      return out('done', 'One quest left for the 3/3 bonus: log your weight or measurements (+80 XP)!', 'Plus qu\'une quête pour le bonus 3/3 : notez votre poids ou vos mensurations (+80 XP) !');
     }
 
     // 4.5 Recovery-aware coaching when muscles are fatigued
@@ -306,7 +306,7 @@
       if (style === 'funny') {
         return out('done',
           'Your {muscles} are still recovering{trigger}! I adapted your pick to spare them.',
-          'Tes {muscles} récupèrent encore{trigger} ! J\'ai adapté ta séance pour les épargner.',
+          'Vos {muscles} récupèrent encore{trigger}. J\'ai adapté votre séance pour les préserver.',
           recCta);
       }
       return out('done',
@@ -319,14 +319,14 @@
     if (!ctx.todayDone && ctx.plannedName) {
       if (style === 'strict') return out('ready', '{plan} is on the schedule today. Execute.', '{plan} est au planning aujourd\'hui. Exécute.');
       if (style === 'funny') return out('ready', 'Plot twist: {plan} is on today\'s menu! Ready to sweat?', 'Aujourd\'hui au menu : {plan} ! Prêt à transpirer ?');
-      return out('ready', '{plan} is planned today, {name} — ready to beat your record?', 'C\'est {plan} au planning aujourd\'hui, {name} — prêt à battre ton record ?');
+      return out('ready', '{plan} is planned today, {name} — ready to beat your record?', '{plan} est au planning aujourd\'hui, {name} — prêt à battre votre record ?');
     }
 
     // 6. Planned rest day
     if (!ctx.todayDone && ctx.isRestDay) {
-      if (style === 'strict') return out('done', 'Rest day ordered. Hydrate and stretch 3 min to recover right.', 'Repos planifié. Hydrate-toi et fais 3 min d\'étirements.');
+      if (style === 'strict') return out('done', 'Rest day ordered. Hydrate and stretch 3 min to recover right.', 'Repos planifié. Hydratez-vous et faites 3 min d\'étirements.');
       if (style === 'funny') return out('done', 'Official rest day! Hydrate, stretch 3 min, enjoy the guilt-free chill.', 'Jour de repos officiel ! Eau, 3 min d\'étirements, et zéro culpabilité.');
-      return out('done', 'Rest day today — drink your water and enjoy a light 3-min stretch 🧘', 'Jour de repos aujourd\'hui — bois bien ton eau et fais 3 min d\'étirements 🧘');
+      return out('done', 'Rest day today — drink your water and enjoy a light 3-min stretch 🧘', 'Jour de repos aujourd\'hui — hydratez-vous bien et faites 3 min d\'étirements 🧘');
     }
 
     // 7. Close to weight goal (<= 3 kg remaining)
@@ -334,14 +334,14 @@
       vars.diff = (ctx.weight - ctx.goalWeight).toFixed(1);
       if (style === 'strict') return out('fire', '{diff} kg from {goal} kg. Finish the job.', '{diff} kg avant {goal} kg. Finis le travail.');
       if (style === 'funny') return out('fire', 'Only {diff} kg until {goal} kg! I can almost smell victory 🔥', 'Plus que {diff} kg avant {goal} kg ! La victoire est juste là 🔥');
-      return out('fire', 'Only {diff} kg to your {goal} kg goal — you\'re so close, {name}!', 'Encore {diff} kg avant ton objectif de {goal} kg — tu y es presque, {name} !');
+      return out('fire', 'Only {diff} kg to your {goal} kg goal — you\'re so close, {name}!', 'Encore {diff} kg avant votre objectif de {goal} kg — vous y êtes presque, {name} !');
     }
 
     // 8. On fire: today done with 3+ day streak
     if (ctx.todayDone && st >= 3) {
       if (style === 'strict') return out('fire', '{streak}-day streak locked in. Unstoppable discipline.', 'Série de {streak} jours verrouillée. Discipline inarrêtable.');
       if (style === 'funny') return out('fire', '{streak} days in a row! I\'m literally overheating over here 🔥', '{streak} jours d\'affilée ! Je suis littéralement en surchauffe 🔥');
-      return out('fire', 'Workout done & {streak}-day streak! You\'re on fire, {name} 🔥', 'Séance faite et série de {streak} jours ! Tu es en feu, {name} 🔥');
+      return out('fire', 'Workout done & {streak}-day streak! You\'re on fire, {name} 🔥', 'Séance terminée et série de {streak} jours ! Excellente dynamique, {name} 🔥');
     }
 
     // 9. Fallback rotating pool
@@ -358,16 +358,16 @@
     friendly: [
       { en: 'Hey! Ready to crush one set together? 😊', fr: 'Hé ! Prêt à écraser une série ensemble ? 😊' },
       { en: 'Every tap fuels my flame! Let\'s go, {name}.', fr: 'Chaque appui rallume ma flamme ! On y va, {name}.' },
-      { en: 'Drink a sip of water right now, deal? 💧', fr: 'Bois une gorgée d\'eau là tout de suite, marché conclu ? 💧' },
-      { en: 'You\'re stronger than yesterday. I see the progress!', fr: 'Tu es plus fort qu\'hier. Je vois tes progrès !' },
-      { en: 'Small habits, massive results. I\'ve got your back!', fr: 'Petites habitudes, gros résultats. Je suis avec toi !' },
+      { en: 'Drink a sip of water right now, deal? 💧', fr: 'Buvez une gorgée d\'eau dès maintenant, marché conclu ? 💧' },
+      { en: 'You\'re stronger than yesterday. I see the progress!', fr: 'Vous êtes plus fort qu\'hier. Vos progrès parlent d\'eux-mêmes !' },
+      { en: 'Small habits, massive results. I\'ve got your back!', fr: 'De petites habitudes créent de grands résultats. Je suis à vos côtés !' },
       { en: 'Need a boost? Just 3 minutes of warm-up gets you rolling.', fr: 'Besoin d\'un boost ? 3 min d\'échauffement et c\'est lancé.' },
       { en: 'High five! ✋ Let\'s make today count.', fr: 'Tape là ! ✋ Faisons compter cette journée.' },
-      { en: 'Consistency is your superpower, {name}.', fr: 'La régularité, c\'est ton super-pouvoir, {name}.' }
+      { en: 'Consistency is your superpower, {name}.', fr: 'La régularité est votre meilleur atout, {name}.' }
     ],
     strict: [
-      { en: 'Stop poking me. Start a set! 🫡', fr: 'Arrête de me toucher. Lance une série ! 🫡' },
-      { en: 'That finger moves fast — now make your legs move faster.', fr: 'Ton doigt est rapide — maintenant fais bouger tes jambes.' },
+      { en: 'Stop poking me. Start a set! 🫡', fr: 'Assez cliqué — passons à une série ! 🫡' },
+      { en: 'That finger moves fast — now make your legs move faster.', fr: 'Votre doigt est rapide — passons maintenant à l\'action.' },
       { en: 'Zero shortcuts. One rep at a time.', fr: 'Zéro raccourci. Une rep après l\'autre.' },
       { en: 'Hydrate. Train. Recover. Repeat.', fr: 'Hydrate. Entraîne. Récupère. Répète.' },
       { en: 'Comfort zone? Never heard of it.', fr: 'Zone de confort ? Connais pas.' },
@@ -402,7 +402,7 @@
     var pool = POKES[style].slice();
     if (ctx.outfit && OUTFIT_QUIPS[ctx.outfit]) pool.push(OUTFIT_QUIPS[ctx.outfit]);
     if ((ctx.rankIdx || 0) >= 3) {
-      pool.push({ en: 'Look at that aura… you\'re evolving with me! ⚡', fr: 'Regarde cette aura… tu évolues avec moi ! ⚡' });
+      pool.push({ en: 'Look at that aura… you\'re evolving with me! ⚡', fr: 'Quelle aura… vous progressez à chaque séance ! ⚡' });
     }
     var idx = Math.floor(Math.random() * pool.length);
     if (pool.length > 1 && idx === lastPokeIdx) idx = (idx + 1) % pool.length;
@@ -422,7 +422,7 @@
     if (ctx.newPR) {
       return {
         mood: 'proud',
-        text: pick(lang, 'NEW PERSONAL RECORD! You crushed it, ' + name + '! How did it feel?', 'NOUVEAU RECORD PERSONNEL ! Tu as tout explosé, ' + name + ' ! Comment tu t\'es senti ?')
+        text: pick(lang, 'NEW PERSONAL RECORD! You crushed it, ' + name + '! How did it feel?', 'NOUVEAU RECORD PERSONNEL ! Félicitations ' + name + ' ! Comment vous êtes-vous senti ?')
       };
     }
     if ((ctx.streak || 0) >= 2) {
@@ -439,25 +439,25 @@
 
   var FEEL_REPLIES = {
     friendly: [
-      { mood: 'comeback', en: 'Brutal session survived! Stretch, drink water, and be proud.', fr: 'Séance brutale domptée ! Étire-toi, bois bien et sois fier de toi.' },
+      { mood: 'comeback', en: 'Brutal session survived! Stretch, drink water, and be proud.', fr: 'Séance intense maîtrisée ! Étirez-vous, hydratez-vous et soyez fier de votre effort.' },
       { mood: 'done', en: 'Hard work builds real change. Great grit today!', fr: 'C\'est dans le dur qu\'on progresse vraiment. Bravo pour le mental !' },
-      { mood: 'done', en: 'Right in the sweet spot! Keep this rhythm going.', fr: 'Parfaitement dosé ! Continue sur ce rythme.' },
-      { mood: 'streak', en: 'Too easy? You\'re leveling up — bump the reps or weight next time!', fr: 'Trop facile ? Tu montes de niveau — ajoute des reps ou de la charge la prochaine fois !' },
+      { mood: 'done', en: 'Right in the sweet spot! Keep this rhythm going.', fr: 'Parfaitement dosé ! Continuez sur ce rythme.' },
+      { mood: 'streak', en: 'Too easy? You\'re leveling up — bump the reps or weight next time!', fr: 'Trop facile ? Vous montez en niveau — augmentez les répétitions ou la charge la prochaine fois !' },
       { mood: 'fire', en: 'On fire! Pure energy — let\'s ride that wave tomorrow too 🔥', fr: 'En feu ! Énergie pure — garde cet élan pour demain 🔥' }
     ],
     strict: [
       { mood: 'done', en: 'Tough? Good. Weakness leaving the body. Recover now.', fr: 'Dur ? Tant mieux. C\'est comme ça qu\'on devient solide. Récupère.' },
       { mood: 'done', en: 'Solid grit. Now hit your water and sleep.', fr: 'Bon mental. Maintenant : eau et sommeil.' },
       { mood: 'streak', en: 'Clean execution. Next session, go 5% sharper.', fr: 'Exécution propre. La prochaine, monte encore d\'un cran.' },
-      { mood: 'fire', en: 'Easy means too light. Add weight or shorten rest next time!', fr: 'Facile veut dire trop léger. Ajoute de la charge ou coupe le repos !' },
+      { mood: 'fire', en: 'Easy means too light. Add weight or shorten rest next time!', fr: 'Facile veut dire trop léger. Augmentez la charge ou réduisez le repos !' },
       { mood: 'proud', en: 'Now THAT is champion energy. Respect.', fr: 'ÇA, c\'est de l\'énergie de champion. Respect.' }
     ],
     funny: [
-      { mood: 'comeback', en: 'Oof, call an ambulance… for the calories you just torched! 😅', fr: 'Aïe, appelle les secours… pour les calories que tu viens d\'exterminer ! 😅' },
+      { mood: 'comeback', en: 'Oof, call an ambulance… for the calories you just torched! 😅', fr: 'Chapeau bas pour les calories que vous venez de brûler ! 😅' },
       { mood: 'done', en: 'Sweat level: tropical storm. Totally worth it!', fr: 'Niveau de sueur : tempête tropicale. Ça valait le coup !' },
-      { mood: 'done', en: 'Chef\'s kiss workout! Your muscles approve.', fr: 'Séance aux petits oignons ! Tes muscles valident.' },
+      { mood: 'done', en: 'Chef\'s kiss workout! Your muscles approve.', fr: 'Séance parfaitement exécutée ! Vos muscles vous remercient.' },
       { mood: 'streak', en: 'Whoa, Hercules! Ready to level up the weights next time?', fr: 'Oh là Hercule ! On monte les poids la prochaine fois ?' },
-      { mood: 'fire', en: 'My circuits are melting! You were unstoppable 🔥', fr: 'Mes flammes surchauffent ! Tu étais inarrêtable 🔥' }
+      { mood: 'fire', en: 'My circuits are melting! You were unstoppable 🔥', fr: 'Performance remarquable ! Vous étiez inarrêtable 🔥' }
     ]
   };
 
@@ -478,14 +478,14 @@
     var st = ctx.streak || 0;
     var plan = ctx.plannedName || '';
     if (st >= 1) {
-      if (style === 'strict') return pick(lang, 'Protect your ' + st + '-day streak. Start now.', 'Protège ta série de ' + st + ' jours. Démarre maintenant.');
-      if (style === 'funny') return pick(lang, 'Don\'t let your ' + st + '-day streak cry! 3 min saves it 😅', 'Laisse pas ta série de ' + st + ' jours pleurer ! 3 min la sauvent 😅');
-      return pick(lang, 'Your ' + st + '-day streak is waiting — even 3 min keeps it alive 🔥', 'Ta série de ' + st + ' jours t\'attend — même 3 min la gardent en vie 🔥');
+      if (style === 'strict') return pick(lang, 'Protect your ' + st + '-day streak. Start now.', 'Protégez votre série de ' + st + ' jours. Démarrez maintenant.');
+      if (style === 'funny') return pick(lang, 'Don\'t let your ' + st + '-day streak cry! 3 min saves it 😅', 'Ne laissez pas votre série de ' + st + ' jours s\'interrompre — 3 min suffisent 😅');
+      return pick(lang, 'Your ' + st + '-day streak is waiting — even 3 min keeps it alive 🔥', 'Votre série de ' + st + ' jours vous attend — même 3 min la maintiennent en vie 🔥');
     }
     if (plan) {
       return pick(lang, plan + ' is waiting for you today 🔥', plan + ' t\'attend aujourd\'hui 🔥');
     }
-    return pick(lang, 'Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥');
+    return pick(lang, 'Time to train! Spark is waiting 🔥', 'C\'est l\'heure de votre séance. Spark vous attend 🔥');
   }
 
   window.SPARK = {
