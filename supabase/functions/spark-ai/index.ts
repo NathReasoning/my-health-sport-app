@@ -136,10 +136,10 @@ async function checkQuota(
           trialRemaining: q.trial_remaining ?? 0,
           reply: isDaily
             ? (lang === "fr"
-                ? `Limite quotidienne atteinte (${q.limit} requêtes). Reviens demain !`
+                ? `Limite quotidienne atteinte (${q.limit} requêtes). Revenez demain !`
                 : `Daily limit reached (${q.limit} requests). Come back tomorrow!`)
             : (lang === "fr"
-                ? "Tu as utilisé tes 3 essais Spark IA offerts ! Passe à Pro pour débloquer Spark IA illimité, la voix Studio IA et le Mode Pro."
+                ? "Vous avez utilisé vos 3 essais Spark IA offerts. Passez à Pro pour débloquer Spark IA en illimité, la voix Studio IA et le Mode Pro."
                 : "You used your 3 free Spark IA trials! Upgrade to Pro to unlock unlimited Spark IA, Studio IA voice, and Pro Mode."),
           mood: "comeback",
           action: null,
@@ -161,9 +161,9 @@ const STYLE_VOICE_MAP: Record<string, string> = {
 
 const SYSTEM_PROMPT = `You are Spark IA, the motivating hybrid sport & health coach inside the "My Health Sport" app.
 Rules:
-1. Reply strictly in the user's language ("fr" = French, "en" = English).
+1. Reply strictly in the user's language ("fr" = French, "en" = English). In French, ALWAYS address the user politely and warmly with "vous" (never "tu").
 2. Stay 100% focused on sport, training, recovery, hydration, mobility, and general healthy habits (no medical diagnosis).
-3. Keep answers crisp, structured, warm, and actionable (max ~120 words).
+3. Keep answers crisp, structured, warm, professional, and actionable (max ~120 words).
 4. You may optionally propose ONE structured action ONLY from this allowlist: ${ALLOWED_ACTIONS.join(", ")}.
 5. Never claim an action is already done — always ask permission because the app enforces a 2-step Authorize -> Confirm flow.
 6. For "set-reminder", include params.time in HH:MM format. For "log-water", include params.glasses (1-8). For "launch-cardio", optionally include params.machineId (treadmill, bike, rower, elliptical, stair).`;
@@ -280,7 +280,7 @@ serve(async (req: Request) => {
 Rules:
 1. Choose strictly one "workoutId" that appears verbatim in candidates.
 2. Match the user's level (avoid brutal HIIT as day-1 for beginners unless goal is cut and readiness is 100%), goalType (cut, muscle, strength, fit), muscle recovery (avoid fatiguedZones), and variety (prefer not repeating the very last workout in recentIds).
-3. Write "reason" strictly in "${lang}" (French if "fr", English if "en"), max 15 words, warm and concrete like a real coach (no markdown).
+3. Write "reason" strictly in "${lang}" (French if "fr" — always using polite "vous", never "tu" — English if "en"), max 15 words, warm, professional and concrete like a real coach (no markdown).
 4. If the user asks to swap/exclude an ID in excludeIds, avoid it whenever another candidate exists.`;
 
       const pickPayload = {
