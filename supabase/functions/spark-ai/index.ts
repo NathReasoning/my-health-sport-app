@@ -26,6 +26,13 @@ const ALLOWED_ACTIONS = [
 
 const FREE_DAILY_LIMIT = Number(Deno.env.get("SPARK_FREE_DAILY_LIMIT") || "20");
 
+const TTS_VOICES = new Set(["Kore", "Puck", "Charon", "Aoede", "Fenrir", "Enceladus", "Zephyr", "Orus"]);
+const STYLE_VOICE_MAP: Record<string, string> = {
+  friendly: "Puck",
+  strict: "Fenrir",
+  funny: "Aoede",
+};
+
 const SYSTEM_PROMPT = `You are Spark IA, the motivating hybrid sport & health coach inside the "My Health Sport" app.
 Rules:
 1. Reply strictly in the user's language ("fr" = French, "en" = English).
@@ -46,8 +53,77 @@ serve(async (req: Request) => {
 
   try {
     const body = await req.json();
-    const message = String(body.message || "").trim().slice(0, 1200);
     const lang = body.lang === "fr" ? "fr" : "en";
+
+    // V4.5 Neural TTS mode (Gemini 3.8 Flash-Lite TTS) — shares the same Edge Function & GEMINI_API_KEY
+    if (body.mode === "tts") {
+      const text = String(body.text || "").trim().slice(0, 500);
+      if (!text) {
+        return new Response(JSON.stringify({ error: "Empty TTS text" }), {
+          status: 400,
+          headers: { ...CORS, "Content-Type": "application/json" },
+        });
+      }
+      const apiKey = Deno.env.get("GEMINI_API_KEY");
+      if (!apiKey) {
+        return new Response(JSON.stringify({ error: "Missing GEMINI_API_KEY secret" }), {
+          status: 500,
+          headers: { ...CORS, "Content-Type": "application/json" },
+        });
+      }
+      const style = String(body.style || "friendly");
+      const reqVoice = typeof body.voiceName === "string" ? body.voiceName.trim() : "";
+      const voiceName = TTS_VOICES.has(reqVoice) ? reqVoice : (STYLE_VOICE_MAP[style] || "Puck");
+      const ttsModel = Deno.env.get("GEMINI_TTS_MODEL") || "gemini-3.8-flash-lite-tts";
+      const ttsEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${ttsModel}:generateContent?key=${apiKey}`;
+
+      // Gemini 3.8 TTS expects verbatim spoken text only inside parts[].text
+      const ttsRes = await fetch(ttsEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName },
+              },
+            },
+          },
+        }),
+      });
+
+      if (!ttsRes.ok) {
+        const errTxt = await ttsRes.text();
+        return new Response(
+          JSON.stringify({ error: "Gemini TTS error", detail: errTxt.slice(0, 300) }),
+          { status: 502, headers: { ...CORS, "Content-Type": "application/json" } },
+        );
+      }
+
+      const ttsJson = await ttsRes.json();
+      const parts = ttsJson?.candidates?.[0]?.content?.parts || [];
+      const inline = parts.find((p: { inlineData?: { data?: string; mimeType?: string } }) => p?.inlineData?.data)?.inlineData;
+      if (!inline || !inline.data) {
+        return new Response(JSON.stringify({ error: "No audio returned by Gemini TTS" }), {
+          status: 502,
+          headers: { ...CORS, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({
+          audio: inline.data,
+          mimeType: inline.mimeType || "audio/wav",
+          voiceName,
+          model: ttsModel,
+        }),
+        { headers: { ...CORS, "Content-Type": "application/json" } },
+      );
+    }
+
+    const message = String(body.message || "").trim().slice(0, 1200);
     const context = body.context || {};
     const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
 
