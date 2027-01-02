@@ -166,7 +166,8 @@ Rules:
 3. Keep answers crisp, structured, warm, professional, and actionable (max ~120 words).
 4. You may optionally propose ONE structured action ONLY from this allowlist: ${ALLOWED_ACTIONS.join(", ")}.
 5. Never claim an action is already done — always ask permission because the app enforces a 2-step Authorize -> Confirm flow.
-6. For "set-reminder", include params.time in HH:MM format. For "log-water", include params.glasses (1-8). For "launch-cardio", optionally include params.machineId (treadmill, bike, rower, elliptical, stair).`;
+6. For "set-reminder", include params.time in HH:MM format. For "log-water", include params.glasses (1-8). For "launch-cardio", optionally include params.machineId (treadmill, bike, rower, elliptical, stair).
+7. Always honor context.memory (injuries, dislikes, equipment, schedule constraints) and reference context.recentWorkouts naturally when relevant so the user feels genuinely followed over time. Never suggest risky moves for a noted injury.`;
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -353,7 +354,7 @@ Rules:
 
     const message = String(body.message || "").trim().slice(0, 1200);
     const context = body.context || {};
-    const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+    const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
 
     if (!message) {
       return new Response(JSON.stringify({ error: "Empty message" }), {
@@ -384,12 +385,17 @@ Rules:
       level: context.level || "intermediate",
       goalType: context.goalType || "fit",
       weeklyGoal: context.weeklyGoal || 4,
+      weight: context.weight ?? null,
+      goalWeight: context.goalWeight ?? null,
+      totalWorkouts: context.totalWorkouts || 0,
       streak: context.streak || 0,
       readiness: context.readiness ?? 100,
       fatiguedMuscles: context.fatiguedMuscles || [],
       water: context.water || 0,
       waterGoal: context.waterGoal || 8,
       reminderTime: context.reminderTime || "",
+      memory: Array.isArray(context.memory) ? context.memory.slice(-16) : [],
+      recentWorkouts: Array.isArray(context.recentWorkouts) ? context.recentWorkouts.slice(0, 5) : [],
       science: context.science || null,
     });
 
