@@ -782,14 +782,15 @@
     return found.slice(0, 2);
   }
 
-  var apiToken = '';
+  var DEFAULT_TOKEN = 'sb_publishable_rZJcchAyeBCAeLGMErQF1g_0BQJAB5b';
+  var apiToken = DEFAULT_TOKEN;
   var ALLOWED_CLOUD_ACTIONS = [
     'adapt-today', 'quick-15', 'build-abs', 'build-plan',
     'activate-program', 'rest-day', 'set-reminder', 'log-water',
     'launch-warmup', 'launch-cardio'
   ];
 
-  function setToken(tok) { apiToken = String(tok || '').trim(); }
+  function setToken(tok) { apiToken = String(tok || '').trim() || DEFAULT_TOKEN; }
   function isCloudReady() { return /^https:\/\//i.test(apiEndpoint) || /^http:\/\/localhost\b/i.test(apiEndpoint); }
 
   // V5.1 Silent Anonymous Auth (zero login screen; ties server-side quotas to a real unique user_id)
