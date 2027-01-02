@@ -45,7 +45,7 @@
       tab: 'today',
       place: 'home',
       profile: { name: '', weight: 75, goalWeight: 70, weeklyGoal: 4, height: 175, age: 25, sex: 'unspecified', bio: '', avatar: '', goalType: 'fit', level: 'intermediate', waterGoal: 8 },
-      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '' },
+      settings: { voice: true, lang: LANG, voiceLang: LANG, voiceName: '', rate: 1, sounds: true, haptics: true, defaultRest: 30, coachStyle: 'friendly', musicUrl: '', musicSource: '', spotifyUrl: '', youtubeUrl: '', musicVol: 0.8, musicWaves: true, theme: 'default', outfit: 'none', reminderTime: '', proMode: false, figStyle: 'anatomy', units: U ? U.detect() : 'metric', sparkFab: true, sparkFabPos: null, sparkAiUrl: '', sparkAiKey: '', devHash: '' },
       workouts: clone(PRESETS),
       history: [],
       weights: [],
@@ -578,6 +578,46 @@
     requestAnimationFrame(() => t.classList.add('show'));
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  let devUnlocked = false;
+  let devTapCount = 0;
+  let devTapTimer = null;
+
+  async function sha256Hex(str) {
+    const s = 'mhs.dev.v1:' + String(str || '');
+    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Lightweight fallback only if SubtleCrypto is unavailable on insecure context
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fb-' + (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function openDevGate(forceReset) {
+    const hasHash = !!S.settings.devHash && !forceReset;
+    const title = hasHash
+      ? L('Developer Mode', 'Mode Développeur')
+      : L('Set Developer Code', 'Créer le code Développeur');
+    const sub = hasHash
+      ? L('Enter your developer code to reveal Spark IA Cloud settings.', 'Entre ton code développeur pour afficher les réglages Spark IA Cloud.')
+      : L('Stored locally as a SHA-256 hash on this device only (never sent anywhere).', 'Stocké localement en empreinte SHA-256 sur cet appareil uniquement.');
+    const confirmField = hasHash ? '' :
+      '<label class="field" style="margin:10px 0 0"><span>' + L('Confirm code', 'Confirmer le code') + '</span><input class="input" id="dev-pass-2" type="password" autocomplete="new-password" placeholder="••••"></label>';
+    openLayer('devgate', '<div class="panel"><div class="grabber"></div>' +
+      '<p class="eyebrow">' + I.lock + ' ' + esc(title) + '</p>' +
+      '<p class="muted small" style="margin:6px 0 12px">' + esc(sub) + '</p>' +
+      '<label class="field" style="margin:0"><span>' + L('Code / Password', 'Code / Mot de passe') + '</span><input class="input" id="dev-pass" type="password" autocomplete="' + (hasHash ? 'current-password' : 'new-password') + '" placeholder="••••"></label>' +
+      confirmField +
+      '<p class="small" id="dev-err" style="color:#f87171;min-height:18px;margin:8px 0 10px"></p>' +
+      '<div class="row2"><button type="button" class="btn btn-soft" data-action="closeDevGate">' + L('Cancel', 'Annuler') + '</button>' +
+      '<button type="button" class="btn btn-accent" data-action="devSubmit" data-mode="' + (hasHash ? 'unlock' : 'setup') + '">' + (hasHash ? L('Unlock', 'Déverrouiller') : L('Save & Unlock', 'Enregistrer')) + '</button></div></div>', true);
+    setTimeout(() => { const inp = $('#dev-pass'); if (inp) inp.focus(); }, 180);
   }
 
   let confirmCb = null;
@@ -1358,15 +1398,20 @@
         '<div class="toggle-row"><div><b>Haptic feedback</b><span>Subtle vibration on actions & timers</span></div>' + sw('settings.haptics', s.haptics !== false) + '</div>' +
         '<div class="toggle-row"><div><b>' + L('Floating Spark IA button', 'Bouton flottant Spark IA') + '</b><span>' + L('Drag to move, drop on × to hide', 'Glisse pour déplacer, × pour masquer') + '</span></div>' + sw('settings.sparkFab', s.sparkFab !== false) + '</div>' +
         (s.sparkFab !== false && s.sparkFabPos ? '<div class="toggle-row"><button class="btn btn-soft wide" data-action="resetSparkFab">' + I.undo + L('Reset button position', 'Réinitialiser la position') + '</button></div>' : '') +
-        '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>' +
-        '<h2 class="section-title">' + L('Spark IA Cloud (Gemini)', 'Spark IA Cloud (Gemini)') + '</h2><section class="card settings-card">' +
-        '<div class="toggle-row" style="display:grid;gap:10px">' +
-          '<p class="muted small">' + L('Optional: connect your own Supabase Edge Function (Gemini Flash) for open-ended coaching. Leave blank for 100% offline local mode.', 'Optionnel : connecte ta fonction Supabase (Gemini Flash) pour le chat libre illimité. Laisse vide pour le mode local hors-ligne.') + '</p>' +
-          '<label class="field" style="margin:0"><span>' + L('Edge Function URL', 'URL de la fonction Supabase') + '</span><input class="input" type="url" autocomplete="off" placeholder="https://xxx.supabase.co/functions/v1/spark-ai" data-bind="settings.sparkAiUrl" value="' + esc(s.sparkAiUrl || '') + '"></label>' +
-          '<label class="field" style="margin:0"><span>' + L('Public Anon Key / Token (optional)', 'Clé publique anon / Token (optionnel)') + '</span><input class="input" type="password" autocomplete="off" placeholder="eyJ..." data-bind="settings.sparkAiKey" value="' + esc(s.sparkAiKey || '') + '"></label>' +
-          '<button type="button" class="btn btn-soft wide" data-action="saiTestCloud">' + I.sparkles + L('Test Cloud connection', 'Tester la connexion Cloud') + '</button>' +
-          '<p class="muted small" id="sai-cloud-status" style="margin:0;min-height:16px;word-break:break-word"></p>' +
-        '</div></section>';
+        '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>';
+
+      if (devUnlocked) {
+        html += '<h2 class="section-title">' + L('Developer · Spark IA Cloud', 'Développeur · Spark IA Cloud') + '</h2><section class="card settings-card">' +
+          '<div class="toggle-row" style="display:grid;gap:10px">' +
+            '<p class="muted small">' + L('Hidden developer panel. Connect your Supabase Edge Function (Gemini Flash). Secret Gemini keys stay strictly on Supabase.', 'Panneau développeur masqué. Connecte ta fonction Supabase (Gemini Flash). La clé secrète Gemini reste sur Supabase.') + '</p>' +
+            '<label class="field" style="margin:0"><span>' + L('Edge Function URL', 'URL de la fonction Supabase') + '</span><input class="input" type="url" autocomplete="off" placeholder="https://xxx.supabase.co/functions/v1/spark-ai" data-bind="settings.sparkAiUrl" value="' + esc(s.sparkAiUrl || '') + '"></label>' +
+            '<label class="field" style="margin:0"><span>' + L('Public Anon Key / Token (optional)', 'Clé publique anon / Token (optionnel)') + '</span><input class="input" type="password" autocomplete="off" placeholder="eyJ..." data-bind="settings.sparkAiKey" value="' + esc(s.sparkAiKey || '') + '"></label>' +
+            '<button type="button" class="btn btn-soft wide" data-action="saiTestCloud">' + I.sparkles + L('Test Cloud connection', 'Tester la connexion Cloud') + '</button>' +
+            '<p class="muted small" id="sai-cloud-status" style="margin:0;min-height:16px;word-break:break-word"></p>' +
+            '<div class="row2"><button type="button" class="btn btn-soft" data-action="devResetPass">' + L('Reset dev code', 'Changer le code') + '</button>' +
+            '<button type="button" class="btn btn-danger" data-action="devLock">' + I.lock + L('Lock', 'Verrouiller') + '</button></div>' +
+          '</div></section>';
+      }
 
       // Workout Music
       html += '<h2 class="section-title">Workout music</h2><section class="card settings-card">' +
@@ -1412,8 +1457,9 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v4.2 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
-        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p></section>';
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.2.3 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
+        '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
 
     return html;
@@ -4728,6 +4774,62 @@
         }
       });
     },
+    devTapVersion: () => {
+      devTapCount += 1;
+      clearTimeout(devTapTimer);
+      devTapTimer = setTimeout(() => { devTapCount = 0; }, 1800);
+      if (devTapCount >= 5) {
+        devTapCount = 0;
+        openDevGate(false);
+      }
+    },
+    openDevGate: () => { if (window.SFX) window.SFX.tap(); openDevGate(false); },
+    closeDevGate: () => closeLayer('devgate'),
+    devLock: () => {
+      devUnlocked = false;
+      if (window.SFX) window.SFX.tap();
+      render(true);
+      toast(L('Developer mode locked', 'Mode développeur verrouillé'));
+    },
+    devResetPass: () => {
+      if (window.SFX) window.SFX.tap();
+      openDevGate(true);
+    },
+    devSubmit: (el) => {
+      const mode = el.dataset.mode;
+      const p1 = ($('#dev-pass') ? $('#dev-pass').value : '').trim();
+      const errEl = $('#dev-err');
+      const setErr = (m) => { if (errEl) errEl.textContent = m; };
+      if (p1.length < 4) { setErr(L('Use at least 4 characters.', 'Utilise au moins 4 caractères.')); return; }
+      if (mode === 'setup') {
+        const p2 = ($('#dev-pass-2') ? $('#dev-pass-2').value : '').trim();
+        if (p1 !== p2) { setErr(L('Codes do not match.', 'Les codes ne correspondent pas.')); return; }
+        sha256Hex(p1).then((h) => {
+          S.settings.devHash = h;
+          devUnlocked = true;
+          meTab = 'settings';
+          save();
+          closeLayer('devgate');
+          render(true);
+          if (window.SFX) window.SFX.success();
+          toast(L('Developer mode unlocked ✓', 'Mode développeur déverrouillé ✓'));
+        });
+        return;
+      }
+      sha256Hex(p1).then((h) => {
+        if (h === S.settings.devHash) {
+          devUnlocked = true;
+          meTab = 'settings';
+          closeLayer('devgate');
+          render(true);
+          if (window.SFX) window.SFX.success();
+          toast(L('Developer mode unlocked ✓', 'Mode développeur déverrouillé ✓'));
+        } else {
+          setErr(L('Wrong developer code.', 'Code développeur incorrect.'));
+          if (window.SFX) window.SFX.tap();
+        }
+      });
+    },
     closePrivacy: () => closeLayer('privacy'),
     shareHist: (el) => {
       const h = S.history.find((x) => x.id === el.dataset.id);
@@ -5234,6 +5336,7 @@
       else if (e.target.classList.contains('layer-share')) closeLayer('share');
       else if (e.target.classList.contains('layer-privacy')) closeLayer('privacy');
       else if (e.target.classList.contains('layer-confirm')) { confirmCb = null; closeLayer('confirm'); }
+      else if (e.target.classList.contains('layer-devgate')) closeLayer('devgate');
     }
   });
 
