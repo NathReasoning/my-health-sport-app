@@ -359,7 +359,7 @@ await test('polish (V6.0): non-blocking fonts, HTML lang, EX_FR vouvoiement & AR
   assert.ok(appSrc.includes("'role', 'dialog'") || appSrc.includes('"role", "dialog"'), 'openLayer must set role="dialog"');
   assert.ok(appSrc.includes("'aria-current'") || appSrc.includes('"aria-current"'), 'render() must set aria-current on active tab');
   assert.ok(appSrc.includes("e.key === 'Escape'"), 'keydown listener must handle Escape key');
-  assert.ok(appSrc.includes('My Health Sport v6.2'), 'About footer should read My Health Sport v6.2');
+  assert.ok(appSrc.includes('My Health Sport v6.2.1'), 'About footer should read My Health Sport v6.2.1');
   assert.ok(appSrc.includes('readiness-card'), 'viewToday should render unified readiness-card');
   assert.ok(appSrc.includes('openFeedback'), 'Me -> Other should expose beta Feedback sheet');
 });
