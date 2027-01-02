@@ -64,6 +64,8 @@
       soreness: {},
       challenges: {},
       sparkChat: [],
+      planTier: 'free',
+      aiTrialUsed: 0,
       v3PresetsAdded: true
     };
   }
@@ -87,7 +89,9 @@
           lastPerf: s.lastPerf && typeof s.lastPerf === 'object' ? s.lastPerf : {},
           soreness: s.soreness && typeof s.soreness === 'object' ? s.soreness : {},
           challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {},
-          sparkChat: Array.isArray(s.sparkChat) ? s.sparkChat.slice(-40) : []
+          sparkChat: Array.isArray(s.sparkChat) ? s.sparkChat.slice(-40) : [],
+          planTier: s.planTier === 'pro' ? 'pro' : 'free',
+          aiTrialUsed: clamp(parseInt(s.aiTrialUsed, 10) || 0, 0, 999)
         });
         out.profile.waterGoal = clamp(Math.round(out.profile.waterGoal) || 8, 4, 20);
         out.profile.waterGoalAuto = out.profile.waterGoalAuto !== false;
@@ -275,6 +279,7 @@
   }
 
   function maybeFetchGeminiPick(ranked, rec, forceSwap, excludeIds) {
+    if (!isProUser()) return;
     if (!ranked || ranked.length < 2) return;
     if (!window.SPARK_AI || typeof window.SPARK_AI.pickTodayAsync !== 'function' || !window.SPARK_AI.isCloudReady()) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -718,7 +723,8 @@
     if (!clean) return;
     cancelSpeech();
     const mySeq = speechSeq;
-    const useAI = S.settings.voiceMode !== 'device'
+    const useAI = isProUser()
+      && S.settings.voiceMode !== 'device'
       && window.SPARK_AI
       && typeof window.SPARK_AI.synthesizeAsync === 'function'
       && window.SPARK_AI.isCloudReady()
@@ -801,6 +807,54 @@
   let devUnlocked = false;
   let devTapCount = 0;
   let devTapTimer = null;
+
+  // V4.8 Freemium / Pro gate (3 lifetime Spark IA chat trials for Free users; Pro & Dev Mode unlock everything)
+  const FREE_AI_TRIALS = 3;
+  const isProUser = () => S.planTier === 'pro' || devUnlocked;
+  const aiTrialsLeft = () => Math.max(0, FREE_AI_TRIALS - (parseInt(S.aiTrialUsed, 10) || 0));
+
+  function closeProSheet() {
+    const el = $('#pro-sheet');
+    if (el) el.remove();
+  }
+
+  function openProSheet(reason) {
+    closeProSheet();
+    const titles = {
+      chat: L('Unlock unlimited Spark IA', 'Débloque Spark IA en illimité'),
+      voice: L('Unlock Studio IA voice', 'Débloque la voix Studio IA'),
+      mode: L('Unlock Pro Control mode', 'Débloque le mode Contrôle Pro'),
+      default: L('Upgrade to My Health Sport Pro', 'Passe à My Health Sport Pro')
+    };
+    const subs = {
+      chat: L('You used your 3 free Spark IA trials. Local quick actions remain 100% free!', 'Tu as utilisé tes 3 essais Spark IA offerts. Les 12 actions locales restent 100 % gratuites !'),
+      voice: L('Enjoy ultra-natural Gemini 3.8 coaching voices that match Spark’s mood.', 'Profite de voix neurales Gemini 3.8 ultra-naturelles adaptées à Spark.'),
+      mode: L('Create custom exercises, supersets, tempo, notes, and live kg/reps tracking.', 'Crée tes propres exos, supersets, tempo, notes et suivi kg/reps en direct.'),
+      default: L('Train smarter with unlimited AI coaching, neural voice, and full Pro customization.', 'Entraîne-toi plus intelligemment avec l’IA, la voix studio et le mode Pro complet.')
+    };
+    const t = titles[reason] || titles.default;
+    const sub = subs[reason] || subs.default;
+    const div = document.createElement('div');
+    div.id = 'pro-sheet';
+    div.className = 'ui-confirm-bg';
+    div.innerHTML =
+      '<div class="ui-confirm-card pro-sheet-card" role="dialog" aria-modal="true">' +
+        '<div class="pro-sheet-badge">' + I.crown + '<span>PRO</span></div>' +
+        '<h3 class="pro-sheet-title">' + esc(t) + '</h3>' +
+        '<p class="muted small" style="margin:6px 0 14px">' + esc(sub) + '</p>' +
+        '<ul class="pro-perk-list">' +
+          '<li>' + I.sparkles + '<span>' + L('Spark IA chat & Gemini Smart Pick', 'Chat Spark IA & Smart Pick Gemini') + '</span></li>' +
+          '<li>' + I.sound + '<span>' + L('Studio IA neural voice (Gemini 3.8)', 'Voix neurale Studio IA (Gemini 3.8)') + '</span></li>' +
+          '<li>' + I.sliders + '<span>' + L('Pro Mode: custom exercises, tempo & supersets', 'Mode Pro : exos perso, tempo & supersets') + '</span></li>' +
+          '<li>' + I.shield + '<span>' + L('Anti-abuse fair use · Cloud sync ready', 'Anti-abus souple · Sauvegarde Cloud prête') + '</span></li>' +
+        '</ul>' +
+        '<button type="button" class="btn btn-accent wide" data-action="proComingSoon">' + I.crown + L('Start 7-day free trial (Google Play)', 'Essai gratuit 7 jours (Google Play)') + '</button>' +
+        '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeProSheet">' + L('Continue with Free', 'Continuer en gratuit') + '</button>' +
+      '</div>';
+    div.addEventListener('click', (e) => { if (e.target === div) closeProSheet(); });
+    document.body.appendChild(div);
+    if (window.SFX) window.SFX.tap();
+  }
 
   async function sha256Hex(str) {
     const s = 'mhs.dev.v1:' + String(str || '');
@@ -1689,8 +1743,9 @@
             '<label class="field" style="margin:0"><span>' + L('Public Anon Key / Token (optional)', 'Clé publique anon / Token (optionnel)') + '</span><input class="input" type="password" autocomplete="off" placeholder="eyJ..." data-bind="settings.sparkAiKey" value="' + esc(s.sparkAiKey || '') + '"></label>' +
             '<button type="button" class="btn btn-soft wide" data-action="saiTestCloud">' + I.sparkles + L('Test Cloud connection', 'Tester la connexion Cloud') + '</button>' +
             '<p class="muted small" id="sai-cloud-status" style="margin:0;min-height:16px;word-break:break-word"></p>' +
-            '<div class="row2"><button type="button" class="btn btn-soft" data-action="devResetPass">' + L('Reset dev code', 'Changer le code') + '</button>' +
-            '<button type="button" class="btn btn-danger" data-action="devLock">' + I.lock + L('Lock', 'Verrouiller') + '</button></div>' +
+            '<div class="row2"><button type="button" class="btn btn-soft" data-action="devTogglePlan">' + I.crown + (S.planTier === 'pro' ? L('Plan: PRO', 'Plan : PRO') : L('Plan: Free', 'Plan : Gratuit')) + '</button>' +
+            '<button type="button" class="btn btn-soft" data-action="devResetPass">' + L('Reset dev code', 'Changer le code') + '</button></div>' +
+            '<button type="button" class="btn btn-danger wide" data-action="devLock">' + I.lock + L('Lock', 'Verrouiller') + '</button>' +
           '</div></section>';
       }
 
@@ -1741,7 +1796,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.7 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -4352,9 +4407,17 @@
     if (window.SFX) window.SFX.tap();
 
     syncSparkAICloud();
-    const useCloud = !presetId && window.SPARK_AI.isCloudReady();
+    const cloudReady = window.SPARK_AI.isCloudReady();
+    const hasTrial = aiTrialsLeft() > 0;
+    const isFreeGate = !presetId && cloudReady && !isProUser() && !hasTrial;
+    const useCloud = !presetId && cloudReady && (isProUser() || hasTrial);
     const finish = (res) => {
       saiTyping = false;
+      if (res && typeof res.trialRemaining === 'number' && !isProUser()) {
+        S.aiTrialUsed = Math.max(S.aiTrialUsed || 0, FREE_AI_TRIALS - res.trialRemaining);
+      } else if (res && res.source === 'cloud' && !res.quotaBlocked && !presetId && !isProUser()) {
+        S.aiTrialUsed = (S.aiTrialUsed || 0) + 1;
+      }
       const botMsg = {
         id: 'm-' + uid(),
         role: 'spark',
@@ -4369,12 +4432,35 @@
       if (S.sparkChat.length > 40) S.sparkChat = S.sparkChat.slice(-40);
       save();
       if (window.SFX) window.SFX.poke();
-      if (res.cloudFallback) toast(L('Cloud unreachable — answered offline', 'Cloud indisponible — réponse locale'));
+      if (res.quotaBlocked) {
+        openProSheet(res.code === 'daily_limit' ? 'default' : 'chat');
+      } else if (res.cloudFallback) {
+        toast(L('Cloud unreachable — answered offline', 'Cloud indisponible — réponse locale'));
+      } else if (res.source === 'cloud' && !isProUser()) {
+        const left = aiTrialsLeft();
+        toast(left > 0
+          ? L(left + ' free AI ' + (left === 1 ? 'trial' : 'trials') + ' left', left + ' essai' + (left > 1 ? 's' : '') + ' IA offert' + (left > 1 ? 's' : '') + ' restant' + (left > 1 ? 's' : ''))
+          : L('Last free AI trial used ✨', 'Dernier essai IA offert utilisé ✨'));
+      }
       if (saiOpen) renderSparkAI(false);
     };
 
     clearTimeout(saiTimer);
-    if (useCloud && typeof window.SPARK_AI.askAsync === 'function') {
+    if (isFreeGate) {
+      saiTimer = setTimeout(() => {
+        finish({
+          source: 'local',
+          quotaBlocked: true,
+          code: 'trial_exhausted',
+          mood: 'comeback',
+          reply: L(
+            'You used your 3 free Spark IA trials! Upgrade to Pro to unlock unlimited AI coaching, Studio IA voice, and Pro Mode. Meanwhile, all 12 local quick actions stay 100% free!',
+            'Tu as utilisé tes 3 essais Spark IA offerts ! Passe à Pro pour débloquer le chat IA illimité, la voix Studio IA et le Mode Pro. Les 12 actions rapides locales restent 100 % gratuites !'
+          ),
+          suggestions: ['recovery-check', 'quick-15']
+        });
+      }, 220);
+    } else if (useCloud && typeof window.SPARK_AI.askAsync === 'function') {
       window.SPARK_AI.askAsync(text, sparkAICtx(), presetId, histSnapshot).then(finish);
     } else {
       saiTimer = setTimeout(() => {
@@ -4667,7 +4753,12 @@
     coachStyle: (el) => { if (window.SFX) window.SFX.tap(); S.settings.coachStyle = el.dataset.v; save(); render(true); toast('Spark updated ✨'); },
     voiceMode: (el) => {
       if (window.SFX) window.SFX.tap();
-      S.settings.voiceMode = el.dataset.v === 'device' ? 'device' : 'ai';
+      const wantAI = el.dataset.v !== 'device';
+      if (wantAI && !isProUser()) {
+        openProSheet('voice');
+        return;
+      }
+      S.settings.voiceMode = wantAI ? 'ai' : 'device';
       save();
       render(true);
       toast(S.settings.voiceMode === 'ai' ? L('Studio IA voice enabled ✨', 'Voix Studio IA activée ✨') : L('System offline voice enabled', 'Voix système hors-ligne activée'));
@@ -4791,9 +4882,26 @@
     // V3.8: Training mode, Programs & Custom exercises
     proMode: (el) => {
       if (window.SFX) window.SFX.tap();
-      S.settings.proMode = el.dataset.v === '1';
+      const wantPro = el.dataset.v === '1';
+      if (wantPro && !isProUser()) {
+        openProSheet('mode');
+        return;
+      }
+      S.settings.proMode = wantPro;
       save(); render(true);
       toast(S.settings.proMode ? L('Pro Control enabled 🎛️', 'Mode Contrôle Pro activé 🎛️') : L('Guided mode enabled 🧭', 'Mode Guidé activé 🧭'));
+    },
+    closeProSheet: () => closeProSheet(),
+    proComingSoon: () => {
+      if (window.SFX) window.SFX.tap();
+      toast(L('Google Play Billing coming soon at launch ✨', 'Paiement Google Play activé à la sortie ✨'));
+    },
+    devTogglePlan: () => {
+      if (window.SFX) window.SFX.tap();
+      S.planTier = S.planTier === 'pro' ? 'free' : 'pro';
+      if (S.planTier === 'free') S.aiTrialUsed = 0;
+      save(); render(true);
+      toast(S.planTier === 'pro' ? L('Preview plan: PRO', 'Aperçu plan : PRO') : L('Preview plan: Free (3 trials reset)', 'Aperçu plan : Gratuit (3 essais remis à 0)'));
     },
     setFigStyle: (el) => {
       const next = el.dataset.v === 'classic' ? 'classic' : 'anatomy';
