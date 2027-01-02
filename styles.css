@@ -3541,6 +3541,90 @@ body.fab-hidden .spark-fab {
   color: var(--accent-2);
 }
 
+/* V5.2 3-step Onboarding Wizard */
+.onb-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.onb-dots i {
+  display: block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: width 0.25s var(--ease), background 0.25s var(--ease);
+}
+.onb-dots i.on { width: 22px; height: 8px; background: var(--accent); }
+.onb-dots i.done { width: 8px; height: 8px; background: var(--gym); }
+.onb-dots span { font-size: 11px; font-weight: 700; color: var(--muted); margin-left: 4px; }
+.onb-step-head { text-align: center; padding: 6px 0 4px; }
+.onb-title {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-size: clamp(23px, 6.4vw, 28px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+.onb-title em { font-style: normal; color: var(--accent-2); }
+.onb-spark { width: 72px; height: 72px; margin: 0 auto 6px; }
+.onb-spark svg { width: 100%; height: 100%; }
+.onb-plan-card {
+  padding: 18px;
+  margin-top: 14px;
+  border: 1px solid rgba(255, 114, 71, 0.36);
+  background: linear-gradient(160deg, rgba(255, 94, 58, 0.14), rgba(16, 21, 32, 0.92) 55%);
+}
+.onb-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 94, 58, 0.2);
+  color: var(--accent-2);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.onb-plan-badge svg { width: 12px; height: 12px; }
+.onb-plan-title { margin: 0; font-family: var(--display); font-size: 20px; letter-spacing: -0.02em; }
+.onb-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.onb-kpis > div {
+  padding: 12px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+.onb-kpis span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.onb-kpis span svg { width: 12px; height: 12px; }
+.onb-kpis b { display: block; font-family: var(--mono); font-size: 18px; margin-top: 4px; color: var(--text); }
+.onb-kpis small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+
 
 
 
