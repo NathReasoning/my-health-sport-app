@@ -816,7 +816,7 @@
     if (/already registered|already exists/i.test(msg)) return lang === 'fr' ? 'Cet email possède déjà un compte.' : 'This email is already registered.';
     if (/password.*(least|short|6)/i.test(msg)) return lang === 'fr' ? 'Mot de passe trop court (6 caractères min.).' : 'Password too short (min 6 characters).';
     if (/email.*(invalid|valid)/i.test(msg)) return lang === 'fr' ? 'Adresse email invalide.' : 'Invalid email address.';
-    if (/rate limit/i.test(msg)) return lang === 'fr' ? 'Trop de tentatives, réessaie dans un instant.' : 'Too many attempts, please wait a moment.';
+    if (/rate limit/i.test(msg)) return lang === 'fr' ? 'Trop de tentatives, réessayez dans un instant.' : 'Too many attempts, please wait a moment.';
     return msg ? msg.slice(0, 120) : (lang === 'fr' ? 'Connexion impossible pour le moment.' : 'Unable to connect right now.');
   }
 
@@ -884,8 +884,126 @@
       } catch (e) { /* ignore */ }
     }
     anonSession = null;
-    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(AUTH_KEY); } catch (e) { /* ignore */ }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(AUTH_KEY);
+        localStorage.removeItem(BACKUP_META_KEY);
+      }
+    } catch (e) { /* ignore */ }
     return { ok: true };
+  }
+
+  var BACKUP_META_KEY = 'mhs_cloud_backup_meta_v1';
+
+  function getLastBackupMeta() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      var raw = localStorage.getItem(BACKUP_META_KEY);
+      if (!raw) return null;
+      var m = JSON.parse(raw);
+      return (m && m.updatedAt) ? { updatedAt: String(m.updatedAt), email: String(m.email || '') } : null;
+    } catch (e) { return null; }
+  }
+
+  function saveBackupMeta(updatedAt, email) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(BACKUP_META_KEY, JSON.stringify({
+          updatedAt: String(updatedAt || new Date().toISOString()),
+          email: String(email || '')
+        }));
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  async function requireEmailToken(lang) {
+    var lg = lang === 'fr' ? 'fr' : 'en';
+    var acc = getAccount();
+    if (!acc.signedIn) {
+      return { ok: false, reason: 'auth', error: lg === 'fr' ? 'Connectez-vous avec votre e-mail pour utiliser la sauvegarde Cloud.' : 'Sign in with your email to use Cloud backup.' };
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, reason: 'offline', error: lg === 'fr' ? 'Hors-ligne — vérifiez votre connexion.' : 'Offline — check your connection.' };
+    }
+    var base = supabaseBaseUrl();
+    if (!base || !apiToken) {
+      return { ok: false, reason: 'config', error: lg === 'fr' ? 'Service Cloud non configuré pour le moment.' : 'Cloud service is not configured yet.' };
+    }
+    var tok = await ensureAnonAuth();
+    var accAfter = getAccount();
+    if (!tok || !accAfter.signedIn) {
+      return { ok: false, reason: 'auth', error: lg === 'fr' ? 'Session expirée. Veuillez vous reconnecter.' : 'Session expired. Please sign in again.' };
+    }
+    return { ok: true, base: base, token: tok, userId: accAfter.userId, email: accAfter.email };
+  }
+
+  async function uploadBackupAsync(payloadObj, lang) {
+    var lg = lang === 'fr' ? 'fr' : 'en';
+    var ctx = await requireEmailToken(lg);
+    if (!ctx.ok) return ctx;
+    if (!payloadObj || typeof payloadObj !== 'object') {
+      return { ok: false, reason: 'invalid', error: lg === 'fr' ? 'Données de sauvegarde invalides.' : 'Invalid backup payload.' };
+    }
+    var nowIso = new Date().toISOString();
+    try {
+      var res = await fetch(ctx.base + '/rest/v1/user_backups?on_conflict=user_id', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: apiToken,
+          Authorization: 'Bearer ' + ctx.token,
+          Prefer: 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify({
+          user_id: ctx.userId,
+          payload: payloadObj,
+          updated_at: nowIso
+        })
+      });
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          return { ok: false, reason: 'auth', error: lg === 'fr' ? 'Autorisation refusée. Reconnectez-vous.' : 'Authorization failed. Please sign in again.' };
+        }
+        return { ok: false, reason: 'error', error: lg === 'fr' ? 'Sauvegarde Cloud impossible (' + res.status + ').' : 'Cloud backup failed (' + res.status + ').' };
+      }
+      var rows = await res.json().catch(function () { return []; });
+      var savedAt = (Array.isArray(rows) && rows[0] && rows[0].updated_at) ? String(rows[0].updated_at) : nowIso;
+      saveBackupMeta(savedAt, ctx.email);
+      return { ok: true, updatedAt: savedAt, email: ctx.email };
+    } catch (e) {
+      return { ok: false, reason: 'offline', error: lg === 'fr' ? 'Hors-ligne — vérifiez votre connexion.' : 'Offline — check your connection.' };
+    }
+  }
+
+  async function fetchBackupAsync(lang) {
+    var lg = lang === 'fr' ? 'fr' : 'en';
+    var ctx = await requireEmailToken(lg);
+    if (!ctx.ok) return ctx;
+    try {
+      var url = ctx.base + '/rest/v1/user_backups?select=payload,updated_at&user_id=eq.' + encodeURIComponent(ctx.userId) + '&limit=1';
+      var res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          apikey: apiToken,
+          Authorization: 'Bearer ' + ctx.token
+        }
+      });
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          return { ok: false, reason: 'auth', error: lg === 'fr' ? 'Autorisation refusée. Reconnectez-vous.' : 'Authorization failed. Please sign in again.' };
+        }
+        return { ok: false, reason: 'error', error: lg === 'fr' ? 'Restauration Cloud impossible (' + res.status + ').' : 'Cloud restore failed (' + res.status + ').' };
+      }
+      var rows = await res.json().catch(function () { return []; });
+      if (!Array.isArray(rows) || !rows.length || !rows[0] || !rows[0].payload) {
+        return { ok: false, reason: 'empty', error: lg === 'fr' ? 'Aucune sauvegarde Cloud trouvée pour ce compte.' : 'No Cloud backup found for this account.' };
+      }
+      var updatedAt = String(rows[0].updated_at || '');
+      if (updatedAt) saveBackupMeta(updatedAt, ctx.email);
+      return { ok: true, payload: rows[0].payload, updatedAt: updatedAt, email: ctx.email };
+    } catch (e) {
+      return { ok: false, reason: 'offline', error: lg === 'fr' ? 'Hors-ligne — vérifiez votre connexion.' : 'Offline — check your connection.' };
+    }
   }
 
   async function ensureAnonAuth() {
@@ -1269,6 +1387,9 @@
     signUpEmail: signUpEmail,
     signInEmail: signInEmail,
     signOutAccount: signOutAccount,
+    getLastBackupMeta: getLastBackupMeta,
+    uploadBackupAsync: uploadBackupAsync,
+    fetchBackupAsync: fetchBackupAsync,
     localizedPresets: localizedPresets,
     contextualChips: contextualChips,
     matchPrompts: matchPrompts,
