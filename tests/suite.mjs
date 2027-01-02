@@ -328,6 +328,11 @@ await test('spark-ai.js: memory extraction, recall, backup & user_plans sync', a
   assert.equal(devPl.plan, 'pro');
   assert.equal(devPl.rawPlan, 'dev');
   assert.equal(devPl.unlimited, true);
+
+  mockRes = () => ({ ok: true, status: 201, json: async () => [] });
+  const fb = await AI.submitFeedbackAsync({ kind: 'idea', message: 'Super app!', diag: 'v6.3' }, 'fr');
+  assert.equal(fb.ok, true);
+  assert.ok(lastUrl.includes('/rest/v1/user_feedback'));
 });
 
 // 6. V6.0 Polish, accessibility & offline resilience
@@ -359,9 +364,10 @@ await test('polish (V6.0): non-blocking fonts, HTML lang, EX_FR vouvoiement & AR
   assert.ok(appSrc.includes("'role', 'dialog'") || appSrc.includes('"role", "dialog"'), 'openLayer must set role="dialog"');
   assert.ok(appSrc.includes("'aria-current'") || appSrc.includes('"aria-current"'), 'render() must set aria-current on active tab');
   assert.ok(appSrc.includes("e.key === 'Escape'"), 'keydown listener must handle Escape key');
-  assert.ok(appSrc.includes('My Health Sport v6.2.1'), 'About footer should read My Health Sport v6.2.1');
+  assert.ok(appSrc.includes('My Health Sport v6.3'), 'About footer should read My Health Sport v6.3');
   assert.ok(appSrc.includes('readiness-card'), 'viewToday should render unified readiness-card');
   assert.ok(appSrc.includes('openFeedback'), 'Me -> Other should expose beta Feedback sheet');
+  assert.ok(appSrc.includes('fbSend'), 'Feedback sheet should expose direct send to developers');
 });
 
 // 7. V6.1 Extracted Modules: store.js, voice.js, share.js
