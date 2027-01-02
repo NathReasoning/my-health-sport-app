@@ -369,11 +369,11 @@
       { en: 'Stop poking me. Start a set! 🫡', fr: 'Assez cliqué — passons à une série ! 🫡' },
       { en: 'That finger moves fast — now make your legs move faster.', fr: 'Votre doigt est rapide — passons maintenant à l\'action.' },
       { en: 'Zero shortcuts. One rep at a time.', fr: 'Zéro raccourci. Une rep après l\'autre.' },
-      { en: 'Hydrate. Train. Recover. Repeat.', fr: 'Hydrate. Entraîne. Récupère. Répète.' },
+      { en: 'Hydrate. Train. Recover. Repeat.', fr: 'Hydratez. Entraînez. Récupérez. Répétez.' },
       { en: 'Comfort zone? Never heard of it.', fr: 'Zone de confort ? Connais pas.' },
       { en: 'Eyes on the goal, {name}. Less tapping, more lifting.', fr: 'Les yeux sur l\'objectif, {name}. Moins d\'appuis, plus de reps.' },
       { en: 'No whining, just results.', fr: 'Zéro plainte, que des résultats.' },
-      { en: 'If it burns, it\'s working. Push!', fr: 'Si ça brûle, c\'est que ça marche. Pousse !' }
+      { en: 'If it burns, it\'s working. Push!', fr: 'Si ça brûle, c\'est que ça marche. Poussez !' }
     ],
     funny: [
       { en: 'Hey, that tickles! Watch the flame 😂', fr: 'Hé, ça chatouille ! Attention à la flamme 😂' },
