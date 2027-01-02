@@ -86,11 +86,11 @@
 
   /* ================= Hydration Recommendation (33 ml/kg) ================= */
   function waterRec(weightKg, activeMinToday) {
-    var w = Number(weightKg) || 75;
-    var m = Math.max(0, Number(activeMinToday) || 0);
+    var w = clamp(Number(weightKg) || 75, 30, 250);
+    var m = clamp(Number(activeMinToday) || 0, 0, 240);
     var baseL = round(w * 0.033, 2);
     var extraL = round((m / 60) * 0.5, 2);
-    var totalL = round(baseL + extraL, 2);
+    var totalL = round(Math.min(5.0, baseL + extraL), 2);
     var glasses = clamp(Math.round(totalL / 0.25), 4, 20);
     return { baseL: baseL, extraL: extraL, totalL: totalL, glasses: glasses };
   }
