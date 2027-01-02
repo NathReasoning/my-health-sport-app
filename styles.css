@@ -750,12 +750,16 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   background: #f4f6fa;
   color: #06080c;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: center;
+  max-width: calc(100vw - 28px);
+  overflow-wrap: anywhere;
   opacity: 0;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
   transition: opacity 0.28s var(--ease), transform 0.36s var(--ease-spring);
   pointer-events: none;
-  white-space: nowrap;
+  white-space: normal;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .confetti { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
