@@ -202,21 +202,24 @@ serve(async (req: Request) => {
       const ttsEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${ttsModel}:generateContent?key=${apiKey}`;
 
       // Gemini 3.8 TTS expects verbatim spoken text only inside parts[].text
-      const ttsRes = await fetch(ttsEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName },
-              },
+      const callTts = (voiceConfig: Record<string, unknown>) =>
+        fetch(ttsEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: { voiceConfig },
             },
-          },
-        }),
-      });
+          }),
+        });
+
+      let ttsRes = await callTts({ voice: voiceName });
+      if (!ttsRes.ok && ttsRes.status === 400) {
+        // Fallback for older prebuiltVoiceConfig schema
+        ttsRes = await callTts({ prebuiltVoiceConfig: { voiceName } });
+      }
 
       if (!ttsRes.ok) {
         const errTxt = await ttsRes.text();
