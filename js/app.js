@@ -200,22 +200,156 @@
     return h ? new Date(h.date).getTime() : 0;
   }
 
-  function suggested() {
+  let smartPickIdx = 0;
+  let smartPickInflight = '';
+
+  function recentWorkoutIds(n) {
+    const out = [];
+    const hist = (S.history || []).slice().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    for (let i = 0; i < hist.length && out.length < (n || 5); i++) {
+      const id = hist[i].workoutId;
+      if (id && out[out.length - 1] !== id) out.push(id);
+    }
+    return out;
+  }
+
+  function smartPickContext(rec) {
+    const recentIds = recentWorkoutIds(5);
+    const lastW = recentIds.length ? S.workouts.find((w) => w.id === recentIds[0]) : null;
+    const lastZones = (lastW && window.RECOVERY && window.RECOVERY.workoutZones)
+      ? Object.keys(window.RECOVERY.workoutZones(lastW, EX) || {}).filter((k) => window.RECOVERY.workoutZones(lastW, EX)[k] >= 0.45)
+      : [];
+    const lastDoneMap = {};
+    placeWorkouts().forEach((w) => { lastDoneMap[w.id] = lastDone(w.id); });
+    return {
+      goalType: (S.profile && S.profile.goalType) || 'fit',
+      level: (S.profile && S.profile.level) || 'intermediate',
+      recentIds,
+      lastZones,
+      lastDoneMap,
+      fatigueKey: (rec && Array.isArray(rec.fatiguedZones) ? rec.fatiguedZones.map((z) => z.id).sort().join(',') : '')
+    };
+  }
+
+  function smartPickCacheKey(ctx) {
+    return dk() + '|' + S.place + '|' + ctx.goalType + '|' + ctx.level + '|' + ctx.fatigueKey + '|' + (ctx.recentIds[0] || '');
+  }
+
+  function suggestedRanked(rec) {
+    const list = placeWorkouts().filter((w) => w.items.length);
+    if (!list.length) return [];
+    if (window.RECOVERY && typeof window.RECOVERY.smartRank === 'function') {
+      const r = rec || getRecovery();
+      return window.RECOVERY.smartRank(list, smartPickContext(r), r, EX);
+    }
+    return list.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id)).map((w) => ({
+      workout: w, score: 50, intensity: 'moderate', zones: [], analysis: null, reasonEn: '', reasonFr: ''
+    }));
+  }
+
+  function maybeFetchGeminiPick(ranked, rec, forceSwap, excludeIds) {
+    if (!ranked || ranked.length < 2) return;
+    if (!window.SPARK_AI || typeof window.SPARK_AI.pickTodayAsync !== 'function' || !window.SPARK_AI.isCloudReady()) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const ctx = smartPickContext(rec);
+    const cacheKey = smartPickCacheKey(ctx);
+    const cached = S.smartPickCache;
+    if (!forceSwap && cached && cached.key === cacheKey && cached.workoutId) return;
+    const inflightKey = cacheKey + (forceSwap ? '|swap|' + (excludeIds || []).join(',') : '');
+    if (smartPickInflight === inflightKey) return;
+    smartPickInflight = inflightKey;
+
+    const payload = {
+      lang: LANG,
+      profile: {
+        level: ctx.level,
+        goalType: ctx.goalType,
+        place: S.place,
+        weeklyGoal: (S.profile && S.profile.weeklyGoal) || 4
+      },
+      recovery: {
+        overall: rec ? rec.overall : 100,
+        fatiguedZones: rec && Array.isArray(rec.fatiguedZones) ? rec.fatiguedZones.map((z) => ({ id: z.id, readiness: z.readiness })) : []
+      },
+      recentIds: ctx.recentIds,
+      excludeIds: Array.isArray(excludeIds) ? excludeIds.slice(0, 6) : [],
+      candidates: ranked.slice(0, 12).map((r) => ({
+        id: r.workout.id,
+        name: r.workout.name,
+        min: estimate(r.workout).min,
+        intensity: r.intensity,
+        zones: r.zones,
+        score: r.score
+      }))
+    };
+
+    window.SPARK_AI.pickTodayAsync(payload).then((res) => {
+      if (smartPickInflight === inflightKey) smartPickInflight = '';
+      if (!res || !res.workoutId) return;
+      S.smartPickCache = {
+        key: cacheKey,
+        workoutId: res.workoutId,
+        reason: res.reason || '',
+        mood: res.mood || 'happy',
+        ts: Date.now()
+      };
+      smartPickIdx = 0;
+      save();
+      if (S.tab === 'today' && !activeModalOpen()) render(true);
+    }).catch(() => {
+      if (smartPickInflight === inflightKey) smartPickInflight = '';
+    });
+  }
+
+  function activeModalOpen() {
+    return !!document.querySelector('.modal.open, .sheet.open, #sai-modal.open, .player.open');
+  }
+
+  function suggestedMeta(rec) {
     const planned = S.plan && S.plan[todayDow()];
     if (planned && planned !== 'rest') {
       const pw = S.workouts.find((w) => w.id === planned && w.items.length);
-      if (pw) return pw;
+      if (pw) return { workout: pw, source: 'plan', reason: L('Scheduled in your weekly plan', 'Prévue dans ton planning de la semaine'), canSwap: false, ranked: [] };
     }
     if (S.program && window.PROGRAMS) {
       const pr = window.PROGRAMS.progress(S.program, S.customPrograms);
       if (pr && !pr.finished && pr.nextWorkoutId) {
         const nw = S.workouts.find((w) => w.id === pr.nextWorkoutId && w.items.length);
-        if (nw) return nw;
+        if (nw) return { workout: nw, source: 'program', reason: L('Next session in your active program', 'Prochaine séance de ton programme actif'), canSwap: false, ranked: [] };
       }
     }
-    const list = placeWorkouts().filter((w) => w.items.length);
-    if (!list.length) return null;
-    return list.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id))[0];
+    const r = rec || getRecovery();
+    const ranked = suggestedRanked(r);
+    if (!ranked.length) return { workout: null, source: 'none', reason: '', canSwap: false, ranked: [] };
+
+    const ctx = smartPickContext(r);
+    const cacheKey = smartPickCacheKey(ctx);
+    const cached = S.smartPickCache;
+    if (smartPickIdx === 0 && cached && cached.key === cacheKey && cached.workoutId) {
+      const cw = ranked.find((x) => x.workout.id === cached.workoutId);
+      if (cw) {
+        return {
+          workout: cw.workout,
+          source: 'ai',
+          reason: cached.reason || (LANG === 'fr' ? cw.reasonFr : cw.reasonEn),
+          canSwap: ranked.length > 1,
+          ranked
+        };
+      }
+    }
+    const idx = ((smartPickIdx % ranked.length) + ranked.length) % ranked.length;
+    const item = ranked[idx];
+    return {
+      workout: item.workout,
+      source: 'local',
+      reason: LANG === 'fr' ? item.reasonFr : item.reasonEn,
+      canSwap: ranked.length > 1,
+      ranked
+    };
+  }
+
+  function suggested() {
+    return suggestedMeta().workout;
   }
 
   const daySet = () => new Set(S.history.map((h) => h.day).concat(S.frozenDays || []));
@@ -687,8 +821,12 @@
   function viewToday() {
     const p = S.profile;
     const isPro = !!S.settings.proMode;
-    const wBase = suggested();
     const rec = getRecovery();
+    const sMeta = suggestedMeta(rec);
+    const wBase = sMeta.workout;
+    if (sMeta.source === 'local' && sMeta.ranked && sMeta.ranked.length > 1) {
+      maybeFetchGeminiPick(sMeta.ranked, rec, false, []);
+    }
     const stW = S.workouts.find((x) => x.kind === 'stretch');
     const wu = S.workouts.find((x) => x.kind === 'warmup');
     const pick = (rec && window.RECOVERY && wBase)
@@ -790,9 +928,20 @@
         )) + '</p><button type="button" class="adapt-link" data-action="startAdapt" data-id="' + esc(w.id) + '">' + L('Launch adapted', 'Lancer en mode Adapté') + ' →</button></div>';
       }
 
-      html += '<section class="card hero"><div class="hero-fig"><span class="hero-tag' + (pick.switched ? ' is-adapted' : '') + '">' + esc(pickTag) + '</span>' + slot(firstAnim, '', firstEx.group || '') + '</div><div class="hero-body">' +
+      const reasonRow = (sMeta.reason || sMeta.canSwap)
+        ? '<div class="hero-reason-row">' +
+          '<p class="hero-reason">' +
+            (sMeta.source === 'ai' ? '<span class="hero-ai-badge">' + I.sparkles + 'Spark IA</span>' : '') +
+            '<span>' + esc(sMeta.reason || '') + '</span>' +
+          '</p>' +
+          (sMeta.canSwap ? '<button type="button" class="hero-swap-btn" data-action="swapTodayPick" aria-label="' + L('Another workout', 'Autre séance') + '">' + I.repeat + L('Swap', 'Autre') + '</button>' : '') +
+        '</div>'
+        : '';
+
+      html += '<section class="card hero"><div class="hero-fig"><span class="hero-tag' + (pick.switched ? ' is-adapted' : (sMeta.source === 'ai' ? ' is-ai' : '')) + '">' + esc(pickTag) + '</span>' + slot(firstAnim, '', firstEx.group || '') + '</div><div class="hero-body">' +
         '<h2 class="hero-title">' + esc(w.name) + '</h2>' +
         '<div class="meta"><span>' + I.clock + e.min + ' min</span><span>' + I.flame + '~' + e.kcal + ' kcal</span><span>' + I.layers + w.items.length + ' moves' + ((w.rounds || 1) > 1 ? ' × ' + w.rounds : '') + '</span></div>' +
+        reasonRow +
         adaptHtml +
         '<button class="btn btn-accent btn-lg" data-action="start" data-id="' + w.id + '">' + I.play + 'Start workout</button></div></section>';
       if (wu || stW) {
@@ -1515,7 +1664,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.5 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.6 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -4445,6 +4594,20 @@
       save();
       render(true);
       toast(S.settings.voiceMode === 'ai' ? L('Studio IA voice enabled ✨', 'Voix Studio IA activée ✨') : L('System offline voice enabled', 'Voix système hors-ligne activée'));
+    },
+    swapTodayPick: () => {
+      if (window.SFX) window.SFX.tap();
+      const rec = getRecovery();
+      const ranked = suggestedRanked(rec);
+      if (ranked.length < 2) return;
+      const curMeta = suggestedMeta(rec);
+      const excludeId = curMeta.workout ? curMeta.workout.id : '';
+      smartPickIdx = (smartPickIdx + 1) % ranked.length;
+      if (excludeId && ranked[smartPickIdx] && ranked[smartPickIdx].workout.id === excludeId) {
+        smartPickIdx = (smartPickIdx + 1) % ranked.length;
+      }
+      render(true);
+      toast(L('New workout suggestion', 'Nouvelle suggestion prête'));
     },
     water: (el) => {
       if (window.SFX) window.SFX.tap();
