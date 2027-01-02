@@ -734,6 +734,7 @@
         .then((clip) => {
           if (mySeq !== speechSeq) return;
           if (clip && clip.audio) {
+            if (force) toast('Studio IA · Gemini' + (clip.voiceName ? ' (' + clip.voiceName + ')' : '') + ' ✨');
             window.SPARK_AI.playAudioBase64(
               clip.audio,
               clip.mimeType,
@@ -742,13 +743,23 @@
               () => { if (window.MUSIC) window.MUSIC.duck(false); }
             );
           } else {
+            if (force) {
+              const err = (window.SPARK_AI.getLastTtsError && window.SPARK_AI.getLastTtsError()) || '';
+              toast(L('Device voice fallback', 'Repli voix appareil') + (err ? ' · ' + err.slice(0, 75) : ''));
+            }
             speakDevice(clean, lang);
           }
         })
         .catch(() => {
-          if (mySeq === speechSeq) speakDevice(clean, lang);
+          if (mySeq === speechSeq) {
+            if (force) toast(L('Device voice fallback · Network error', 'Repli voix appareil · Erreur réseau'));
+            speakDevice(clean, lang);
+          }
         });
       return;
+    }
+    if (force && S.settings.voiceMode !== 'device' && devUnlocked) {
+      toast(L('Device voice (connect Cloud for Studio IA)', 'Voix appareil (connecte le Cloud pour Studio IA)'));
     }
     speakDevice(clean, lang);
   }
@@ -1789,7 +1800,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.1 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.2 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
