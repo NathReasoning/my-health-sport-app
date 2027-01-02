@@ -64,7 +64,13 @@
     bike:        { p: ['quads', 'glutes'], s: ['hamstrings', 'calves', 'abs'] },
     rower:       { p: ['back', 'quads', 'glutes'], s: ['biceps', 'forearms', 'abs', 'hamstrings'] },
     elliptical:  { p: ['quads', 'glutes'], s: ['shoulders', 'calves', 'hamstrings', 'abs'] },
-    stair:       { p: ['quads', 'glutes', 'calves'], s: ['hamstrings', 'abs'] }
+    stair:       { p: ['quads', 'glutes', 'calves'], s: ['hamstrings', 'abs'] },
+    towelrow:    { p: ['back'], s: ['biceps', 'shoulders', 'lowerback'], flip: -1 },
+    invrow:      { p: ['back', 'biceps'], s: ['forearms', 'abs', 'shoulders'] },
+    pikepush:    { p: ['shoulders', 'triceps'], s: ['chest', 'abs'] },
+    proneytw:    { p: ['back', 'shoulders'], s: ['lowerback'], flip: -1 },
+    splitsquat:  { p: ['quads', 'glutes'], s: ['hamstrings', 'calves', 'abs'] },
+    singlebridge:{ p: ['glutes', 'hamstrings'], s: ['lowerback', 'abs'] }
   };
 
   const GROUP_FALLBACK = {
