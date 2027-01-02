@@ -174,9 +174,11 @@
     state = state || {};
     nowMs = nowMs || Date.now();
     var todayKey = dateKey(nowMs);
+    var todayCheckin = (state.checkins && state.checkins[todayKey]) || '';
     var waterGoal = clamp(Math.round((state.profile && state.profile.waterGoal) || 8), 4, 20);
     var todayWat = (state.water && state.water[todayKey]) || 0;
     var speedMult = todayWat >= waterGoal ? 1.06 : 1.0;
+    if (todayCheckin === 'high') speedMult = speedMult * 1.10;
 
     var fatigueAcc = {};
     ZONES.forEach(function (z) { fatigueAcc[z.id] = 0; });
@@ -246,6 +248,8 @@
         }
       }
 
+      if (todayCheckin === 'low') f += 16;
+      else if (todayCheckin === 'high') f *= 0.90;
       f = clamp(f * stretchFactor, 0, 95);
       var readiness = Math.round(100 - f);
       var status = readiness >= 75 ? 'fresh' : readiness >= 45 ? 'recovering' : 'fatigued';
@@ -284,7 +288,8 @@
       freshZones: freshZones,
       recentTrigger: recentTrigger,
       hydrationBoost: speedMult > 1,
-      stretchBoost: stretchFactor < 1
+      stretchBoost: stretchFactor < 1,
+      checkin: todayCheckin
     };
   }
 
@@ -622,6 +627,42 @@
       front + back + '</svg>';
   }
 
+  function findAlternatives(exId, EX, opts) {
+    if (!exId || !EX || !EX[exId]) return [];
+    opts = opts || {};
+    var place = opts.place || 'home';
+    var equip = opts.equipment || (place === 'gym' ? 'gym' : 'bodyweight');
+    var cur = EX[exId];
+    var curZones = exerciseZones(cur);
+    var results = [];
+    Object.keys(EX).forEach(function (id) {
+      if (id === exId) return;
+      var ex = EX[id];
+      if (!ex || ex.group === 'mobility') return;
+      if (equip === 'bodyweight' && ex.equip === true) return;
+      if (equip === 'dumbbells' && ex.equip === true && /^(deadlift|bench-press|lat-pulldown)$/.test(id)) return;
+      var candZones = exerciseZones(ex);
+      var primaryOverlap = 0;
+      var score = 0;
+      Object.keys(curZones).forEach(function (z) {
+        if (!candZones[z]) return;
+        if (curZones[z] >= 0.8 && candZones[z] >= 0.8) {
+          primaryOverlap++;
+          score += 40;
+        } else {
+          score += 15;
+        }
+      });
+      if (ex.group && ex.group === cur.group) score += 18;
+      if (ex.place === place || ex.place === 'both') score += 10;
+      if (score > 0 && (primaryOverlap > 0 || (ex.group && ex.group === cur.group))) {
+        results.push({ id: id, ex: ex, score: score, exactMatch: primaryOverlap > 0 });
+      }
+    });
+    results.sort(function (a, b) { return b.score - a.score; });
+    return results.slice(0, 6);
+  }
+
   window.RECOVERY = {
     ZONES: ZONES,
     MUSCLE_TO_ZONE: MUSCLE_TO_ZONE,
@@ -630,6 +671,7 @@
     exerciseZones: exerciseZones,
     workoutZones: workoutZones,
     dominantZones: dominantZones,
+    findAlternatives: findAlternatives,
     computeWorkoutFatigue: computeWorkoutFatigue,
     compute: compute,
     analyzeWorkout: analyzeWorkout,
