@@ -34,3 +34,11 @@ https://<TON_PROJECT_REF>.supabase.co/functions/v1/spark-ai
 4. Clique sur **Tester la connexion** → le badge de Spark IA passe de **`Local`** à **`Cloud`** ✨
 
 Si l’utilisateur est hors-ligne ou sans URL configurée, **Spark IA continue de fonctionner à 100 % en local** (12 actions préfaites + double validation + autocomplétion).
+
+## 5. Activer la voix off **Studio IA (Gemini 3.8)** — V4.5
+Aucune nouvelle fonction ni nouvelle clé à créer ! Il suffit de :
+1. Copier le contenu mis à jour de [`supabase/functions/spark-ai/index.ts`](supabase/functions/spark-ai/index.ts).
+2. Aller dans **Supabase → Edge Functions → `spark-ai`** → coller et cliquer sur **Deploy**.
+
+La voix s’adapte automatiquement à la personnalité de Spark (`Sympa` → `Puck`, `Strict` → `Fenrir`, `Drôle` → `Aoede`) avec cache en mémoire et repli hors-ligne automatique sur la voix système.
+
