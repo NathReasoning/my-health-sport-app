@@ -732,7 +732,22 @@
       && window.SPARK_AI.isCloudReady()
       && (typeof navigator === 'undefined' || navigator.onLine !== false);
     if (useAI) {
-      window.SPARK_AI.synthesizeAsync(clean, lang, S.settings.coachStyle || 'friendly')
+      const style = S.settings.coachStyle || 'friendly';
+      const cached = (typeof window.SPARK_AI.getCached === 'function')
+        ? window.SPARK_AI.getCached(clean, lang, style)
+        : null;
+      if (cached && cached.audio) {
+        if (force) toast('Studio IA · Gemini' + (cached.voiceName ? ' (' + cached.voiceName + ')' : '') + ' ⚡');
+        window.SPARK_AI.playAudioBase64(
+          cached.audio,
+          cached.mimeType,
+          S.settings.rate || 1,
+          () => { if (window.MUSIC) window.MUSIC.duck(true); },
+          () => { if (window.MUSIC) window.MUSIC.duck(false); }
+        );
+        return;
+      }
+      window.SPARK_AI.synthesizeAsync(clean, lang, style)
         .then((clip) => {
           if (mySeq !== speechSeq) return;
           if (clip && clip.audio) {
@@ -766,12 +781,44 @@
     speakDevice(clean, lang);
   }
 
-  function say(key, vars) {
+  function formatVoiceLine(key, vars) {
     const lang = LANG;
-    let t = VOICE[lang][key] || '';
+    let t = (VOICE[lang] && VOICE[lang][key]) || '';
     vars = Object.assign({ user: S.profile.name || '' }, vars || {});
-    t = t.replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? vars[k] : ''));
-    speak(t, lang);
+    return t.replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? vars[k] : ''));
+  }
+
+  function prefetchWorkoutSpeech(steps) {
+    if (!isProUser() || S.settings.voiceMode === 'device' || !S.settings.voice) return;
+    if (!window.SPARK_AI || typeof window.SPARK_AI.prefetchList !== 'function') return;
+    if (typeof syncSparkAICloud === 'function') syncSparkAICloud();
+    if (!window.SPARK_AI.isCloudReady()) return;
+    const lines = [
+      formatVoiceLine('half'),
+      formatVoiceLine('ten'),
+      formatVoiceLine('done')
+    ];
+    if (Array.isArray(steps) && steps.length) {
+      const firstEx = EX[steps[0].it.ex];
+      if (firstEx) lines.push(formatVoiceLine('ready', { name: firstEx.name }));
+      for (let i = 0; i < steps.length && lines.length < 18; i++) {
+        const st = steps[i];
+        if (st.kind === 'work') {
+          const ex = EX[st.it.ex];
+          if (!ex) continue;
+          const setTxt = st.it.sets > 1 ? VOICE[LANG].setOf.replace('{s}', st.set).replace('{n}', st.it.sets) : '';
+          lines.push(formatVoiceLine(st.it.type === 'time' ? 'time' : 'reps', { name: ex.name, set: setTxt, v: st.it.value }));
+        } else if (st.kind === 'rest') {
+          const nx = steps[nextWorkIndex(i)];
+          lines.push(formatVoiceLine('rest', { secs: st.dur, name: nx && EX[nx.it.ex] ? EX[nx.it.ex].name : '' }));
+        }
+      }
+    }
+    window.SPARK_AI.prefetchList(lines, LANG, S.settings.coachStyle || 'friendly');
+  }
+
+  function say(key, vars) {
+    speak(formatVoiceLine(key, vars), LANG);
   }
 
   /* ================= UI bits ================= */
@@ -1803,7 +1850,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.4 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.5 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -2222,6 +2269,7 @@
     const st = curStep();
     if (st.kind === 'ready') {
       PL.total = PL.remaining = 10;
+      prefetchWorkoutSpeech(PL.steps);
       say('ready', { name: EX[PL.steps[0].it.ex].name });
     } else if (st.kind === 'work') {
       if (st.it.type === 'time') { PL.total = PL.remaining = st.it.value; } else { PL.total = PL.remaining = null; }
