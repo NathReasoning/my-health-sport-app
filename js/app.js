@@ -814,12 +814,10 @@
   const aiTrialsLeft = () => Math.max(0, FREE_AI_TRIALS - (parseInt(S.aiTrialUsed, 10) || 0));
 
   function closeProSheet() {
-    const el = $('#pro-sheet');
-    if (el) el.remove();
+    closeLayer('pro');
   }
 
   function openProSheet(reason) {
-    closeProSheet();
     const titles = {
       chat: L('Unlock unlimited Spark IA', 'Débloque Spark IA en illimité'),
       voice: L('Unlock Studio IA voice', 'Débloque la voix Studio IA'),
@@ -834,11 +832,8 @@
     };
     const t = titles[reason] || titles.default;
     const sub = subs[reason] || subs.default;
-    const div = document.createElement('div');
-    div.id = 'pro-sheet';
-    div.className = 'ui-confirm-bg';
-    div.innerHTML =
-      '<div class="ui-confirm-card pro-sheet-card" role="dialog" aria-modal="true">' +
+    openLayer('pro',
+      '<div class="panel pro-sheet-card"><div class="grabber"></div>' +
         '<div class="pro-sheet-badge">' + I.crown + '<span>PRO</span></div>' +
         '<h3 class="pro-sheet-title">' + esc(t) + '</h3>' +
         '<p class="muted small" style="margin:6px 0 14px">' + esc(sub) + '</p>' +
@@ -850,9 +845,7 @@
         '</ul>' +
         '<button type="button" class="btn btn-accent wide" data-action="proComingSoon">' + I.crown + L('Start 7-day free trial (Google Play)', 'Essai gratuit 7 jours (Google Play)') + '</button>' +
         '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeProSheet">' + L('Continue with Free', 'Continuer en gratuit') + '</button>' +
-      '</div>';
-    div.addEventListener('click', (e) => { if (e.target === div) closeProSheet(); });
-    document.body.appendChild(div);
+      '</div>', true);
     if (window.SFX) window.SFX.tap();
   }
 
@@ -1538,7 +1531,7 @@
   }
 
   function voicePicker() {
-    const aiOn = S.settings.voiceMode !== 'device';
+    const aiOn = isProUser() && S.settings.voiceMode !== 'device';
     const cloudReady = !!(window.SPARK_AI && window.SPARK_AI.isCloudReady());
     let head = '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Voice engine', 'Moteur vocal') + '</b>' +
       '<span>' + (aiOn
@@ -1796,7 +1789,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v4.8.1 · ' + L('Local-first training app', 'App d\'entraînement hors-ligne') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-first PWA · Zero trackers · Private local data.', 'PWA hors-ligne · Zéro traceur · Données privées locales.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
