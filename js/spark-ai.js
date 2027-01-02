@@ -750,6 +750,107 @@
   function setToken(tok) { apiToken = String(tok || '').trim(); }
   function isCloudReady() { return /^https:\/\//i.test(apiEndpoint) || /^http:\/\/localhost\b/i.test(apiEndpoint); }
 
+  // V5.1 Silent Anonymous Auth (zero login screen; ties server-side quotas to a real unique user_id)
+  var AUTH_KEY = 'mhs_anon_auth_v1';
+  var anonSession = null;
+  var anonPromise = null;
+  var anonDisabledUntil = 0;
+
+  function loadAnonSession() {
+    if (anonSession) return anonSession;
+    try {
+      var raw = typeof localStorage !== 'undefined' ? localStorage.getItem(AUTH_KEY) : null;
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.access_token && parsed.refresh_token) anonSession = parsed;
+      }
+    } catch (e) { /* ignore */ }
+    return anonSession;
+  }
+
+  function saveAnonSession(data) {
+    if (!data || !data.access_token) return null;
+    var exp = Number(data.expires_at) || (Math.floor(Date.now() / 1000) + (Number(data.expires_in) || 3600));
+    anonSession = {
+      access_token: String(data.access_token),
+      refresh_token: String(data.refresh_token || ''),
+      expires_at: exp,
+      user_id: (data.user && data.user.id) ? String(data.user.id) : (anonSession ? anonSession.user_id : '')
+    };
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(AUTH_KEY, JSON.stringify(anonSession));
+    } catch (e) { /* ignore */ }
+    return anonSession;
+  }
+
+  function supabaseBaseUrl() {
+    if (!/^https:\/\/[^/]+\.supabase\.co\b/i.test(apiEndpoint)) return '';
+    return apiEndpoint.replace(/\/functions\/v1\/.*$/i, '');
+  }
+
+  function getAnonUserId() {
+    var s = loadAnonSession();
+    return (s && s.user_id) ? s.user_id : '';
+  }
+
+  async function ensureAnonAuth() {
+    if (!apiToken || !isCloudReady()) return '';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return '';
+    var base = supabaseBaseUrl();
+    if (!base) return '';
+    var nowSec = Math.floor(Date.now() / 1000);
+    var cur = loadAnonSession();
+    if (cur && cur.access_token && cur.expires_at && cur.expires_at - 90 > nowSec) {
+      return cur.access_token;
+    }
+    if (Date.now() < anonDisabledUntil) return '';
+    if (anonPromise) return anonPromise;
+
+    anonPromise = (async function () {
+      try {
+        var url = (cur && cur.refresh_token)
+          ? base + '/auth/v1/token?grant_type=refresh_token'
+          : base + '/auth/v1/signup';
+        var body = (cur && cur.refresh_token)
+          ? { refresh_token: cur.refresh_token }
+          : { data: { app: 'my-health-sport' } };
+        var res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: apiToken },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          // If refresh failed, clear stale session once
+          if (cur && cur.refresh_token && (res.status === 400 || res.status === 401)) {
+            anonSession = null;
+            try { localStorage.removeItem(AUTH_KEY); } catch (e) { /* ignore */ }
+          } else {
+            anonDisabledUntil = Date.now() + 300000;
+          }
+          return '';
+        }
+        var data = await res.json();
+        var saved = saveAnonSession(data);
+        return saved ? saved.access_token : '';
+      } catch (e) {
+        return '';
+      } finally {
+        anonPromise = null;
+      }
+    })();
+    return anonPromise;
+  }
+
+  async function authHeadersAsync() {
+    var headers = { 'Content-Type': 'application/json' };
+    if (apiToken) {
+      headers.apikey = apiToken;
+      var jwt = await ensureAnonAuth();
+      headers.Authorization = 'Bearer ' + (jwt || apiToken);
+    }
+    return headers;
+  }
+
   function ask(input, ctx, presetId) {
     var intent = detectIntent(input, ctx || {}, presetId);
     return buildResponse(intent, input, ctx || {});
@@ -787,11 +888,7 @@
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
     try {
-      var headers = { 'Content-Type': 'application/json' };
-      if (apiToken) {
-        headers.Authorization = 'Bearer ' + apiToken;
-        headers.apikey = apiToken;
-      }
+      var headers = await authHeadersAsync();
       var res = await fetch(apiEndpoint, {
         method: 'POST',
         headers: headers,
@@ -945,11 +1042,7 @@
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10000) : null;
     try {
-      var headers = { 'Content-Type': 'application/json' };
-      if (apiToken) {
-        headers.Authorization = 'Bearer ' + apiToken;
-        headers.apikey = apiToken;
-      }
+      var headers = await authHeadersAsync();
       var res = await fetch(apiEndpoint, {
         method: 'POST',
         headers: headers,
@@ -1010,11 +1103,7 @@
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
     try {
-      var headers = { 'Content-Type': 'application/json' };
-      if (apiToken) {
-        headers.Authorization = 'Bearer ' + apiToken;
-        headers.apikey = apiToken;
-      }
+      var headers = await authHeadersAsync();
       var res = await fetch(apiEndpoint, {
         method: 'POST',
         headers: headers,
@@ -1079,6 +1168,8 @@
     getEndpoint: getEndpoint,
     setToken: setToken,
     isCloudReady: isCloudReady,
+    ensureAnonAuth: ensureAnonAuth,
+    getAnonUserId: getAnonUserId,
     localizedPresets: localizedPresets,
     contextualChips: contextualChips,
     matchPrompts: matchPrompts,
