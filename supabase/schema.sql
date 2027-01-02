@@ -57,6 +57,12 @@ create policy "Users manage own backup"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+-- Explicit table grants for PostgREST / Supabase authenticated sessions
+grant usage on schema public to anon, authenticated;
+grant select on public.user_plans to authenticated;
+grant select on public.spark_usage to authenticated;
+grant select, insert, update, delete on public.user_backups to authenticated;
+
 -- 4. Atomic quota check & increment RPC called by the spark-ai Edge Function
 --    Free: 3 lifetime chat trials, 0 TTS, 0 Coach pick
 --    Pro:  60 chat/day, 120 tts/day, 3 pick/day
