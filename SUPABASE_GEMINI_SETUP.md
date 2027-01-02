@@ -42,3 +42,10 @@ Aucune nouvelle fonction ni nouvelle clé à créer ! Il suffit de :
 
 La voix s’adapte automatiquement à la personnalité de Spark (`Sympa` → `Puck`, `Strict` → `Fenrir`, `Drôle` → `Aoede`) avec cache en mémoire et repli hors-ligne automatique sur la voix système.
 
+## 6. Recommandation intelligente **Smart Pick 2.0** — V4.6
+Toujours dans la **même** fonction `spark-ai` (`mode: "pick"`) :
+- Un seul appel Gemini par jour (mis en cache local selon `date + lieu + récup + objectif`).
+- Vérifie strictement que la séance renvoyée existe dans tes séances *Maison* ou *Salle*.
+- Repli instantané (0 ms) sur le moteur de scoring local multi-critères hors-ligne.
+
+
