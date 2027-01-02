@@ -1619,7 +1619,7 @@
         '<div class="toggle-row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Speech speed</b><span id="rate-val">' + (+s.rate).toFixed(1) + '×</span></div><input type="range" min="0.6" max="1.4" step="0.1" data-bind="settings.rate" value="' + s.rate + '"></div>' +
         '<div class="toggle-row"><div><b>Sound effects</b><span>Telemetry tones, countdown & completions</span></div>' + sw('settings.sounds', s.sounds) + '</div>' +
         '<div class="toggle-row"><div><b>Haptic feedback</b><span>Subtle vibration on actions & timers</span></div>' + sw('settings.haptics', s.haptics !== false) + '</div>' +
-        '<div class="toggle-row"><div><b>' + L('Floating Spark IA button', 'Bouton flottant Spark IA') + '</b><span>' + L('Drag to move, drop on × to hide', 'Glisse pour déplacer, × pour masquer') + '</span></div>' + sw('settings.sparkFab', s.sparkFab !== false) + '</div>' +
+        '<div class="toggle-row"><div><b>' + L('Floating Spark IA button', 'Bouton flottant Spark IA') + '</b><span>' + L('Drag to move, drop on × to hide', 'Glissez pour déplacer, × pour masquer') + '</span></div>' + sw('settings.sparkFab', s.sparkFab !== false) + '</div>' +
         (s.sparkFab !== false && s.sparkFabPos ? '<div class="toggle-row"><button class="btn btn-soft wide" data-action="resetSparkFab">' + I.undo + L('Reset button position', 'Réinitialiser la position') + '</button></div>' : '') +
         '<div class="toggle-row"><button class="btn btn-soft wide" data-action="testVoice">' + I.sound + 'Test the coach</button></div></section>';
 
@@ -1670,7 +1670,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.2.1 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px">My Health Sport v6.3 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="btn btn-soft wide" style="margin-top:12px" data-action="openFeedback">' + I.sparkles + L('Send feedback / Report a bug', 'Donner un avis / Signaler un bug') + '</button></section>';
     }
@@ -3315,7 +3315,7 @@
       const fz = rec.fatiguedZones[0];
       tipHtml = '<div class="adapt-banner" style="margin:0 0 12px"><p>' + esc(L(
         'Recovery note: ' + window.RECOVERY.zoneLabel(fz.id, LANG) + ' at ' + fz.readiness + '%. Consider a fresh-zone challenge.',
-        'Info récup. : ' + window.RECOVERY.zoneLabel(fz.id, LANG) + ' à ' + fz.readiness + '%. Privilégie un défi sur zone fraîche.'
+        'Info récup. : ' + window.RECOVERY.zoneLabel(fz.id, LANG) + ' à ' + fz.readiness + '%. Privilégiez un défi sur zone fraîche.'
       )) + '</p></div>';
     }
     const filtered = window.BONUS.CHALLENGES.filter((ch) => chPlaceFilter === 'all' || !ch.place || ch.place === 'both' || ch.place === chPlaceFilter);
@@ -3401,12 +3401,13 @@
   }
 
   let fbKind = 'bug';
+  let fbBusy = false;
   function feedbackDiagLine() {
     const env = (window.NATIVE && window.NATIVE.isNative) ? 'Android APK' : 'Web';
     const mode = S.settings.proMode ? 'Pro' : 'Guided';
     const plan = isProUser() ? 'pro' : 'free';
     const scr = (typeof window !== 'undefined' ? (window.innerWidth + '×' + window.innerHeight) : '');
-    return 'My Health Sport v6.2.1 · ' + env + ' · ' + LANG.toUpperCase() + ' · ' + S.place + ' · ' + mode + ' (' + plan + ') · ' + scr;
+    return 'My Health Sport v6.3 · ' + env + ' · ' + LANG.toUpperCase() + ' · ' + S.place + ' · ' + mode + ' (' + plan + ') · ' + scr;
   }
   function buildFeedbackReport() {
     const msg = ($('#fb-msg') ? $('#fb-msg').value : '').trim();
@@ -3420,7 +3421,7 @@
     openLayer('feedback', '<div class="panel"><div class="grabber"></div>' +
       '<p class="eyebrow">' + L('Beta feedback', 'Retour bêta') + '</p>' +
       '<h2 class="hero-title" style="margin:4px 0 6px">' + L('Help improve the app', 'Aidez-nous à améliorer l’app') + '</h2>' +
-      '<p class="muted small">' + L('Write a quick note and share it directly (WhatsApp, message, email) or copy it. Zero personal data is attached.', 'Écrivez un court message puis partagez-le directement (WhatsApp, message, e-mail) ou copiez-le. Aucune donnée personnelle n’est incluse.') + '</p>' +
+      '<p class="muted small">' + L('Write a quick note and send it straight to the developers, or share/copy it. Zero personal data is attached.', 'Écrivez un court message et envoyez-le directement aux développeurs, ou partagez-le. Aucune donnée personnelle n’est incluse.') + '</p>' +
       '<div class="fb-pills">' +
         pill('bug', L('Bug', 'Bug')) +
         pill('idea', L('Idea', 'Idée')) +
@@ -3428,9 +3429,10 @@
       '</div>' +
       '<textarea id="fb-msg" class="input" rows="4" maxlength="800" placeholder="' + esc(L('What worked well or felt off? Steps to reproduce a bug…', 'Qu’est-ce qui vous a plu ou gêné ? Étapes pour reproduire un bug…')) + '"></textarea>' +
       '<div class="fb-diag">' + esc(feedbackDiagLine()) + '</div>' +
-      '<div class="row2" style="margin-top:12px">' +
-        '<button type="button" class="btn btn-soft" data-action="fbCopy">' + I.copy + L('Copy report', 'Copier') + '</button>' +
-        '<button type="button" class="btn btn-accent" data-action="fbShare">' + I.share + L('Share', 'Partager') + '</button>' +
+      '<button type="button" id="fb-send-btn" class="btn btn-accent wide" style="margin-top:12px" data-action="fbSend"' + (fbBusy ? ' disabled' : '') + '>' + I.send + (fbBusy ? L('Sending…', 'Envoi…') : L('Send to developers', 'Envoyer aux développeurs')) + '</button>' +
+      '<div class="row2" style="margin-top:8px">' +
+        '<button type="button" class="btn btn-soft" data-action="fbCopy">' + I.copy + L('Copy', 'Copier') + '</button>' +
+        '<button type="button" class="btn btn-soft" data-action="fbShare">' + I.share + L('Share', 'Partager') + '</button>' +
       '</div>' +
       '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeFeedback">' + L('Close', 'Fermer') + '</button></div>', true);
   }
@@ -4662,7 +4664,7 @@
       body = '<div class="onb-step-head">' +
         '<div class="onb-spark">' + mascotSVG('proud') + '</div>' +
         '<p class="eyebrow">' + L('Ready to roll', 'Prêt à démarrer') + '</p>' +
-        '<h1 class="onb-title">' + (onbDraft.name ? esc(onbDraft.name) + ', ' : '') + L('your plan is <em>ready</em>', 'votre plan est <em>prêt</em>') + '</h1>' +
+        '<h1 class="onb-title">' + (onbDraft.name ? esc(onbDraft.name) + ', ' + L('your plan is <em>ready</em>', 'votre plan est <em>prêt</em>') : L('Your plan is <em>ready</em>', 'Votre plan est <em>prêt</em>')) + '</h1>' +
         dots + '</div>' +
         (pg ? '<div class="card onb-plan-card">' +
           '<span class="onb-plan-badge">' + I.sparkles + L('Recommended for you', 'Recommandé pour vous') + '</span>' +
@@ -5004,7 +5006,12 @@
     },
     closeProSheet: () => closeProSheet(),
     openAuthSheet: () => openAuthSheet(),
-    closeAuthSheet: () => closeAuthSheet(),
+    closeAuthSheet: () => {
+      closeAuthSheet();
+      if (!S.onboarded && $('.layer-onb') && typeof A.finishOnb === 'function') {
+        A.finishOnb({ dataset: { activate: '1' } });
+      }
+    },
     authTab: (el) => {
       if (window.SFX) window.SFX.tap();
       openAuthSheet(el.dataset.v === 'signin' ? 'signin' : 'signup');
@@ -5453,6 +5460,36 @@
     fbKind: (el) => {
       fbKind = el.dataset.v || 'bug';
       $$('.layer-feedback .fb-pill').forEach((b) => b.classList.toggle('on', b.dataset.v === fbKind));
+    },
+    fbSend: async () => {
+      if (fbBusy) return;
+      const msg = ($('#fb-msg') ? $('#fb-msg').value : '').trim();
+      if (!msg) {
+        toast(L('Write a short message first.', 'Écrivez d’abord un court message.'));
+        const ta = $('#fb-msg'); if (ta) ta.focus();
+        return;
+      }
+      if (!window.SPARK_AI || typeof window.SPARK_AI.submitFeedbackAsync !== 'function') {
+        A.fbCopy();
+        return;
+      }
+      fbBusy = true;
+      const btn = $('#fb-send-btn');
+      if (btn) { btn.disabled = true; btn.innerHTML = I.send + L('Sending…', 'Envoi…'); }
+      const res = await window.SPARK_AI.submitFeedbackAsync({
+        kind: fbKind,
+        message: msg,
+        diag: feedbackDiagLine()
+      }, LANG);
+      fbBusy = false;
+      if (res && res.ok) {
+        if (window.SFX) window.SFX.success();
+        closeLayer('feedback');
+        toast(L('Thank you! Feedback sent to developers ✓', 'Merci ! Retour envoyé aux développeurs ✓'));
+      } else {
+        if (btn) { btn.disabled = false; btn.innerHTML = I.send + L('Send to developers', 'Envoyer aux développeurs'); }
+        toast((res && res.error) ? res.error : L('Could not send right now — try Copy or Share.', 'Envoi impossible — utilisez Copier ou Partager.'));
+      }
     },
     fbCopy: () => {
       const txt = buildFeedbackReport();
