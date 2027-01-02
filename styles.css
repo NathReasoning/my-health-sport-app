@@ -3624,6 +3624,35 @@ body.fab-hidden .spark-fab {
 .onb-kpis b { display: block; font-family: var(--mono); font-size: 18px; margin-top: 4px; color: var(--text); }
 .onb-kpis small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
 
+/* V5.3 Optional Account & Auth Sheet */
+.auth-sheet-card { text-align: left; }
+.auth-status-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  font-size: 13px;
+  color: var(--text);
+}
+.auth-status-box svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--gym); }
+.auth-msg {
+  margin: 4px 0 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.auth-msg.is-err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.32); }
+.auth-msg.is-ok { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.3); }
+.auth-profile-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.auth-profile-row > div { min-width: 0; }
+.auth-profile-row b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+
 
 
 
