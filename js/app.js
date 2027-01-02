@@ -355,13 +355,13 @@
     }
     if (planned && planned !== 'rest') {
       const pw = S.workouts.find((w) => w.id === planned && w.items.length);
-      if (pw) return { workout: pw, source: 'plan', reason: L('Scheduled in your weekly plan', 'Prévue dans ton planning de la semaine'), canSwap: false, ranked: [] };
+      if (pw) return { workout: pw, source: 'plan', reason: L('Scheduled in your weekly plan', 'Prévue dans votre planning de la semaine'), canSwap: false, ranked: [] };
     }
     if (S.program && window.PROGRAMS) {
       const pr = window.PROGRAMS.progress(S.program, S.customPrograms);
       if (pr && !pr.finished && pr.nextWorkoutId) {
         const nw = S.workouts.find((w) => w.id === pr.nextWorkoutId && w.items.length);
-        if (nw) return { workout: nw, source: 'program', reason: L('Next session in your active program', 'Prochaine séance de ton programme actif'), canSwap: false, ranked: [] };
+        if (nw) return { workout: nw, source: 'program', reason: L('Next session in your active program', 'Prochaine séance de votre programme actif'), canSwap: false, ranked: [] };
       }
     }
     const r = rec || getRecovery();
@@ -603,7 +603,7 @@
       return L('Workout crushed today', 'Séance validée aujourd’hui');
     }
     if (S.history.length > 0 && streak() === 0) {
-      return L('Welcome back', 'Content de te revoir');
+      return L('Welcome back', 'Ravi de vous revoir');
     }
     const h = new Date().getHours();
     if (h < 5) return L('Late night session', 'Session nocturne');
@@ -634,15 +634,15 @@
       test: 'Hi {user}! I am your coach. Let\'s get fit this year.'
     },
     fr: {
-      ready: 'Prépare-toi. On commence par : {name}.',
+      ready: 'Préparez-vous. On commence par : {name}.',
       reps: '{name}. {set}{v} répétitions.',
       time: '{name}. {set}{v} secondes. C\'est parti !',
       setOf: 'Série {s} sur {n}. ',
-      half: 'À mi-chemin. Continue !',
+      half: 'À mi-chemin. Continuez !',
       ten: 'Plus que dix secondes.',
       rest: 'Repos, {secs} secondes. Ensuite : {name}.',
-      done: 'Séance terminée. Bravo {user}, tu gères !',
-      test: 'Salut {user} ! Je suis ton coach. Cette année, on se met en forme.'
+      done: 'Séance terminée. Bravo {user}, excellent travail !',
+      test: 'Bonjour {user} ! Je suis votre coach. Ensemble, passons au niveau supérieur.'
     }
   };
 
@@ -880,16 +880,16 @@
 
   function openProSheet(reason) {
     const titles = {
-      chat: L('Unlock unlimited Spark IA', 'Débloque Spark IA en illimité'),
-      voice: L('Unlock Studio IA voice', 'Débloque la voix Studio IA'),
-      mode: L('Unlock Pro Control mode', 'Débloque le mode Contrôle Pro'),
-      default: L('Upgrade to My Health Sport Pro', 'Passe à My Health Sport Pro')
+      chat: L('Unlock unlimited Spark IA', 'Débloquez Spark IA en illimité'),
+      voice: L('Unlock Studio IA voice', 'Débloquez la voix Studio IA'),
+      mode: L('Unlock Pro Control mode', 'Débloquez le mode Contrôle Pro'),
+      default: L('Upgrade to My Health Sport Pro', 'Passez à My Health Sport Pro')
     };
     const subs = {
-      chat: L('You used your 3 free Spark IA trials. Local quick actions remain 100% free!', 'Tu as utilisé tes 3 essais Spark IA offerts. Les 12 actions locales restent 100 % gratuites !'),
-      voice: L('Enjoy ultra-natural Studio IA coaching voices that match Spark’s mood.', 'Profite de voix neurales Studio IA ultra-naturelles adaptées à Spark.'),
-      mode: L('Create custom exercises, supersets, tempo, notes, and live kg/reps tracking.', 'Crée tes propres exos, supersets, tempo, notes et suivi kg/reps en direct.'),
-      default: L('Train smarter with unlimited AI coaching, neural voice, and full Pro customization.', 'Entraîne-toi plus intelligemment avec l’IA, la voix studio et le mode Pro complet.')
+      chat: L('You used your 3 free Spark IA trials. Local quick actions remain 100% free!', 'Vous avez utilisé vos 3 essais Spark IA offerts. Les 12 actions locales restent 100 % gratuites.'),
+      voice: L('Enjoy ultra-natural Studio IA coaching voices that match Spark’s mood.', 'Profitez de voix neurales Studio IA ultra-naturelles adaptées à Spark.'),
+      mode: L('Create custom exercises, supersets, tempo, notes, and live kg/reps tracking.', 'Créez vos propres exercices, supersets, tempos, notes et suivis kg/reps en direct.'),
+      default: L('Train smarter with unlimited AI coaching, neural voice, and full Pro customization.', 'Entraînez-vous plus intelligemment avec le coaching IA illimité, la voix Studio IA et le Mode Pro complet.')
     };
     const t = titles[reason] || titles.default;
     const sub = subs[reason] || subs.default;
@@ -931,7 +931,7 @@
           '<p class="eyebrow">' + L('Account', 'Compte') + '</p>' +
           '<h3 class="pro-sheet-title">' + L('Connected ✓', 'Connecté ✓') + '</h3>' +
           '<p class="muted small" style="margin:6px 0 14px">' + esc(acc.email) + '</p>' +
-          '<div class="auth-status-box">' + I.shield + '<span>' + L('Your account is linked for Cloud sync & Pro access.', 'Ton compte est lié pour la sauvegarde Cloud et ton accès Pro.') + '</span></div>' +
+          '<div class="auth-status-box">' + I.shield + '<span>' + L('Your account is linked for Cloud sync & Pro access.', 'Votre compte est lié pour la synchronisation Cloud et votre accès Pro.') + '</span></div>' +
           '<button type="button" class="btn btn-danger wide" style="margin-top:14px" data-action="authSignOut">' + L('Sign out', 'Se déconnecter') + '</button>' +
           '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeAuthSheet">' + L('Close', 'Fermer') + '</button>' +
         '</div>', true);
@@ -941,8 +941,8 @@
     openLayer('auth',
       '<div class="panel auth-sheet-card"><div class="grabber"></div>' +
         '<p class="eyebrow">' + L('Optional account', 'Compte optionnel') + '</p>' +
-        '<h3 class="pro-sheet-title">' + (isUp ? L('Create your account', 'Créer ton compte') : L('Welcome back', 'Content de te revoir')) + '</h3>' +
-        '<p class="muted small" style="margin:6px 0 12px">' + L('Save your progress across devices and keep your Pro access anywhere. Local mode stays free.', 'Sauvegarde tes progrès sur tous tes appareils et retrouve ton accès Pro partout. Le mode local reste gratuit.') + '</p>' +
+        '<h3 class="pro-sheet-title">' + (isUp ? L('Create your account', 'Créer votre compte') : L('Welcome back', 'Ravi de vous revoir')) + '</h3>' +
+        '<p class="muted small" style="margin:6px 0 12px">' + L('Save your progress across devices and keep your Pro access anywhere. Local mode stays free.', 'Sauvegardez vos progrès sur tous vos appareils et retrouvez votre accès Pro partout. Le mode local reste gratuit.') + '</p>' +
         '<div class="seg small ' + (!isUp ? 'is-right' : '') + '" style="margin-bottom:12px">' +
           '<button type="button" class="' + (isUp ? 'on' : '') + '" data-action="authTab" data-v="signup">' + L('Sign up', 'Inscription') + '</button>' +
           '<button type="button" class="' + (!isUp ? 'on' : '') + '" data-action="authTab" data-v="signin">' + L('Sign in', 'Connexion') + '</button>' +
@@ -981,7 +981,7 @@
       ? L('Developer Mode', 'Mode Développeur')
       : L('Set Developer Code', 'Créer le code Développeur');
     const sub = hasHash
-      ? L('Enter your developer code to reveal Spark IA Cloud settings.', 'Entre ton code développeur pour afficher les réglages Spark IA Cloud.')
+      ? L('Enter your developer code to reveal Spark IA Cloud settings.', 'Saisissez votre code développeur pour afficher les réglages Spark IA Cloud.')
       : L('Stored locally as a SHA-256 hash on this device only (never sent anywhere).', 'Stocké localement en empreinte SHA-256 sur cet appareil uniquement.');
     const confirmField = hasHash ? '' :
       '<label class="field" style="margin:10px 0 0"><span>' + L('Confirm code', 'Confirmer le code') + '</span><input class="input" id="dev-pass-2" type="password" autocomplete="new-password" placeholder="••••"></label>';
@@ -1076,7 +1076,7 @@
           : (rec.recoveringZones.length
             ? window.RECOVERY.zoneLabel(rec.recoveringZones[0].id, LANG) + ' ' + rec.recoveringZones[0].readiness + '%'
             : L('All muscles fresh', 'Tous les muscles prêts')))
-        : (fatTop ? L('Take it easy today', 'Journée adaptée en douceur') : L('Ready to train', 'Prêt pour ta séance'));
+        : (fatTop ? L('Take it easy today', 'Journée adaptée en douceur') : L('Ready to train', 'Prêt pour votre séance'));
       html += '<button type="button" class="card rec-strip" data-action="openRecovery">' +
         '<span class="rec-strip-ic ' + rs.cls + '">' + I.heartPulse + '</span>' +
         '<span class="rec-strip-body"><b>' + L('Recovery', 'Récupération') + '</b><small>' + esc(rSub) + '</small></span>' +
@@ -1089,7 +1089,7 @@
       if (pr) {
         const pName = LANG === 'fr' ? pr.prog.name.fr : pr.prog.name.en;
         const pSub = pr.finished
-          ? L('Completed! Pick a new challenge', 'Terminé ! Choisis un nouveau défi')
+          ? L('Completed! Pick a new challenge', 'Terminé ! Choisissez un nouveau défi')
           : L('Week ' + pr.week + '/' + pr.prog.weeks + ' · Session ' + pr.completed + '/' + pr.total, 'Semaine ' + pr.week + '/' + pr.prog.weeks + ' · Séance ' + pr.completed + '/' + pr.total);
         html += '<button class="card prog-banner" data-action="openProg" data-id="' + esc(pr.prog.id) + '">' +
           '<span class="prog-ic">' + progIcon(pr.prog.id) + '</span>' +
@@ -1171,7 +1171,7 @@
       '<div class="quest-list">' +
       qRow(q.workout, isRestDayToday ? L('Do 1 workout or active recovery', '1 séance ou récup active') : L('Finish 1 workout', 'Terminer 1 séance'), 30) +
       qRow(q.water, L('Drink ' + wg + ' glasses of water', 'Boire ' + wg + ' verres d’eau'), 30) +
-      qRow(q.track, L('Log your weight or measurements', 'Noter ton poids ou tes mensurations'), 30) +
+      qRow(q.track, L('Log your weight or measurements', 'Noter votre poids ou vos mensurations'), 30) +
       '</div>' +
       '<div class="habits-water"><div class="water-top"><div><p class="eyebrow">' + ic('droplet', 'ic-water ic-gap') + L('Hydration', 'Hydratation') + '</p><p class="water-val">' + wat + ' <small>/ ' + wg + ' ' + L('glasses', 'verres') + ' (' + watVol + wBonusTxt + ')</small></p></div>' +
       '<div class="water-ctls"><button class="icon-btn sm" data-action="water" data-d="-1" aria-label="Remove glass"' + (wat <= 0 ? ' disabled' : '') + '>' + I.minus + '</button>' +
@@ -1345,7 +1345,7 @@
 
   function weightChart() {
     const pts = S.weights.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
-    if (pts.length < 2) return '<div class="chart-empty">' + L('Log your weight a few times to see your curve', 'Note ton poids quelques fois pour voir la courbe') + '</div>';
+    if (pts.length < 2) return '<div class="chart-empty">' + L('Log your weight a few times to see your curve', 'Notez votre poids quelques fois pour afficher la courbe') + '</div>';
     const W = 320, H = 150, pl = 34, pr = 12, pt = 14, pb = 18;
     const toW = (kg) => U ? U.toWeight(kg, 1) : kg;
     const goalKg = S.profile.goalWeight;
@@ -1480,7 +1480,7 @@
     };
 
     const isPro = !!S.settings.proMode;
-    let html = '<header class="top"><div><p class="eyebrow">' + (isPro ? L('Analytics', 'Analyses') : L('Your journey', 'Ta progression')) + '</p><h1 class="title">Progress</h1></div>' +
+    let html = '<header class="top"><div><p class="eyebrow">' + (isPro ? L('Analytics', 'Analyses') : L('Your journey', 'Votre progression')) + '</p><h1 class="title">Progress</h1></div>' +
       '<div class="top-chips">' + modePill() +
       '<div class="freeze-chip" title="Streak Freezes">' + I.snowflake + '<span>' + (S.freezes || 0) + '</span></div></div></header>';
 
@@ -1615,7 +1615,7 @@
         '<div class="meas-grid">' + mBox('Waist', 'waist', true) + mBox('Chest', 'chest', false) + mBox('Arms', 'arms', false) + mBox('Thighs', 'thighs', false) + '</div></section>';
     } else {
       if (!S.history.length) {
-        html += '<div class="card empty">' + L('Your finished workouts will show up here.', 'Tes séances terminées apparaîtront ici.') + '<br>' + L('Start your first workout to begin your history!', 'Lance ta première séance pour démarrer ton historique !') + '</div>';
+        html += '<div class="card empty">' + L('Your finished workouts will show up here.', 'Vos séances terminées apparaîtront ici.') + '<br>' + L('Start your first workout to begin your history!', 'Lancez votre première séance pour démarrer votre historique !') + '</div>';
       } else {
         html += '<div class="hist">' + S.history.slice(0, 30).map((h) => {
           const d = new Date(h.date);
@@ -1658,7 +1658,7 @@
       '</div></div>';
     if (window.NATIVE && typeof window.NATIVE.hasTTS === 'function' && window.NATIVE.hasTTS()) {
       return head + '<div class="toggle-row" style="display:block"><b>' + L('Instant workout voice', 'Voix instantanée de séance') + '</b>' +
-        '<span>' + L('Used during live workout timers for zero delay, even offline.', 'Utilisée pendant tes chronos en direct pour zéro délai, même hors-ligne.') + '</span></div>';
+        '<span>' + L('Used during live workout timers for zero delay, even offline.', 'Utilisée pendant vos chronos en direct pour zéro délai, même hors-ligne.') + '</span></div>';
     }
     const list = voicesFor(LANG).slice().sort((a, b) => voiceScore(b, LANG) - voiceScore(a, LANG));
     const cur = S.settings.voiceName;
@@ -1807,7 +1807,7 @@
         (accInfo.signedIn
           ? '<div class="auth-profile-row"><div><b>' + esc(accInfo.email) + '</b><p class="muted small" style="margin:2px 0 0">' + L('Signed in · Sync ready', 'Connecté · Synchro prête') + '</p></div>' +
             '<button type="button" class="btn btn-soft btn-sm" data-action="openAuthSheet">' + L('Manage', 'Gérer') + '</button></div>'
-          : '<p class="muted small" style="margin:0 0 10px">' + L('Using local mode. Create an optional account to save progress across devices.', 'Tu es en mode local. Crée un compte optionnel pour sauvegarder tes progrès sur tous tes appareils.') + '</p>' +
+          : '<p class="muted small" style="margin:0 0 10px">' + L('Using local mode. Create an optional account to save progress across devices.', 'Vous utilisez le mode local. Créez un compte optionnel pour sauvegarder vos progrès sur tous vos appareils.') + '</p>' +
             '<button type="button" class="btn btn-soft wide" data-action="openAuthSheet">' + I.shield + L('Sign up / Sign in', 'Créer un compte / Se connecter') + '</button>') +
         '</section>';
     } else if (meTab === 'settings') {
@@ -1856,7 +1856,7 @@
       if (devUnlocked) {
         html += '<h2 class="section-title">' + L('Developer · Spark IA Cloud', 'Développeur · Spark IA Cloud') + '</h2><section class="card settings-card">' +
           '<div class="toggle-row" style="display:grid;gap:10px">' +
-            '<p class="muted small">' + L('Hidden developer panel. Connect your Supabase Edge Function (Gemini Flash). Secret Gemini keys stay strictly on Supabase.', 'Panneau développeur masqué. Connecte ta fonction Supabase (Gemini Flash). La clé secrète Gemini reste sur Supabase.') + '</p>' +
+            '<p class="muted small">' + L('Hidden developer panel. Connect your Supabase Edge Function (Gemini Flash). Secret Gemini keys stay strictly on Supabase.', 'Panneau développeur masqué. Connectez votre fonction Supabase (Gemini Flash). La clé secrète reste sur Supabase.') + '</p>' +
             '<label class="field" style="margin:0"><span>' + L('Edge Function URL', 'URL de la fonction Supabase') + '</span><input class="input" type="url" autocomplete="off" placeholder="https://xxx.supabase.co/functions/v1/spark-ai" data-bind="settings.sparkAiUrl" value="' + esc(s.sparkAiUrl || '') + '"></label>' +
             '<label class="field" style="margin:0"><span>' + L('Public Anon Key / Token (optional)', 'Clé publique anon / Token (optionnel)') + '</span><input class="input" type="password" autocomplete="off" placeholder="eyJ..." data-bind="settings.sparkAiKey" value="' + esc(s.sparkAiKey || '') + '"></label>' +
             '<button type="button" class="btn btn-soft wide" data-action="saiTestCloud">' + I.sparkles + L('Test Cloud connection', 'Tester la connexion Cloud') + '</button>' +
@@ -1882,7 +1882,7 @@
       // Language, Units & Reminders
       html += '<h2 class="section-title">' + L('Language, Units & Reminders', 'Langue, Unités & Rappels') + '</h2><section class="card settings-card">' +
         '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>Language</b><span>App & coach language</span></div>' + langSeg() + '</div>' +
-        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Units', 'Unités') + '</b><span>' + L('Stored in metric internally, displayed in your system', 'Stockées en métrique, affichées selon ton choix') + '</span></div>' + unitsSeg() + '</div>' +
+        '<div class="toggle-row" style="display:block"><div style="margin-bottom:10px"><b>' + L('Units', 'Unités') + '</b><span>' + L('Stored in metric internally, displayed in your system', 'Stockées en métrique, affichées selon votre choix') + '</span></div>' + unitsSeg() + '</div>' +
         '<div class="toggle-row" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px"><label class="field" style="margin:0;min-width:0"><span>Reminder time</span><input class="input" type="time" data-bind="settings.reminderTime" value="' + esc(s.reminderTime || '') + '"></label>' +
         '<button class="btn btn-soft wide" data-action="enableNotif">' + I.bell + L('Enable notifications', 'Activer les notifications') + '</button>' +
         '<button class="btn btn-soft wide" data-action="testNotif">' + I.sparkles + L('Test notification', 'Tester la notification') + '</button></div></section>';
@@ -1920,7 +1920,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.3 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.4 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -2244,7 +2244,7 @@
       '<h2 class="hero-title" style="margin:6px 0 8px">' + esc(w.name) + '</h2>' +
       '<p class="muted small">' + esc(L(
         'Target muscles are still fatigued' + trig + '. Choose how you want to train:',
-        'Certains muscles ciblés sont encore fatigués' + trig + '. Choisis ton mode :'
+        'Certains muscles ciblés sont encore fatigués' + trig + '. Choisissez votre mode :'
       )) + '</p>' +
       '<div class="adapt-chips">' + zChips + '</div>' +
       '<div class="adapt-actions">' +
@@ -2876,7 +2876,7 @@
       '<div class="card ch-impact">' +
         '<p class="eyebrow">' + ic('heartPulse', 'ic-fire ic-gap') + L('Recovery impact', 'Impact récupération') + '</p>' +
         impHtml +
-        '<p class="muted small" style="margin-top:10px">' + L('Your routine will adapt automatically to protect fatigued muscles.', 'Ta routine s\'adapte automatiquement pour protéger tes muscles fatigués.') + '</p>' +
+        '<p class="muted small" style="margin-top:10px">' + L('Your routine will adapt automatically to protect fatigued muscles.', 'Votre routine s\'adapte automatiquement pour protéger vos muscles fatigués.') + '</p>' +
       '</div>' +
       '<button type="button" class="btn btn-soft wide" style="margin-bottom:10px" data-action="chToRecovery">' + I.heartPulse + L('View recovery map', 'Voir la carte de récup.') + '</button>' +
       '<button type="button" class="btn btn-accent btn-lg wide" data-action="chClose">' + L('Done', 'Terminer') + '</button>' +
@@ -2945,7 +2945,7 @@
   function renderProTimerRun() {
     if (!PT) return;
     const C = 2 * Math.PI * 58;
-    const phaseLbl = PT.paused ? L('PAUSED', 'PAUSE') : PT.phase === 'ready' ? L('GET READY', 'PRÉPARE-TOI') : PT.phase === 'rest' ? L('REST', 'REPOS') : (PT.mode === 'amrap' ? 'AMRAP' : L('WORK', 'EFFORT'));
+    const phaseLbl = PT.paused ? L('PAUSED', 'PAUSE') : PT.phase === 'ready' ? L('GET READY', 'PRÉPAREZ-VOUS') : PT.phase === 'rest' ? L('REST', 'REPOS') : (PT.mode === 'amrap' ? 'AMRAP' : L('WORK', 'EFFORT'));
     const roundLbl = PT.mode === 'amrap'
       ? L('Rounds completed: ', 'Tours validés : ') + PT.amrapRounds
       : L('Round ', 'Tour ') + PT.round + '/' + PT.cfg.rounds;
@@ -2981,7 +2981,7 @@
       root.dataset.paused = PT.paused ? '1' : '0';
     }
     const ph = $('#pt-phase');
-    if (ph) ph.textContent = PT.paused ? L('PAUSED', 'PAUSE') : PT.phase === 'ready' ? L('GET READY', 'PRÉPARE-TOI') : PT.phase === 'rest' ? L('REST', 'REPOS') : (PT.mode === 'amrap' ? 'AMRAP' : L('WORK', 'EFFORT'));
+    if (ph) ph.textContent = PT.paused ? L('PAUSED', 'PAUSE') : PT.phase === 'ready' ? L('GET READY', 'PRÉPAREZ-VOUS') : PT.phase === 'rest' ? L('REST', 'REPOS') : (PT.mode === 'amrap' ? 'AMRAP' : L('WORK', 'EFFORT'));
     const num = $('#pt-num');
     if (num) num.textContent = (PT.mode === 'amrap' && PT.phase === 'work') ? mmss(PT.rem) : Math.ceil(Math.max(0, PT.rem));
     const unit = $('#pt-unit');
@@ -3331,7 +3331,7 @@
       } else {
         body += '<p class="muted small" style="text-align:center;padding:12px 0">' +
           L('No audio files saved yet. Add MP3 or M4A tracks from your phone.',
-            'Aucun fichier audio enregistré. Ajoute des titres MP3 ou M4A depuis ton téléphone.') +
+            'Aucun fichier audio enregistré. Ajoutez des titres MP3 ou M4A depuis votre téléphone.') +
           '</p>';
       }
 
@@ -3349,7 +3349,7 @@
       body += '<div class="weight-log" style="margin:8px 0 10px"><input class="input" id="yt-in" type="url" placeholder="https://www.youtube.com/watch?v=... or playlist..." value="' + esc(ytUrl) + '"><button class="btn btn-soft" data-action="saveYt">Save link</button></div>' +
         '<p class="muted small" style="margin-bottom:10px">' +
         L('Full songs free, no 30s limit — plays right inside your workout dock.',
-          'Morceaux complets gratuits, sans limite de 30 s — joue directement dans ta séance.') +
+          'Morceaux complets gratuits, sans limite de 30 s — lecture directe pendant votre séance.') +
         '</p>';
       if (parsed.provider === 'youtube' && parsed.openUrl) {
         body += '<a class="btn btn-accent wide" href="' + esc(parsed.openUrl) + '" target="_blank" rel="noopener" style="margin-bottom:8px">' + I.music + 'Open on YouTube</a>';
@@ -3562,7 +3562,7 @@
     if (!window.BONUS) return;
     const descs = {
       tabata: L('High-intensity work/rest intervals with audio cues & countdown.', 'Intervalles effort/repos intenses avec signaux sonores et compte à rebours.'),
-      emom: L('Every Minute On the Minute — pace your reps cleanly each round.', 'Every Minute On the Minute — cadence tes reps à chaque minute.'),
+      emom: L('Every Minute On the Minute — pace your reps cleanly each round.', 'Every Minute On the Minute — cadencez vos répétitions à chaque minute.'),
       amrap: L('As Many Rounds As Possible with live +1 round tracking.', 'As Many Rounds As Possible avec compteur de tours en direct.')
     };
     const listHtml = window.BONUS.TIMERS.map((tm) => {
@@ -3604,9 +3604,9 @@
   function openPrivacy() {
     openLayer('privacy', '<div class="panel"><div class="grabber"></div>' +
       '<p class="eyebrow">' + L('Privacy & Data', 'Confidentialité & Données') + '</p>' +
-      '<h2 class="hero-title" style="margin:4px 0 10px">' + L('Your data stays yours.', 'Tes données restent à toi.') + '</h2>' +
+      '<h2 class="hero-title" style="margin:4px 0 10px">' + L('Your data stays yours.', 'Vos données vous appartiennent.') + '</h2>' +
       '<div class="priv-list">' +
-        '<div><b>' + ic('shield', 'ic-accent ic-gap') + L('100% Local Storage', 'Stockage 100 % local') + '</b><p class="muted small">' + L('All workouts, weights, measurements, PRs, and photos stay strictly on this device (localStorage & IndexedDB).', 'Séances, poids, mensurations, PRs et réglages restent strictement sur ton téléphone (localStorage & IndexedDB).') + '</p></div>' +
+        '<div><b>' + ic('shield', 'ic-accent ic-gap') + L('100% Local Storage', 'Stockage 100 % local') + '</b><p class="muted small">' + L('All workouts, weights, measurements, PRs, and photos stay strictly on this device (localStorage & IndexedDB).', 'Séances, poids, mensurations, records et réglages restent strictement sur votre téléphone (localStorage & IndexedDB).') + '</p></div>' +
         '<div><b>' + ic('lock', 'ic-accent ic-gap') + L('Zero Tracking · Zero Ads', 'Zéro traceur · Zéro pub') + '</b><p class="muted small">' + L('No analytics SDK, no advertising cookies, no account required, no hidden uploads.', 'Aucun SDK de suivi, aucun cookie pub, aucun compte requis, aucun envoi caché.') + '</p></div>' +
         '<div><b>' + ic('checkCircle', 'ic-accent ic-gap') + L('Full Control', 'Contrôle total') + '</b><p class="muted small">' + L('Export a backup file anytime or permanently erase everything from Data & Backup.', 'Exporte un fichier de sauvegarde à tout moment ou efface tout définitivement depuis Données & Sauvegarde.') + '</p></div>' +
       '</div>' +
@@ -4029,7 +4029,7 @@
 
   function checkReminder() {
     const t = S.settings.reminderTime;
-    const msg = window.SPARK ? window.SPARK.reminderText(sparkCtx()) : L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥');
+    const msg = window.SPARK ? window.SPARK.reminderText(sparkCtx()) : L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de votre séance. Spark vous attend 🔥');
     if (window.NATIVE && typeof window.NATIVE.hasNotif === 'function' && window.NATIVE.hasNotif()) {
       if (!t) { window.NATIVE.cancelReminder(); return; }
       window.NATIVE.scheduleDailyReminder(t, 'My Health Sport', msg);
@@ -4395,7 +4395,7 @@
       feedHtml = '<div class="sai-welcome">' +
         '<div class="sai-welcome-fig">' + mascotSVG(mood) + '</div>' +
         '<h3>' + L('Hey, I’m Spark IA', 'Salut, je suis Spark IA') + '</h3>' +
-        '<p class="muted small">' + L('I coach you, answer with your live telemetry, and can edit your workouts & schedule — always asking twice before locking any change.', 'Je te conseille selon tes vraies stats et peux modifier tes séances et ton planning — toujours avec double confirmation avant de valider.') + '</p>' +
+        '<p class="muted small">' + L('I coach you, answer with your live telemetry, and can edit your workouts & schedule — always asking twice before locking any change.', 'Je vous conseille selon vos vraies statistiques et peux adapter vos séances et votre planning — toujours avec votre confirmation avant de valider.') + '</p>' +
         '<div class="sai-trust-row">' +
           '<span>' + I.shield + L('Step 1: Authorize', '1 : Autoriser') + '</span>' +
           '<span>' + I.checkCircle + L('Step 2: Confirm', '2 : Confirmer') + '</span>' +
@@ -4477,7 +4477,7 @@
       '<div class="sai-suggest" id="sai-suggest" hidden></div>' +
       '<div class="sai-composer">' +
         '<button type="button" class="sai-comp-bolt' + (saiDrawerOpen ? ' on' : '') + '" data-action="saiToggleActions" aria-label="' + L('Prebuilt actions', 'Actions préfaites') + '">' + I.boltDt + '</button>' +
-        '<input id="sai-input" type="text" autocomplete="off" value="' + esc(prevVal) + '" placeholder="' + L('Ask Spark…', 'Parle à Spark…') + '" />' +
+        '<input id="sai-input" type="text" autocomplete="off" value="' + esc(prevVal) + '" placeholder="' + L('Ask Spark…', 'Écrivez à Spark…') + '" />' +
         '<button type="button" id="sai-mic-btn" class="sai-mic' + (saiListening ? ' is-live' : '') + '" data-action="saiMic" aria-label="' + L('Voice input', 'Dictée vocale') + '">' + I.mic + '</button>' +
         '<button type="button" id="sai-send-btn" class="sai-send' + (prevVal.trim() ? ' ready' : '') + '" data-action="saiSend" aria-label="' + L('Send', 'Envoyer') + '">' + I.send + '</button>' +
       '</div>' +
@@ -4579,7 +4579,7 @@
           mood: 'comeback',
           reply: L(
             'You used your 3 free Spark IA trials! Upgrade to Pro to unlock unlimited AI coaching, Studio IA voice, and Pro Mode. Meanwhile, all 12 local quick actions stay 100% free!',
-            'Tu as utilisé tes 3 essais Spark IA offerts ! Passe à Pro pour débloquer le chat IA illimité, la voix Studio IA et le Mode Pro. Les 12 actions rapides locales restent 100 % gratuites !'
+            'Vous avez utilisé vos 3 essais Spark IA offerts. Passez à Pro pour débloquer le chat IA illimité, la voix Studio IA et le Mode Pro. Les 12 actions rapides locales restent 100 % gratuites.'
           ),
           suggestions: ['recovery-check', 'quick-15']
         });
@@ -4737,14 +4737,14 @@
     if (onbStep === 1) {
       body = '<div class="onb-hero"><div class="onb-fig">' + slot('jack') + '</div>' +
         '<p class="eyebrow">My Health Sport</p>' +
-        '<h1>' + L('Train smarter.<br><em>Stay consistent.</em>', 'Entraîne-toi mieux.<br><em>Reste constant.</em>') + '</h1>' +
-        '<p>' + L('A personalized plan built around your body, goals & schedule.', 'Un plan personnalisé selon ton profil, tes objectifs et ton rythme.') + '</p>' +
+        '<h1>' + L('Train smarter.<br><em>Stay consistent.</em>', 'Entraînez-vous mieux.<br><em>Restez constant.</em>') + '</h1>' +
+        '<p>' + L('A personalized plan built around your body, goals & schedule.', 'Un plan personnalisé selon votre profil, vos objectifs et votre rythme.') + '</p>' +
         langSeg() + '</div>' +
         dots +
         '<div class="card settings-card pad" style="margin-top:12px">' +
           '<div class="field"><span>' + L('Units', 'Unités') + '</span>' + unitsSeg('onbUnits') + '</div>' +
-          '<label class="field"><span>' + L('Your name', 'Ton prénom') + '</span><input class="input" id="onb-name" maxlength="40" placeholder="' + L('e.g. Alex', 'ex. Alex') + '" value="' + esc(onbDraft.name) + '"></label>' +
-          '<div class="field" style="margin:0"><span>' + L('Where do you train?', 'Où t’entraînes-tu ?') + '</span>' + placeSwitch(onbDraft.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div>' +
+          '<label class="field"><span>' + L('Your name', 'Votre prénom') + '</span><input class="input" id="onb-name" maxlength="40" placeholder="' + L('e.g. Alex', 'ex. Alex') + '" value="' + esc(onbDraft.name) + '"></label>' +
+          '<div class="field" style="margin:0"><span>' + L('Where do you train?', 'Où vous entraînez-vous ?') + '</span>' + placeSwitch(onbDraft.place, 'onbPlace').replace('class="seg ', 'class="seg small ') + '</div>' +
         '</div>' +
         '<button type="button" class="btn btn-accent btn-lg wide" style="margin-top:14px" data-action="onbNext">' + L('Continue ', 'Continuer ') + I.next + '</button>';
     } else if (onbStep === 2) {
@@ -4761,7 +4761,7 @@
       ];
       body = '<div class="onb-step-head">' +
         '<p class="eyebrow">' + L('Personalization', 'Personnalisation') + '</p>' +
-        '<h1 class="onb-title">' + L('Tell us your <em>goal</em>', 'Dis-nous ton <em>objectif</em>') + '</h1>' +
+        '<h1 class="onb-title">' + L('Tell us your <em>goal</em>', 'Précisez votre <em>objectif</em>') + '</h1>' +
         dots + '</div>' +
         '<div class="card settings-card pad" style="margin-top:12px">' +
           '<div class="field"><span>' + L('Primary goal', 'Objectif principal') + '</span><div class="me-goal-grid">' +
@@ -4794,10 +4794,10 @@
       body = '<div class="onb-step-head">' +
         '<div class="onb-spark">' + mascotSVG('proud') + '</div>' +
         '<p class="eyebrow">' + L('Ready to roll', 'Prêt à démarrer') + '</p>' +
-        '<h1 class="onb-title">' + (onbDraft.name ? esc(onbDraft.name) + ', ' : '') + L('your plan is <em>ready</em>', 'ton plan est <em>prêt</em>') + '</h1>' +
+        '<h1 class="onb-title">' + (onbDraft.name ? esc(onbDraft.name) + ', ' : '') + L('your plan is <em>ready</em>', 'votre plan est <em>prêt</em>') + '</h1>' +
         dots + '</div>' +
         (pg ? '<div class="card onb-plan-card">' +
-          '<span class="onb-plan-badge">' + I.sparkles + L('Recommended for you', 'Recommandé pour toi') + '</span>' +
+          '<span class="onb-plan-badge">' + I.sparkles + L('Recommended for you', 'Recommandé pour vous') + '</span>' +
           '<h2 class="onb-plan-title">' + esc(pgName) + '</h2>' +
           '<p class="muted small" style="margin:4px 0 10px">' + esc(pgDesc) + '</p>' +
           '<div class="meta"><span>' + I.calendar + pg.weeks + ' ' + L('weeks', 'sem.') + '</span><span>' + I.target + esc(pgLvl) + '</span><span>' + I.boltDt + esc(placeLbl) + '</span></div>' +
@@ -5164,7 +5164,7 @@
           return;
         }
         if (res.needsConfirm) {
-          openAuthSheet('signin', '', L('Check your inbox to confirm your email, then sign in.', 'Vérifie tes emails pour confirmer ton compte, puis connecte-toi.'));
+          openAuthSheet('signin', '', L('Check your inbox to confirm your email, then sign in.', 'Vérifiez vos e-mails pour confirmer votre compte, puis connectez-vous.'));
           return;
         }
         closeAuthSheet();
@@ -5452,7 +5452,7 @@
         return;
       }
       if (!window.NATIVE || !window.NATIVE.hasSTT()) {
-        toast(L('Voice input unavailable here — use your keyboard mic.', 'Dictée indisponible ici — utilise le micro de ton clavier.'));
+        toast(L('Voice input unavailable here — use your keyboard mic.', 'Dictée indisponible ici — utilisez le micro de votre clavier.'));
         return;
       }
       if (window.SFX) window.SFX.tap();
@@ -5926,7 +5926,7 @@
       });
     },
     testNotif: () => {
-      const msg = window.SPARK ? window.SPARK.reminderText(sparkCtx()) : L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de ta séance ! Spark t\'attend 🔥');
+      const msg = window.SPARK ? window.SPARK.reminderText(sparkCtx()) : L('Time to train! Spark is waiting 🔥', 'C\'est l\'heure de votre séance. Spark vous attend 🔥');
       if (window.NATIVE && typeof window.NATIVE.hasNotif === 'function' && window.NATIVE.hasNotif()) {
         window.NATIVE.testNotification('My Health Sport', msg).then((ok) => {
           if (ok) {
@@ -6074,7 +6074,7 @@
     },
     import: () => $('#import-file').click(),
     resetPresets: () => {
-      uiConfirm(L('Restore default workouts? Your custom workouts are kept.', 'Restaurer les séances par défaut ? Tes séances perso sont conservées.'), () => {
+      uiConfirm(L('Restore default workouts? Your custom workouts are kept.', 'Restaurer les séances par défaut ? Vos séances personnalisées sont conservées.'), () => {
         const ids = PRESETS.map((p) => p.id);
         S.workouts = clone(PRESETS).concat(S.workouts.filter((w) => ids.indexOf(w.id) < 0));
         save();
