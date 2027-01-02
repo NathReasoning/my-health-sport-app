@@ -1048,6 +1048,37 @@
     }
   }
 
+  async function fetchUserPlanAsync() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, reason: 'offline' };
+    var base = supabaseBaseUrl();
+    if (!base || !apiToken) return { ok: false, reason: 'config' };
+    try {
+      var tok = await ensureAnonAuth();
+      var uid = getAnonUserId();
+      if (!tok || !uid) return { ok: false, reason: 'auth' };
+      var url = base + '/rest/v1/user_plans?select=plan,trial_used&user_id=eq.' + encodeURIComponent(uid) + '&limit=1';
+      var res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          apikey: apiToken,
+          Authorization: 'Bearer ' + tok
+        }
+      });
+      if (!res.ok) return { ok: false, reason: 'http', status: res.status };
+      var rows = await res.json().catch(function () { return []; });
+      if (!Array.isArray(rows) || !rows.length || !rows[0]) {
+        return { ok: true, plan: 'free', trialUsed: 0, empty: true };
+      }
+      return {
+        ok: true,
+        plan: rows[0].plan === 'pro' ? 'pro' : 'free',
+        trialUsed: Math.max(0, parseInt(rows[0].trial_used, 10) || 0)
+      };
+    } catch (e) {
+      return { ok: false, reason: 'offline' };
+    }
+  }
+
   async function ensureAnonAuth() {
     if (!apiToken || !isCloudReady()) return '';
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return '';
@@ -1437,6 +1468,7 @@
     getLastBackupMeta: getLastBackupMeta,
     uploadBackupAsync: uploadBackupAsync,
     fetchBackupAsync: fetchBackupAsync,
+    fetchUserPlanAsync: fetchUserPlanAsync,
     localizedPresets: localizedPresets,
     contextualChips: contextualChips,
     matchPrompts: matchPrompts,
