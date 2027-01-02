@@ -59,6 +59,9 @@ jobs:
             @capacitor-community/text-to-speech@^6
           npm install --no-audit --no-fund -D @capacitor/cli@^7
 
+      - name: Run automated test suite
+        run: npm test
+
       - name: Sync web assets to www/
         run: npm run sync:web
 
