@@ -918,6 +918,18 @@
     closeLayer('auth');
   }
 
+  let cloudSyncBusy = false;
+
+  function formatBackupTime(iso) {
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleString(curLang() === 'fr' ? 'fr-FR' : 'en-US', {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) { return ''; }
+  }
+
   function openAuthSheet(mode, errMsg, okMsg) {
     if (mode === 'signin' || mode === 'signup') authMode = mode;
     const isUp = authMode === 'signup';
@@ -926,13 +938,26 @@
       : { signedIn: false, email: '' };
 
     if (acc.signedIn) {
+      const bMeta = (window.SPARK_AI && typeof window.SPARK_AI.getLastBackupMeta === 'function')
+        ? window.SPARK_AI.getLastBackupMeta() : null;
+      const bTxt = bMeta && bMeta.updatedAt
+        ? L('Last backup: ', 'Dernière sauvegarde : ') + formatBackupTime(bMeta.updatedAt)
+        : L('No Cloud backup yet.', 'Aucune sauvegarde Cloud pour le moment.');
       openLayer('auth',
         '<div class="panel auth-sheet-card"><div class="grabber"></div>' +
           '<p class="eyebrow">' + L('Account', 'Compte') + '</p>' +
           '<h3 class="pro-sheet-title">' + L('Connected ✓', 'Connecté ✓') + '</h3>' +
           '<p class="muted small" style="margin:6px 0 14px">' + esc(acc.email) + '</p>' +
-          '<div class="auth-status-box">' + I.shield + '<span>' + L('Your account is linked for Cloud sync & Pro access.', 'Votre compte est lié pour la synchronisation Cloud et votre accès Pro.') + '</span></div>' +
-          '<button type="button" class="btn btn-danger wide" style="margin-top:14px" data-action="authSignOut">' + L('Sign out', 'Se déconnecter') + '</button>' +
+          '<div class="auth-status-box">' + I.shield + '<span>' + esc(bTxt) + '</span></div>' +
+          '<div class="cloud-sync-actions">' +
+            '<button type="button" class="btn btn-accent wide" data-action="cloudBackupNow"' + (cloudSyncBusy ? ' disabled' : '') + '>' +
+              (cloudSyncBusy ? L('Syncing…', 'Synchronisation…') : L('Back up to Cloud', 'Sauvegarder sur le Cloud')) +
+            '</button>' +
+            '<button type="button" class="btn btn-soft wide" data-action="cloudRestoreNow"' + (cloudSyncBusy ? ' disabled' : '') + '>' +
+              L('Restore from Cloud', 'Restaurer depuis le Cloud') +
+            '</button>' +
+          '</div>' +
+          '<button type="button" class="btn btn-danger wide" style="margin-top:12px" data-action="authSignOut">' + L('Sign out', 'Se déconnecter') + '</button>' +
           '<button type="button" class="btn btn-soft wide" style="margin-top:8px" data-action="closeAuthSheet">' + L('Close', 'Fermer') + '</button>' +
         '</div>', true);
       return;
@@ -1802,11 +1827,20 @@
       const accInfo = (window.SPARK_AI && typeof window.SPARK_AI.getAccount === 'function')
         ? window.SPARK_AI.getAccount()
         : { signedIn: false, email: '' };
+      const accMeta = (accInfo.signedIn && window.SPARK_AI && typeof window.SPARK_AI.getLastBackupMeta === 'function')
+        ? window.SPARK_AI.getLastBackupMeta() : null;
+      const accSub = accMeta && accMeta.updatedAt
+        ? L('Last backup: ', 'Dernière sauvegarde : ') + formatBackupTime(accMeta.updatedAt)
+        : L('Signed in · Ready for Cloud backup', 'Connecté · Prêt pour le Cloud');
       html += '<h2 class="section-title">' + L('Account', 'Compte') + '</h2>' +
         '<section class="card settings-card pad auth-profile-card">' +
         (accInfo.signedIn
-          ? '<div class="auth-profile-row"><div><b>' + esc(accInfo.email) + '</b><p class="muted small" style="margin:2px 0 0">' + L('Signed in · Sync ready', 'Connecté · Synchro prête') + '</p></div>' +
-            '<button type="button" class="btn btn-soft btn-sm" data-action="openAuthSheet">' + L('Manage', 'Gérer') + '</button></div>'
+          ? '<div class="auth-profile-row"><div><b>' + esc(accInfo.email) + '</b><p class="muted small" style="margin:2px 0 0">' + esc(accSub) + '</p></div>' +
+            '<button type="button" class="btn btn-soft btn-sm" data-action="openAuthSheet">' + L('Manage', 'Gérer') + '</button></div>' +
+            '<div class="cloud-sync-row">' +
+              '<button type="button" class="btn btn-accent btn-sm" data-action="cloudBackupNow"' + (cloudSyncBusy ? ' disabled' : '') + '>' + L('Back up', 'Sauvegarder') + '</button>' +
+              '<button type="button" class="btn btn-soft btn-sm" data-action="cloudRestoreNow"' + (cloudSyncBusy ? ' disabled' : '') + '>' + L('Restore', 'Restaurer') + '</button>' +
+            '</div>'
           : '<p class="muted small" style="margin:0 0 10px">' + L('Using local mode. Create an optional account to save progress across devices.', 'Vous utilisez le mode local. Créez un compte optionnel pour sauvegarder vos progrès sur tous vos appareils.') + '</p>' +
             '<button type="button" class="btn btn-soft wide" data-action="openAuthSheet">' + I.shield + L('Sign up / Sign in', 'Créer un compte / Se connecter') + '</button>') +
         '</section>';
@@ -1920,7 +1954,7 @@
 
       html += '<section class="card settings-card pad me-about">' +
         '<p class="eyebrow">' + L('About', 'À propos') + '</p>' +
-        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.4 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
+        '<p class="small" style="font-weight:700;margin-top:4px" data-action="devTapVersion">My Health Sport v5.5 · ' + L('Training & Health', 'Sport & Santé') + '</p>' +
         '<p class="muted small" style="margin-top:4px">' + L('Offline-ready · Zero trackers · Private data.', 'Fonctionne hors-ligne · Zéro traceur · Données privées.') + '</p>' +
         '<button type="button" class="dev-dot" data-action="openDevGate" aria-label="·">·</button></section>';
     }
@@ -5173,7 +5207,7 @@
         toast(L('Account connected ✓', 'Compte connecté ✓'));
       }).catch(() => {
         authBusy = false;
-        openAuthSheet(authMode, L('Network error. Try again.', 'Erreur réseau. Réessaie.'));
+        openAuthSheet(authMode, L('Network error. Try again.', 'Erreur réseau. Réessayez.'));
       });
     },
     authSignOut: () => {
@@ -5182,6 +5216,70 @@
         closeAuthSheet();
         render(true);
         toast(L('Signed out — local mode active', 'Déconnecté — mode local actif'));
+      });
+    },
+    cloudBackupNow: () => {
+      if (cloudSyncBusy) return;
+      if (!window.SPARK_AI || typeof window.SPARK_AI.uploadBackupAsync !== 'function') {
+        toast(L('Cloud backup unavailable right now.', 'Sauvegarde Cloud indisponible pour le moment.'));
+        return;
+      }
+      cloudSyncBusy = true;
+      render(true);
+      if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+      const payload = JSON.parse(JSON.stringify(S));
+      window.SPARK_AI.uploadBackupAsync(payload, curLang()).then((res) => {
+        cloudSyncBusy = false;
+        if (res && res.ok) {
+          if (window.SFX) window.SFX.done();
+          toast(L('Cloud backup complete ✓', 'Sauvegarde Cloud effectuée ✓'));
+        } else {
+          toast((res && res.error) ? res.error : L('Cloud backup failed.', 'Sauvegarde Cloud impossible.'));
+        }
+        render(true);
+        if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+      });
+    },
+    cloudRestoreNow: () => {
+      if (cloudSyncBusy) return;
+      if (!window.SPARK_AI || typeof window.SPARK_AI.fetchBackupAsync !== 'function') {
+        toast(L('Cloud restore unavailable right now.', 'Restauration Cloud indisponible pour le moment.'));
+        return;
+      }
+      cloudSyncBusy = true;
+      render(true);
+      if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+      window.SPARK_AI.fetchBackupAsync(curLang()).then((res) => {
+        cloudSyncBusy = false;
+        if (!res || !res.ok) {
+          toast((res && res.error) ? res.error : L('No Cloud backup found.', 'Aucune sauvegarde Cloud trouvée.'));
+          render(true);
+          if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+          return;
+        }
+        const data = res.payload;
+        if (!data || typeof data !== 'object' || !Array.isArray(data.workouts) || !data.workouts.every((w) => w && typeof w === 'object' && Array.isArray(w.items))) {
+          toast(L('Invalid Cloud backup format.', 'Format de sauvegarde Cloud invalide.'));
+          render(true);
+          if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
+          return;
+        }
+        const whenTxt = res.updatedAt ? (' (' + formatBackupTime(res.updatedAt) + ')') : '';
+        uiConfirm(
+          L('Restore your Cloud backup' + whenTxt + '? This replaces data on this device.', 'Restaurer votre sauvegarde Cloud' + whenTxt + ' ? Cela remplacera les données de cet appareil.'),
+          () => {
+            localStorage.setItem(KEY, JSON.stringify(data));
+            S = load();
+            syncCustomExercises();
+            save();
+            closeAuthSheet();
+            render(true);
+            if (window.SFX) window.SFX.done();
+            toast(L('Cloud backup restored ✓', 'Sauvegarde Cloud restaurée ✓'));
+          }
+        );
+        render(true);
+        if (document.querySelector('[data-layer="auth"]')) openAuthSheet();
       });
     },
     proComingSoon: () => {
